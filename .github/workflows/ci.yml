@@ -55,21 +55,13 @@ jobs:
     - name: Install dependencies (root + frontend)
       run: npm ci && cd frontend && npm ci
 
+    # Fails in seconds on a type error, before any Maven run (Vitest does not type-check).
+    - name: Frontend type check
+      run: npx tsc -b
+      working-directory: ./frontend
 
     - name: Make mvnw executable
       run: chmod +x mvnw
-
-    # Runs before the tests: the spec must come from a build without test classes (test-only endpoints).
-    - name: API client drift check
-      run: |
-        ./mvnw -q package -DskipTests -pl backend -am
-        npm run gen:api --prefix frontend
-        DRIFT="$(git status --porcelain -- frontend/src/api/generated)"
-        if [ -n "$DRIFT" ]; then
-          echo "$DRIFT"
-          echo "::error::frontend/src/api/generated is out of date. Run './mvnw package -DskipTests -pl backend -am' and 'npm run gen:api', then commit the result."
-          exit 1
-        fi
 
     - name: Install PostgreSQL client
       run: sudo apt-get update && sudo apt-get -y install postgresql-client
@@ -87,34 +79,36 @@ jobs:
           sleep 2
         done
 
+    # The only Maven run outside the image build: tests, package (writes backend/target/openapi.json) and SpotBugs.
+    - name: Backend build, tests and SpotBugs
+      run: ./mvnw verify
+      env:
+        TEST_DB_KIND: ${{ secrets.TEST_DB_KIND }}
+        TEST_JDBC_URL: jdbc:postgresql://localhost:5433/${{ secrets.TEST_DB_NAME }}
+        TEST_DB_USER: ${{ secrets.TEST_DB_USER }}
+        TEST_DB_PASS: ${{ secrets.TEST_DB_PASS }}
+
+    # Uses the spec of the verify run above; test-only resources are hidden from it (POV-237).
+    - name: API client drift check
+      run: |
+        npm run gen:api --prefix frontend
+        DRIFT="$(git status --porcelain -- frontend/src/api/generated)"
+        if [ -n "$DRIFT" ]; then
+          echo "$DRIFT"
+          echo "::error::frontend/src/api/generated is out of date. Regenerate it with the commands in docs/RUNBOOK.md §8.3, then commit the result."
+          exit 1
+        fi
+
+    - name: Frontend unit tests
+      run: npm run test:frontend
+
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps chromium
       working-directory: ./frontend
 
-    - name: Full Stack Test (Backend + Frontend Unit)
-      run: npm run test
-      env:
-        TEST_DB_KIND: ${{ secrets.TEST_DB_KIND }}
-        TEST_JDBC_URL: jdbc:postgresql://localhost:5433/${{ secrets.TEST_DB_NAME }}
-        TEST_DB_USER: ${{ secrets.TEST_DB_USER }}
-        TEST_DB_PASS: ${{ secrets.TEST_DB_PASS }}
-
+    # No backend and no database: the webServer starts only Vite, and the specs mock the API (page.route).
     - name: E2E Tests (Playwright)
       run: npm run test:e2e
-      env:
-        # Playwright webServer needs these to start backend during E2E if configured
-        TEST_DB_KIND: ${{ secrets.TEST_DB_KIND }}
-        TEST_JDBC_URL: jdbc:postgresql://localhost:5433/${{ secrets.TEST_DB_NAME }}
-        TEST_DB_USER: ${{ secrets.TEST_DB_USER }}
-        TEST_DB_PASS: ${{ secrets.TEST_DB_PASS }}
-
-    - name: Backend Quality Audit (SpotBugs + Verify)
-      run: ./mvnw verify -pl backend -am
-      env:
-        TEST_DB_KIND: ${{ secrets.TEST_DB_KIND }}
-        TEST_JDBC_URL: jdbc:postgresql://localhost:5433/${{ secrets.TEST_DB_NAME }}
-        TEST_DB_USER: ${{ secrets.TEST_DB_USER }}
-        TEST_DB_PASS: ${{ secrets.TEST_DB_PASS }}
 
     - name: Run Trivy vulnerability scanner (FS)
       id: trivy-fs

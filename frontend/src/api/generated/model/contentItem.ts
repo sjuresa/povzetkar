@@ -3,7 +3,6 @@
  * Do not edit manually.
  * Povzetkar API
  * REST API for Povzetkar - AI Powered Content Summarizer
- * OpenAPI spec version: 0.13.0
  */
 import type { ContentSourceDTO } from './contentSourceDTO';
 import type { Instant } from './instant';

@@ -278,13 +278,14 @@ image: every deploy checks the JDK patch level with `docker exec <container> jav
 The typed client in `frontend/src/api/generated` is generated from the backend OpenAPI spec and committed. After any API change, regenerate and commit it:
 
 ```bash
-./mvnw package -DskipTests -pl backend -am   # writes backend/target/openapi.json (no test classes)
+./mvnw package -DskipTests -pl backend -am   # writes backend/target/openapi.json
 npm run gen:api                                # orval, output.clean: true removes stale files
 ```
 
-- Generate from a `package -DskipTests` build: a spec written while test classes are on the classpath contains test-only endpoints.
+- Any backend build writes the spec (`package`, `verify`; a `test` run only when a `@QuarkusTest` starts — when in doubt, use the `package` command above). The test-only resources are hidden from it (`@Operation(hidden = true)`), so a spec written while test classes are on the classpath yields the same client. It differs from a production build's spec only in the auto-generated `servers` list (the test profile binds to `localhost`), which the client does not use (`baseUrl: ''`).
+- The generated file header carries no spec version (`override.header` in `frontend/orval.config.ts`): a version bump needs no regeneration.
 - orval is pinned exactly (`8.41.0`, no `^`) and raised only deliberately, together with a regeneration; `prettier: false` keeps the output independent of a globally installed prettier. orval 8.41.0 no longer writes its version into the file header (8.5.3 did), so a bump changes only what the generator actually emits differently.
-- CI step **"API client drift check"** runs the two commands above before the tests and fails if `git status --porcelain -- frontend/src/api/generated` is not empty.
+- CI step **"API client drift check"** runs after the step **"Backend build, tests and SpotBugs"** (`./mvnw verify`) and uses its spec — no extra build: it runs `npm run gen:api` and fails if `git status --porcelain -- frontend/src/api/generated` is not empty.
 
 ### 8.4 Infra Config Validation
 `bash scripts/qa/validate-infra-configs.sh` validates `docker-compose.prod.yml` (`docker compose config`, own compose project name) and `backend/infra/monitoring/prometheus/prometheus.yml` (`promtool check config`, via `docker run --network none` with the image pinned in the prod compose file). It creates no containers or networks of the prod project and no network with the prod file's fixed subnet, so it never touches the running `backend` stack. CI runs it before the image build, so a broken config or an incompatible image bump fails there instead of crash-looping production (`restart: always`).

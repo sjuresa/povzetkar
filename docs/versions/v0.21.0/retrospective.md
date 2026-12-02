@@ -163,3 +163,26 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 - Logging tests: use `LogCapture` instead of a new handler per test class.
 - The quota estimate for YouTube fetches (backlog "Fetch each channel once per run") is unmeasured — check the Google
   Cloud console before multi-user work.
+
+### POV-237 — Build and CI Hygiene
+
+**Why it deviated:** the facts are in the [walkthrough](POV-237-walkthrough.md) §2/§4.
+
+- The plan's reason to expect identical specs from a test build and a production build checked only OpenAPI keys; a
+  profile-specific HTTP host changes the auto-generated `servers` list. The plan had said a difference is analysed —
+  it was, and it does not reach the client.
+
+**Technical findings:**
+
+- A versionless entry in `dependencyManagement` is not inert: it replaces the imported BOM's entry for that artifact,
+  leaving it unmanaged.
+- The auto-generated `servers` list of the SmallRye OpenAPI spec follows the HTTP host configuration; the test
+  profile's `localhost` binding makes the test-build spec differ from a production build's (observed, not traced in
+  the extension's code).
+- Vitest on Windows fails every file with `reading 'config'` when the working directory's drive letter is lower-case.
+
+**Feed-forward:**
+
+- Before a claim that two build profiles yield the same artefact, diff the profile-specific keys of every extension
+  that contributes to it, not only the obvious one.
+- Local Vitest on Windows: start from a `C:\` working directory before reading a mass failure as a regression.

@@ -15,6 +15,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,11 +36,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @QuarkusTest
 class IdempotencyFilterTest {
 
+    // Test-only resource: hidden from the OpenAPI spec, so a build with test classes yields the same generated client
+    // as a production build (POV-237).
     @Path("/api/v1/test-idempotency")
     @ApplicationScoped
     public static class DummyIdempotentResource {
-        
+
         @POST
+        @Operation(hidden = true)
         @Idempotent
         @Consumes(MediaType.APPLICATION_JSON)
         @Produces(MediaType.APPLICATION_JSON)
@@ -48,6 +52,7 @@ class IdempotencyFilterTest {
         }
 
         @POST
+        @Operation(hidden = true)
         @Path("/slow")
         @Idempotent
         @Consumes(MediaType.APPLICATION_JSON)
@@ -62,6 +67,7 @@ class IdempotencyFilterTest {
         }
 
         @POST
+        @Operation(hidden = true)
         @Path("/error")
         @Idempotent
         @Consumes(MediaType.APPLICATION_JSON)
