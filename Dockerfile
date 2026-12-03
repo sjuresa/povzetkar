@@ -1,6 +1,7 @@
 # Stage 1: Build Frontend
 FROM node:24-alpine AS build-frontend
 WORKDIR /app/frontend
+# Every COPY source must be allowed in .dockerignore.
 COPY frontend/package*.json ./
 RUN apk update && apk upgrade --no-cache && npm ci
 

@@ -15,6 +15,7 @@
 | POV-229 — Bind the Dev Environment to Loopback | [walkthrough](POV-229-walkthrough.md) |
 | POV-234 — Security Dependency Bumps after the Java4Shell Rebuild | [walkthrough](POV-234-walkthrough.md) |
 | POV-235 — Production Log Review: Status Override 500, Log Noise, Videos without a Duration | [walkthrough](POV-235-walkthrough.md) |
+| POV-237 — Build and CI Hygiene | [walkthrough](POV-237-walkthrough.md) |
 
 ## Carry-Forward Review
 

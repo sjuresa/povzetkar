@@ -18,3 +18,8 @@ CVE-2026-113351 exp:2026-12-31
 CVE-2026-115506 exp:2026-12-31
 CVE-2026-117610 exp:2026-12-31
 CVE-2026-118370 exp:2026-12-31
+
+# --- Added 2026-12-03 (POV-237). Status "affected" in Debian 13, no fixed package yet. ---
+# libexpat1 2.9.0-1~deb13u1 — the JVM parses XML with its own implementation, not libexpat. Audited the same day:
+# every entry above is still "affected" without a fixed package (fresh distroless base, Debian 13.8).
+CVE-2026-137992 exp:2026-12-31
