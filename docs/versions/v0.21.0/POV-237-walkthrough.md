@@ -49,6 +49,25 @@ the `info.version` of the spec served on the management port.
   `npx tsc -b` exit 0, `npx vitest run` 151/151; drift check after the `clean verify`: no change.
 - CI: the PR run is the binding check of B, D and the image build (criteria 1 and 5).
 
+**Added in the PR loop — dependency updates (PO decision, 2026-12-03):** the first PR run (46969483635) was green in
+every step this task changed, in the new order, including the image build with the allow-list; it was red only in the
+two Trivy scans, on advisories published after `v0.21.0` was last green (2026-11-21) and not caused by this change.
+The PO decided to fix them here instead of in a separate task.
+
+- `cross-spawn` CVE-2026-137199 (CRITICAL): frontend 7.0.6 → 7.1.2 (via ESLint, and orval → execa), root 6.0.6 →
+  6.0.10 (via `npm-run-all`); `ws` CVE-2026-140009 (HIGH): 8.21.3 → 8.23.1 (via jsdom). All within their declared
+  ranges (`npm update`, lockfiles only), all development dependencies — none is in the production image.
+- `.trivyignore`: libexpat1 CVE-2026-137992 (HIGH, `affected`, no Debian fix) added with `exp:2026-12-31`, like the
+  other libexpat1 entries. A fresh image (`docker build --pull`, Debian 13.8) scanned without the ignore file reports
+  every existing entry (four libuuid1, four libexpat1) still `affected` without a fixed package — none can be removed;
+  no other HIGH or CRITICAL OS finding.
+- Verification: Trivy 0.75.0 FS scan of the lockfiles (dev dependencies included, as in CI) — committed lockfiles
+  exit 1 (the three findings), updated lockfiles exit 0; image scan with the updated ignore file exit 0. A local scan
+  of the whole working tree was not possible (Windows bind-mount walk timeouts on local-only directories, then
+  Maven Central rate limiting); CI's FS scan is the binding check. Frontend `tsc -b` exit 0, Vitest 151/151;
+  `npm-run-all` starts. `npm run lint` reports 27 errors and 2 warnings — the known lint debt in the backlog, in files
+  this task does not touch; lint is not part of CI.
+
 ## 2. Planned vs. actual scope
 
 | Planned | Actual |
