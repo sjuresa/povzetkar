@@ -186,3 +186,29 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 - Before a claim that two build profiles yield the same artefact, diff the profile-specific keys of every extension
   that contributes to it, not only the obvious one.
 - Local Vitest on Windows: start from a `C:\` working directory before reading a mass failure as a regression.
+
+### POV-230 — Pin the Remaining GitHub Actions by Commit SHA and Add Dependabot for github-actions
+
+**Why it deviated:** the facts are in the [walkthrough](POV-230-walkthrough.md) §4.
+
+- Both the task definition and the plan needed a second, PO-requested review: the first self-review checked the
+  figures (SHAs, dates) but not the consequences of the chosen mechanism — what Dependabot does *not* do for SHA pins
+  (alerts, secrets) and when a once-per-version step can act on an event that arrives at any time.
+
+**Technical findings:**
+
+- Dependabot reads `dependabot.yml` only from the default branch; with version branches the config takes effect at
+  the release, and `target-branch` would need a commit to `main` at every version initialisation.
+- Dependabot raises no alerts for actions pinned by SHA, and workflows it triggers get no Actions secrets — pinning
+  trades the alert for the weekly bump PR, and a PR that needs secrets in CI is red there.
+- Releases of `actions/checkout` are not immutable (setup-python/java/node and `trivy-action` are); a SHA pin still
+  fixes the content.
+
+**Feed-forward:**
+
+- After the 0.21.0 release: check that Dependabot runs on `main` (its update jobs in the repository's Dependabot
+  view) and, at the first release after it opened a PR, that it closes that PR itself (checklist 3.1a).
+- POV-232: pin the Docker actions by the rule in the `ci.yml` header. A Dependabot PR's run has a read-only token
+  (unless the workflow's `permissions` raise it) and no Actions secrets — keep the image push to `push`/`workflow_dispatch` runs.
+- At a self-review of a mechanism, ask what it does *not* cover and when its trigger fires, not only whether the
+  figures are right.
