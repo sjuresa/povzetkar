@@ -94,4 +94,8 @@ by default and turned on with `TRANSCRIPT_PROXY_ENABLED=true` when a proxy host 
 - CI (`.github/workflows/ci.yml`): planning-traceability audit, frontend type check, one `mvn verify` (backend
   tests, package, SpotBugs), generated-client drift check against that build's spec, frontend unit tests, Playwright
   end-to-end tests (API mocked), Trivy filesystem scan, infra-config validation, image build and Trivy image scan.
-- Production runs `backend/docker-compose.prod.yml`: app, PostgreSQL, Prometheus, Grafana, `cloudflared`.
+  On a green `push`/`workflow_dispatch` run a separate `publish` job — the only one with `packages: write` — pushes
+  that scanned image to `ghcr.io/sjuresa/povzetkar` (`sha-<commit>`, plus `X.Y.Z` on `main`); the image logs its
+  commit at startup.
+- Production runs `backend/docker-compose.prod.yml`: app, PostgreSQL, Prometheus, Grafana, `cloudflared`. The app
+  image is pulled from GHCR, never built on the host ([ADR-0013](../adr/0013-ci-built-image-from-ghcr.md)).

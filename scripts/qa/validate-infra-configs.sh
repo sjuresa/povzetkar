@@ -11,7 +11,7 @@ COMPOSE_FILE="backend/docker-compose.prod.yml"
 PROJECT="povzetkar-infra-validate"
 
 # Dummy values for every `${VAR:?}` in the compose file; none of them reaches a validated config.
-export APP_VERSION=validate DB_NAME=validate DB_USER=validate DB_PASS=validate \
+export IMAGE_TAG=validate DB_NAME=validate DB_USER=validate DB_PASS=validate \
   YOUTUBE_API_KEY=validate GOOGLE_API_KEYS=validate GOOGLE_OIDC_CLIENT_ID=validate \
   GOOGLE_OIDC_CLIENT_SECRET=validate \
   CLOUDFLARE_TUNNEL_TOKEN=validate GF_ADMIN_PASSWORD=validate

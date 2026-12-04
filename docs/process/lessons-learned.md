@@ -34,6 +34,14 @@ It serves as the definitive runbook and "portal" for any developer or AI Agent t
 > `Duration.parse(null)` aborted the whole channel's fetch. An external value that is "unknown" must stay unknown in
 > the code (skip, defer) — a default like `Duration.ZERO` turns it into a wrong fact.
 
+> [!TIP]
+> **Deploy the image that was scanned, and compare it by repo digest (POV-232)**:
+> Rebuilding on the host with `--pull` let production run base layers CI never scanned; CI now publishes its scanned
+> image and production pulls it. Proving "same image" across hosts needs the registry's repo digest: `docker image
+> inspect .Id` differs between the containerd and the classic image store. A job's token is readable for the whole
+> job, so `packages: write` lives in a separate `publish` job that runs no dependency code. Details:
+> [infrastructure-ops.md — Image IDs Are Not Comparable Across Image Stores](lessons/infrastructure-ops.md#image-ids-are-not-comparable-across-image-stores-pov-232).
+
 ## 🚀 Recent Highlights (v0.20.0)
 
 > [!WARNING]

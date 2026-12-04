@@ -57,6 +57,7 @@
 | **TC-MON-005** | **P1** | - | [v0.18] | GenAI RPD Counting Accuracy | Integration (`VideoSummaryServiceTest`) | Every GenAI request — including failed and retried ones — counts against the daily RPD limit; the counter never undercounts (POV-195). |
 | **TC-MON-006** | **P2** | - | [v0.20] | Access-Log Content | Integration (`AccessLogTest`, `AccessLogFileTest`) + Unit (`AccessLogPrincipalRouteTest`) | One line per request with Cloudflare client IP, country and ray ID and the signed-in user (Google subject or API-key e-mail, never the display name; safe characters only) before the request line, client-controlled fields (Host, Referer, X-Forwarded-For, User-Agent) after the status; rerouted SPA probes logged once with the original path; the `X-API-Key` value never logged; with the `%prod` handler settings the lines go to their own file only, not to the main log (POV-210, POV-214). |
 | **TC-MON-007** | **P2** | - | [v0.20] | Bounded `uri` Metric Tag | Integration (`HttpMetricsTagsTest`) | On the real `MeterRegistry`, no `http.server.*` meter carries a requested path: SPA routes → `SPA`, files → `STATIC`, 404 → `NOT_FOUND`, untemplated 4xx (unauthenticated requests to non-existent `/api` and `/ui` paths) → `UNKNOWN`; raw non-canonical variants of an SPA route (`/sources/1/%2e%2e/2`, `/%73ources/3`, served as SPA 200) never appear as a value; existing endpoints keep their template (`/api/v1/briefings/{id}`) (POV-221). |
+| **TC-MON-008** | **P2** | - | [v0.21] | Build Commit in the Startup Log | Unit (`AppDetailsTest`) + Integration (`AppDetailsStartupTest`) + deploy check | At startup the app logs exactly one INFO line `Build: version <version>, commit <commit>`; the commit comes from the image (`POVZETKAR_BUILD_COMMIT`, set from the `GIT_COMMIT` build arg — the test reads the Dockerfile and checks that its variable resolves to `povzetkar.build.commit`); without it the line says `commit local`. Each production deploy checks that the line names the deployed commit (POV-232). |
 
 ## 5. Domain: Security & Identity (SEC)
 
@@ -147,6 +148,7 @@
 ## Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 2.18    | 2026-12-04 | Povzetkar AI | POV-232: added TC-MON-008 (Build Commit in the Startup Log). |
 | 2.17    | 2026-11-21 | Povzetkar AI | POV-235: TC-ADM-002 automated (`ContentItemStatusOverrideIntegrationTest`, `ContentItemApiResourceTest`); added TC-ING-012 (Video Without a Duration Is Deferred). |
 | 2.16    | 2026-10-07 | Povzetkar AI | POV-213: TC-ING-006 automated — `ScheduledOrchestrationIntegrationTest` lets the real Quarkus scheduler fire the scheduled orchestration (real lock service, test DB); the time-bound `validate:skip until v0.21.0` from 2.10 removed. |
 | 2.15    | 2026-10-02 | Povzetkar AI | POV-222: added TC-ING-008 (Serial Human-Like YouTube Pacing), TC-ING-009 (Bounded Transcript Retries per Video), TC-ING-010 (Any-Language Transcript Selection), TC-ING-011 (Time Budget per Orchestration Run). |

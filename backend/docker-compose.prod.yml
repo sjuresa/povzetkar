@@ -8,10 +8,10 @@ x-logging: &default-logging
 
 services:
   app:
-    build:
-      context: ..
-      dockerfile: Dockerfile
-    image: povzetkar-app:${APP_VERSION:?APP_VERSION must be set}
+    # Built and scanned by CI, pushed by its `publish` job, pulled here; never built on the host (ADR-0013).
+    # Local-only tags (rollback `pre-…`, hotfix `local-…`) are deployed with `up --pull never`: a missing or mistyped
+    # tag then fails locally instead of being looked up in GHCR.
+    image: ghcr.io/sjuresa/povzetkar:${IMAGE_TAG:?IMAGE_TAG must be set (../image-tag.local, written by the deploy)}
     container_name: povzetkar-app
     restart: always
     # 8080 is not published: the Cloudflare tunnel (cloudflared) routes to app:8080 (ADR-0012).
