@@ -217,3 +217,31 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
   (unless the workflow's `permissions` raise it) and no Actions secrets — keep the image push to `push`/`workflow_dispatch` runs.
 - At a self-review of a mechanism, ask what it does *not* cover and when its trigger fires, not only whether the
   figures are right.
+
+### POV-232 — Deploy the CI-Scanned Image from GHCR instead of Rebuilding on the Production Host
+
+**Why it deviated:** the facts are in the [walkthrough](POV-232-walkthrough.md) §4.
+
+- An external cross-agent review (pilot) of the definition, the plan and the diff found what the agent's own reviews
+  had not, including defects in the agent's own fixes to earlier findings: a self-review shares the author's blind
+  spots, also for the fixes it writes.
+- The default subagent review after the external approval still found defects the external reviewer had passed —
+  mostly operational edges (pull policy, branch freshness, image attestation) and close-out text: two independent
+  reviewers cover more than two rounds of one.
+
+**Technical findings:**
+
+- `docker image inspect .Id` is not comparable across hosts with different image stores (containerd vs classic); the
+  registry's repo digest is (lesson in `docs/process/lessons/infrastructure-ops.md`).
+- A job's `GITHUB_TOKEN` is readable for the whole job, not only in the step that uses it — isolating `packages: write`
+  needs a separate job, not only `persist-credentials: false`.
+- A package linked to the repository on its first push inherits the repository's access, not its visibility: the
+  first GHCR image is private.
+
+**Feed-forward:**
+
+- At the 0.21.0 release: the `main` run is the first to tag `X.Y.Z` and to exercise the `-SNAPSHOT` guard — check
+  that `sha-<merge commit>` and `X.Y.Z` carry the same digest (checklist 4.4).
+- If the first `workflow_dispatch` shows that `docker save`/`load` changes the image ID, the CI identity check moves to
+  the repo-digest form (plan P6).
+- Registry cleanup of old `sha-` images is in the backlog.

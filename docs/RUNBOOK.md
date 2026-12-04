@@ -245,7 +245,7 @@ Static Application Security Testing (SAST) is performed via the `spotbugs-maven-
 ```
 
 ### 8.2 Dependency Scanning (Trivy)
-Third-party dependencies are scanned for known vulnerabilities (CVEs) in CI (filesystem scan and image scan, `CRITICAL,HIGH`, `.trivyignore`). CI is the pre-deploy scan: a production deploy needs a green CI run on the exact deployed commit (see `docs/protocols/verification.md`, *Pre-deploy Verification*). CI pins every action by commit SHA (rule in the header of `.github/workflows/ci.yml`; Dependabot proposes bumps, checklist 3.1a) and the Trivy binary by version. Run the scans locally only by exception — a commit without a CI run, or the per-version `.trivyignore` audit (checklist 3.1a, then without `--ignorefile`) — without installing Trivy (from Git Bash, `MSYS_NO_PATHCONV=1`; never in parallel with the test suite), using the same pinned Trivy version as CI (image referenced by digest — a tag can be repointed):
+Third-party dependencies are scanned for known vulnerabilities (CVEs) in CI (filesystem scan and image scan, `CRITICAL,HIGH`, `.trivyignore`). CI is the pre-deploy scan and the publisher: only after a green `build` job (tests, both scans) does the `publish` job push the scanned image to `ghcr.io/sjuresa/povzetkar` — a red scan (a new finding, an expired `.trivyignore` entry) publishes nothing — and production deploys that image by pull (see `docs/protocols/verification.md`, *Pre-deploy Verification*; ADR-0013). CI pins every action by commit SHA (rule in the header of `.github/workflows/ci.yml`; Dependabot proposes bumps, checklist 3.1a) and the Trivy binary by version. Run the scans locally only by exception — a commit without a CI run, or the per-version `.trivyignore` audit (checklist 3.1a, then without `--ignorefile`) — without installing Trivy (from Git Bash, `MSYS_NO_PATHCONV=1`; never in parallel with the test suite), using the same pinned Trivy version as CI (image referenced by digest — a tag can be repointed):
 
 ```bash
 docker run --rm -v "<repo>:/src:ro" --tmpfs /src/.git -v trivy-cache:/root/.cache aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa fs \
@@ -304,7 +304,7 @@ This will:
 
 ## 10. Production Stack
 
-The production stack uses `docker-compose.prod.yml` with `.env.docker` (compose project `backend`) and runs the app, PostgreSQL, Prometheus, Grafana and the Cloudflare Tunnel (`cloudflared`). The tunnel is the only public entry: it routes `povzetkar.<domain>` to `app:8080`, TLS ends at Cloudflare, and no port is published for public traffic. There is no reverse proxy — the app sends its own security headers, CSP and caching headers and trusts `X-Forwarded-*` only from `cloudflared` ([ADR-0012](adr/0012-cloudflare-tunnel-only-edge.md), §13.5).
+The production stack uses `docker-compose.prod.yml` with `.env.docker` and `image-tag.local` (compose project `backend`) and runs the app, PostgreSQL, Prometheus, Grafana and the Cloudflare Tunnel (`cloudflared`). The tunnel is the only public entry: it routes `povzetkar.<domain>` to `app:8080`, TLS ends at Cloudflare, and no port is published for public traffic. The app image is not built on the host: CI builds, scans and publishes it to `ghcr.io/sjuresa/povzetkar`, and the deploy pulls the tag `sha-<commit>` recorded in `image-tag.local` in the repository root ([ADR-0013](adr/0013-ci-built-image-from-ghcr.md); `docs/protocols/verification.md`, *Pre-deploy Verification*). There is no reverse proxy — the app sends its own security headers, CSP and caching headers and trusts `X-Forwarded-*` only from `cloudflared` ([ADR-0012](adr/0012-cloudflare-tunnel-only-edge.md), §13.5).
 
 The dev stack (`docker-compose.yml`, same directory) is its own compose project `povzetkar-dev` with its own container names and host ports (dev DB 5434, test DB 5433, both on `127.0.0.1`), so both run side by side. It has no Prometheus/Grafana: they never had a scrape target in dev and were removed in POV-229 — metrics run only in the production stack (backlog: "Dev monitoring removed"). Never remove the `name:` from the dev file: the two files would again form one project, a dev `up` would recreate the prod Prometheus/Grafana, and `--remove-orphans` from either file would remove the other stack's containers (POV-214).
 
@@ -321,6 +321,8 @@ To build the container image, run the following command from the root directory:
 ```bash
 docker build -t si.jumis/povzetkar:latest .
 ```
+
+This is a local build for development. Production runs the image CI built, scanned and published (`ghcr.io/sjuresa/povzetkar`, §10). A build without `--build-arg GIT_COMMIT=<commit>` logs `commit local` in its startup line (`Build: version …, commit …`).
 
 This process:
 1.  **Builds the Frontend**: Compiles the React SPA with Vite.

@@ -62,6 +62,11 @@ ENV QUARKUS_HTTP_PORT=8080
 # No JAVA_OPTS: the `java` launcher does not read it (only a wrapper script would). JVM flags go into
 # JDK_JAVA_OPTIONS. quarkus-run.jar sets java.util.logging.manager to the JBoss LogManager itself.
 
+# Commit of this build, logged at startup (AppDetails) so a past log names the build that wrote it (POV-232).
+# CI passes the full SHA; a build without the arg says "local".
+ARG GIT_COMMIT=local
+ENV POVZETKAR_BUILD_COMMIT=${GIT_COMMIT}
+
 # Run as nonroot
 USER nonroot
 
