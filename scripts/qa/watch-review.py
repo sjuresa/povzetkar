@@ -53,7 +53,11 @@ def _read_state_or_error(
     except rp.IncompleteFrontmatterError:
         return None, None, False
     except rp.FrontmatterError as exc:
-        if allow_historical and rp.is_historical_approved(raw):
+        if (
+            allow_historical
+            and not path.with_suffix(".log").is_file()
+            and rp.is_historical_approved(raw)
+        ):
             return None, None, True
         return None, str(exc), False
 

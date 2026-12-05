@@ -73,9 +73,14 @@ def _review_md(
     author_agent: str = "agy",
     reviewer_agent: str = "claude",
     updated_at: str = "2026-12-05T11:00+01:00",
-    summary_rows: str = "| F1 | medium | technical | open | Example finding |",
+    summary_rows: Optional[str] = None,
     round_log: str = "- **Round 1** (`2026-12-05 11:00`, `claude`): 1 finding.",
 ) -> str:
+    if summary_rows is None:
+        if status == "approved":
+            summary_rows = "" if round_num == 1 else "| F1 | medium | technical | verified | Fixed |"
+        else:
+            summary_rows = "| F1 | medium | technical | open | Example finding |"
     return (
         "---\n"
         f"task: {task}\n"
@@ -452,7 +457,7 @@ class WriteBoundaryAndDiffTests(unittest.TestCase):
 
             def rev_fn(call: dict[str, object]) -> review_loop.TurnResult:
                 review_file.write_text(
-                    _review_md(status="approved", next_actor="none", summary_rows="| F1 | low | technical | verified | Ok |"),
+                    _review_md(status="approved", next_actor="none"),
                     encoding="utf-8",
                 )
                 return self._make_turn_result("rev-1")
@@ -802,6 +807,7 @@ class LoopOrchestrationTests(unittest.TestCase):
         is_error: bool = False,
         inp: int = 100,
         out: int = 50,
+        denied: Optional[list[str]] = None,
     ) -> review_loop.TurnResult:
         return review_loop.TurnResult(
             exit_code=exit_code,
@@ -814,7 +820,7 @@ class LoopOrchestrationTests(unittest.TestCase):
             thinking_tokens=0,
             cost_usd=cost,
             is_error=is_error,
-            denied_actions=[],
+            denied_actions=list(denied) if denied else [],
             raw_stdout="{}",
             raw_stderr="",
             command=["fake"],
@@ -1876,6 +1882,143 @@ class LoopOrchestrationTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn("opt-in (--resume)", out.getvalue())
             self.assertIn("--resume sess-dry-42", out.getvalue())
+
+    def test_pr310_round1_mismatched_target_exits_3(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            review_file = repo / "agent_logs" / "reviews" / "POV-238-plan.md"
+
+            def rev_wrong_target(call: dict[str, object]) -> review_loop.TurnResult:
+                review_file.write_text(
+                    _review_md(target="agent_logs/task.md", status="awaiting_author", next_actor="author"),
+                    encoding="utf-8",
+                )
+                return self._tr()
+
+            err = io.StringIO()
+            with redirect_stderr(err):
+                code = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    adapters={"claude": FakeAdapter("claude", rev_wrong_target), "agy": FakeAdapter("agy", lambda _: self._tr())},
+                )
+            self.assertEqual(code, 3)
+            self.assertIn("target=", err.getvalue())
+
+    def test_pr310_failed_resume_attempt_telemetry_is_recorded(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            review_file = repo / "agent_logs" / "reviews" / "POV-238-plan.md"
+            rev_calls = 0
+
+            def rev_fn(call: dict[str, object]) -> review_loop.TurnResult:
+                nonlocal rev_calls
+                rev_calls += 1
+                if rev_calls == 1:
+                    review_file.write_text(
+                        _review_md(round_num=1, status="awaiting_author", next_actor="author"),
+                        encoding="utf-8",
+                    )
+                    return self._tr(sid="s1", cost=0.10, inp=100, out=50)
+                if call["resume_id"] == "s1":
+                    # Failed resume still spent $0.04 delta (0.14 cumulative) and 40 input tokens
+                    return self._tr(exit_code=1, sid="s1", is_error=True, cost=0.14, inp=40, out=10)
+                review_file.write_text(
+                    _review_md(round_num=2, status="approved", next_actor="none"),
+                    encoding="utf-8",
+                )
+                return self._tr(sid="s2", cost=0.08, inp=80, out=30)
+
+            def auth_fn(call: dict[str, object]) -> review_loop.TurnResult:
+                review_file.write_text(
+                    _review_md(round_num=1, status="awaiting_reviewer", next_actor="reviewer"),
+                    encoding="utf-8",
+                )
+                return self._tr(sid="a1", cost=None)
+
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    resume=True,
+                    adapters={"claude": FakeAdapter("claude", rev_fn), "agy": FakeAdapter("agy", auth_fn)},
+                )
+            self.assertEqual(code, 0)
+            # Total reviewer cost: 0.10 + 0.04 (failed resume delta) + 0.08 = $0.2200; turns=3; in=220
+            stdout_text = out.getvalue()
+            self.assertIn("turns=3", stdout_text)
+            self.assertIn("in=220", stdout_text)
+            self.assertIn("cost=$0.2200", stdout_text)
+            self.assertIn("(resume-failed)", review_file.with_suffix(".log").read_text(encoding="utf-8"))
+
+    def test_pr310_successful_turn_with_denied_actions_warns_on_console(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            review_file = repo / "agent_logs" / "reviews" / "POV-238-plan.md"
+
+            def rev_with_denial(call: dict[str, object]) -> review_loop.TurnResult:
+                review_file.write_text(
+                    _review_md(round_num=1, status="approved", next_actor="none"),
+                    encoding="utf-8",
+                )
+                return self._tr(sid="s1", cost=0.05, denied=["command:Bash"])
+
+            out = io.StringIO()
+            err = io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    adapters={"claude": FakeAdapter("claude", rev_with_denial), "agy": FakeAdapter("agy", lambda _: self._tr())},
+                )
+            self.assertEqual(code, 0)
+            self.assertIn("WARN:", err.getvalue())
+            self.assertIn("command:Bash", err.getvalue())
+            self.assertIn("denied_actions=1", out.getvalue())
+
+    def test_pr310_subprocess_tree_kill_stops_grandchild_on_timeout(self) -> None:
+        import sys as _sys
+
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = Path(tmp) / "grandchild_wrote_after_timeout.txt"
+            # Child spawns a grandchild that sleeps 1.5s then tries to write `marker`, then child sleeps 10s
+            grandchild_code = (
+                f"import time, pathlib; time.sleep(1.5); "
+                f"pathlib.Path({str(marker)!r}).write_text('leaked')"
+            )
+            child_code = (
+                f"import subprocess, sys, time; "
+                f"subprocess.Popen([sys.executable, '-c', {grandchild_code!r}]); "
+                f"time.sleep(10)"
+            )
+            with self.assertRaises(subprocess.TimeoutExpired):
+                review_loop._run_subprocess_with_tree_kill(
+                    [_sys.executable, "-c", child_code],
+                    cwd=Path(tmp),
+                    timeout=0.5,
+                )
+            import time as _time
+            _time.sleep(1.8)
+            self.assertFalse(marker.exists(), "Grandchild process survived timeout and wrote marker file")
 
 
 if __name__ == "__main__":

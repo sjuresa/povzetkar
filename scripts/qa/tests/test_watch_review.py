@@ -340,6 +340,23 @@ class WatchReviewTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("TIMEOUT:awaiting_author|author|round=1|parse_error=", out)
 
+    def test_corrupt_approved_with_sibling_log_is_not_historical(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            review_file = Path(tmp) / "POV-238-plan.md"
+            review_file.write_text(
+                "---\ntask: POV-238\nlegacy_key: true\nstatus: approved\n---\n# Corrupt active\n",
+                encoding="utf-8",
+            )
+            review_file.with_suffix(".log").write_text(
+                "=== LOOP START 2026-12-05T11:00:00+01:00 ===\n",
+                encoding="utf-8",
+            )
+            code, out, _ = _run_watcher(
+                ["--file", str(review_file), "--wait-for", "author", "--timeout", "0.1", "--poll-interval", "0.02"]
+            )
+            self.assertEqual(code, 2)
+            self.assertIn("parse_error=", out)
+
 
 if __name__ == "__main__":
     unittest.main()

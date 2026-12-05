@@ -42,6 +42,7 @@ REQUIRED_KEYS = frozenset(
 )
 ESCALATION_STATUSES = frozenset({"needs_po", "disputed", "open", "reopened"})
 RESOLVED_AT_CAP_STATUSES = frozenset({"fixed", "verified", "closed_rejected"})
+REVIEWER_BLOCKING_STATUSES = frozenset({"reopened", "disputed", "needs_po", "po_decided"})
 
 _KEY_VALUE_RE = re.compile(r"^([a-z_]+):[ \t]*(.+?)[ \t]*$")
 _INT_RE = re.compile(r"^\d+$")
@@ -348,6 +349,12 @@ def validate_transition(
             raise TransitionError(
                 f"Round 1 creation must end in awaiting_author or approved, got {curr.status!r}"
             )
+        if curr.status == "approved" and review_text is not None:
+            rows = parse_summary_rows(review_text)
+            if rows:
+                raise TransitionError(
+                    "Round 1 creation may only set status=approved when ## Summary has 0 findings"
+                )
         return
 
     for field in (
@@ -388,6 +395,16 @@ def validate_transition(
             raise TransitionError(
                 f"At round {curr.round}/{curr.max_rounds}, Reviewer must resolve to approved or awaiting_po (not awaiting_author)"
             )
+        if curr.status == "approved" and review_text is not None:
+            rows = parse_summary_rows(review_text)
+            for r in rows:
+                if r["status"] in REVIEWER_BLOCKING_STATUSES or (
+                    r["status"] == "open" and r["severity"] != "low"
+                ):
+                    raise TransitionError(
+                        f"Reviewer cannot set status=approved with unresolved finding "
+                        f"{r['id']} ({r['severity']}/{r['status']})"
+                    )
         return
 
     # actor == "author"

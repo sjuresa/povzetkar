@@ -329,6 +329,59 @@ class ValidateTransitionTests(unittest.TestCase):
         rp.validate_transition(prev2, self._fm(round=3, max_rounds=3, status="awaiting_po", next_actor="po"), "reviewer")
         rp.validate_transition(prev2, self._fm(round=3, max_rounds=3, status="approved", next_actor="none"), "reviewer")
 
+        # Reviewer approval must enforce ## Summary finding conditions (PR #310 Greptile P1)
+        open_high = (
+            "## Summary\n\n"
+            "| ID | Severity | Type | Status | Summary |\n"
+            "| :--- | :--- | :--- | :--- | :--- |\n"
+            "| F1 | high | technical | open | Bug |\n"
+        )
+        empty_summary = (
+            "## Summary\n\n"
+            "| ID | Severity | Type | Status | Summary |\n"
+            "| :--- | :--- | :--- | :--- | :--- |\n"
+        )
+        # Creation approved requires 0 findings
+        rp.validate_transition(
+            None,
+            self._fm(round=1, status="approved", next_actor="none"),
+            "reviewer",
+            review_text=empty_summary,
+        )
+        with self.assertRaises(rp.TransitionError):
+            rp.validate_transition(
+                None,
+                self._fm(round=1, status="approved", next_actor="none"),
+                "reviewer",
+                review_text=open_high,
+            )
+        # Round 2+ approved rejects open high/medium and any reopened/disputed/needs_po/po_decided
+        for bad_row in (
+            "| F1 | high | technical | open | Bug |",
+            "| F1 | medium | technical | open | Bug |",
+            "| F1 | low | technical | reopened | Incomplete |",
+            "| F1 | low | decision | needs_po | Escalated |",
+            "| F1 | low | technical | disputed | Disputed |",
+            "| F1 | low | decision | po_decided | Pending apply |",
+        ):
+            with self.assertRaises(rp.TransitionError, msg=f"Should reject Reviewer approved with {bad_row}"):
+                rp.validate_transition(
+                    prev,
+                    self._fm(round=2, status="approved", next_actor="none"),
+                    "reviewer",
+                    review_text=empty_summary + bad_row + "\n",
+                )
+        # Round 2+ approved accepts verified, closed_rejected, and open low
+        rp.validate_transition(
+            prev,
+            self._fm(round=2, status="approved", next_actor="none"),
+            "reviewer",
+            review_text=empty_summary
+            + "| F1 | high | technical | verified | Fixed |\n"
+            + "| F2 | medium | technical | closed_rejected | Not a bug |\n"
+            + "| F3 | low | technical | open | Minor nit |\n",
+        )
+
     def test_immutable_field_tampering_rejected(self) -> None:
         prev = self._fm(round=1, status="awaiting_reviewer", next_actor="reviewer")
         for field, bad_val in (

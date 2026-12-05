@@ -27,6 +27,7 @@ from pathlib import Path
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -190,6 +191,7 @@ class RoleMetrics:
     has_tokens: bool = False
     cost_usd: float = 0.0
     has_cost: bool = False
+    denied_actions: list[str] = field(default_factory=list)
 
     def record(
         self, result: TurnResult, *, turn_cost_usd: Optional[float] = None
@@ -211,6 +213,8 @@ class RoleMetrics:
         if effective_cost is not None:
             self.cost_usd += effective_cost
             self.has_cost = True
+        if result.denied_actions:
+            self.denied_actions.extend(result.denied_actions)
 
     def format_summary(self, label: str) -> str:
         tokens = (
@@ -221,9 +225,14 @@ class RoleMetrics:
             else "n/a"
         )
         cost = f"${self.cost_usd:.4f}" if self.has_cost else "n/a"
+        denied_suffix = (
+            f", denied_actions={len(self.denied_actions)} ({', '.join(self.denied_actions[:3])})"
+            if self.denied_actions
+            else ""
+        )
         return (
             f"{label}: turns={self.turns}, duration={self.duration_s:.1f}s, "
-            f"tokens={tokens}, cost={cost}"
+            f"tokens={tokens}, cost={cost}{denied_suffix}"
         )
 
 
@@ -256,6 +265,59 @@ def agy_normalize_path(path: Path) -> str:
     if len(resolved) >= 2 and resolved[1] == ":" and resolved[0].isalpha():
         return resolved[2:]
     return resolved
+
+
+def _run_subprocess_with_tree_kill(
+    cmd: Sequence[str],
+    *,
+    cwd: Path,
+    timeout: Optional[float],
+) -> tuple[int, str, str]:
+    """Run a CLI subprocess in its own process group and terminate the entire tree on timeout."""
+    popen_kwargs: dict[str, object] = {
+        "cwd": str(cwd),
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.PIPE,
+        "text": True,
+        "encoding": "utf-8",
+        "errors": "replace",
+    }
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        popen_kwargs["start_new_session"] = True
+
+    proc = subprocess.Popen(list(cmd), **popen_kwargs)  # type: ignore[arg-type]
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+        return proc.returncode, stdout, stderr
+    except subprocess.TimeoutExpired:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                check=False,
+            )
+        else:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        try:
+            proc.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)
+        raise
 
 
 def _run_git(
@@ -900,18 +962,13 @@ class ClaudeAdapter(CLIAdapter):
             )
             exec_cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
             t0 = time.monotonic()
-            proc = subprocess.run(
+            returncode, stdout, stderr = _run_subprocess_with_tree_kill(
                 exec_cmd,
-                cwd=str(repo_root),
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
+                cwd=repo_root,
                 timeout=(turn_timeout if turn_timeout > 0 else None),
             )
             dur = time.monotonic() - t0
-            return self.parse_output(proc.stdout, proc.stderr, proc.returncode, dur, cmd)
+            return self.parse_output(stdout, stderr, returncode, dur, cmd)
         finally:
             tmp_path.unlink(missing_ok=True)
 
@@ -1105,18 +1162,13 @@ class AgyAdapter(CLIAdapter):
             )
             exec_cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
             t0 = time.monotonic()
-            proc = subprocess.run(
+            returncode, stdout, stderr = _run_subprocess_with_tree_kill(
                 exec_cmd,
-                cwd=str(repo_root),
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
+                cwd=repo_root,
                 timeout=(turn_timeout if turn_timeout > 0 else None),
             )
             dur = time.monotonic() - t0
-            return self.parse_output(proc.stdout, proc.stderr, proc.returncode, dur, cmd)
+            return self.parse_output(stdout, stderr, returncode, dur, cmd)
         finally:
             tmp_path.unlink(missing_ok=True)
 
@@ -1759,10 +1811,73 @@ def run_orchestrator(
         if resume and role in sessions and sessions[role][0] == adapter_name:
             saved_session = sessions[role][1]
 
+        def _record_turn_telemetry(
+            turn_res: TurnResult,
+            *,
+            t_start: datetime,
+            t_end: datetime,
+            used_resume: Optional[str],
+            attempt_tag: str = "",
+        ) -> Optional[float]:
+            # Claude CLI reports cumulative total_cost_usd across --resume turns; compute per-turn delta.
+            delta_cost: Optional[float] = turn_res.cost_usd
+            if (
+                adapter_name == "claude"
+                and turn_res.cost_usd is not None
+                and turn_res.session_id
+            ):
+                prev_cum = session_costs.get(turn_res.session_id)
+                if used_resume and prev_cum is not None and turn_res.cost_usd >= prev_cum:
+                    delta_cost = turn_res.cost_usd - prev_cum
+                session_costs[turn_res.session_id] = turn_res.cost_usd
+
+            if role == "reviewer":
+                reviewer_metrics.record(turn_res, turn_cost_usd=delta_cost)
+            else:
+                author_metrics.record(turn_res, turn_cost_usd=delta_cost)
+
+            _append_log(
+                log_file,
+                [
+                    f"--- TURN {t_start.isoformat(timespec='seconds')} -> {t_end.isoformat(timespec='seconds')} "
+                    f"role={role} adapter={adapter_name} round={next_round}{attempt_tag} exit={turn_res.exit_code} "
+                    f"duration={turn_res.duration_s:.2f}s cost={delta_cost if delta_cost is not None else 'n/a'} ---",
+                    f"CMD: {_sanitize_command(turn_res.command)}",
+                    *(
+                        [f"# SESSION role={role} adapter={adapter_name} id={turn_res.session_id}"]
+                        if turn_res.session_id and not attempt_tag
+                        else []
+                    ),
+                    *(
+                        [f"# SESSION_COST id={turn_res.session_id} cumulative_usd={turn_res.cost_usd:.8f}"]
+                        if adapter_name == "claude" and turn_res.session_id and turn_res.cost_usd is not None
+                        else []
+                    ),
+                    f"TOKENS: in={turn_res.input_tokens} out={turn_res.output_tokens} "
+                    f"cache_read={turn_res.cache_read_tokens} cache_create={turn_res.cache_creation_tokens} "
+                    f"thinking={turn_res.thinking_tokens}",
+                    *(
+                        [f"DENIED_ACTIONS: {', '.join(turn_res.denied_actions)}"]
+                        if turn_res.denied_actions
+                        else []
+                    ),
+                    f"STDOUT_EXCERPT: {turn_res.raw_stdout[:500].replace(chr(10), ' ')}",
+                    *(
+                        [f"STDERR_EXCERPT: {turn_res.raw_stderr[:500].replace(chr(10), ' ')}"]
+                        if turn_res.raw_stderr.strip()
+                        else []
+                    ),
+                ],
+            )
+            return delta_cost
+
         # 3. Run CLI turn (with automatic single fresh-session fallback if --resume fails)
         attempt_resume = saved_session
         result: Optional[TurnResult] = None
+        turn_end: Optional[datetime] = None
+        turn_cost_usd: Optional[float] = None
         for attempt in range(2):
+            attempt_start = turn_start if attempt == 0 else now_fn()
             try:
                 result = adapter.run_turn(
                     role=role,
@@ -1877,6 +1992,13 @@ def run_orchestrator(
                 and (result.exit_code != 0 or result.is_error)
                 and file_unchanged
             ):
+                _record_turn_telemetry(
+                    result,
+                    t_start=attempt_start,
+                    t_end=now_fn(),
+                    used_resume=attempt_resume,
+                    attempt_tag=" (resume-failed)",
+                )
                 _append_log(
                     log_file,
                     [
@@ -1886,64 +2008,20 @@ def run_orchestrator(
                 attempt_resume = None
                 sessions.pop(role, None)
                 continue
+
+            turn_end = now_fn()
+            turn_cost_usd = _record_turn_telemetry(
+                result,
+                t_start=attempt_start,
+                t_end=turn_end,
+                used_resume=attempt_resume,
+            )
+            if result.session_id:
+                sessions[role] = (adapter_name, result.session_id)
             break
 
         assert result is not None
-        turn_end = now_fn()
-
-        # Claude CLI reports cumulative total_cost_usd across --resume turns; compute per-turn delta.
-        turn_cost_usd: Optional[float] = result.cost_usd
-        if (
-            adapter_name == "claude"
-            and result.cost_usd is not None
-            and result.session_id
-        ):
-            prev_cum = session_costs.get(result.session_id)
-            if attempt_resume and prev_cum is not None and result.cost_usd >= prev_cum:
-                turn_cost_usd = result.cost_usd - prev_cum
-            session_costs[result.session_id] = result.cost_usd
-
-        if role == "reviewer":
-            reviewer_metrics.record(result, turn_cost_usd=turn_cost_usd)
-        else:
-            author_metrics.record(result, turn_cost_usd=turn_cost_usd)
-
-        if result.session_id:
-            sessions[role] = (adapter_name, result.session_id)
-
-        _append_log(
-            log_file,
-            [
-                f"--- TURN {turn_start.isoformat(timespec='seconds')} -> {turn_end.isoformat(timespec='seconds')} "
-                f"role={role} adapter={adapter_name} round={next_round} exit={result.exit_code} "
-                f"duration={result.duration_s:.2f}s cost={turn_cost_usd if turn_cost_usd is not None else 'n/a'} ---",
-                f"CMD: {_sanitize_command(result.command)}",
-                *(
-                    [f"# SESSION role={role} adapter={adapter_name} id={result.session_id}"]
-                    if result.session_id
-                    else []
-                ),
-                *(
-                    [f"# SESSION_COST id={result.session_id} cumulative_usd={result.cost_usd:.8f}"]
-                    if adapter_name == "claude" and result.session_id and result.cost_usd is not None
-                    else []
-                ),
-                f"TOKENS: in={result.input_tokens} out={result.output_tokens} "
-                f"cache_read={result.cache_read_tokens} cache_create={result.cache_creation_tokens} "
-                f"thinking={result.thinking_tokens}",
-                *(
-                    [f"DENIED_ACTIONS: {', '.join(result.denied_actions)}"]
-                    if result.denied_actions
-                    else []
-                ),
-                f"STDOUT_EXCERPT: {result.raw_stdout[:500].replace(chr(10), ' ')}",
-                *(
-                    [f"STDERR_EXCERPT: {result.raw_stderr[:500].replace(chr(10), ' ')}"]
-                    if result.raw_stderr.strip()
-                    else []
-                ),
-            ],
-        )
+        assert turn_end is not None
 
         if result.exit_code != 0 or result.is_error:
             if result.denied_actions:
@@ -1978,6 +2056,8 @@ def run_orchestrator(
                     mismatches.append(f"task={curr_fm.task!r} (expected {task!r})")
                 if curr_fm.gate != gate:
                     mismatches.append(f"gate={curr_fm.gate!r} (expected {gate!r})")
+                if curr_fm.target != target:
+                    mismatches.append(f"target={curr_fm.target!r} (expected {target!r})")
                 if curr_fm.base_ref != base_ref:
                     mismatches.append(f"base_ref={curr_fm.base_ref!r} (expected {base_ref!r})")
                 if curr_fm.max_rounds != max_rounds:
@@ -2004,7 +2084,13 @@ def run_orchestrator(
                 print(f"ERROR: protocol validation failed after {role} turn: {exc}", file=sys.stderr)
             return 3
 
-        # 5. Orchestrator clock ownership & Round Log metrics stamping (after snapshot + validation)
+        # 5. Surface any denied actions on successful turns and stamp clock/metrics
+        if result.denied_actions:
+            print(
+                f"WARN: {role} ({adapter_name}) round {next_round} had denied actions: "
+                f"{', '.join(result.denied_actions)}",
+                file=sys.stderr,
+            )
         stamp_review_file_post_turn(
             review_file, turn_start, turn_end, result, turn_cost_usd=turn_cost_usd
         )
