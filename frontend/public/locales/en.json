@@ -438,6 +438,13 @@
     },
     "changelog_entries": [
       {
+        "version": "0.21.0",
+        "title": "Update 0.21.0",
+        "date": "2026-12-05",
+        "desc": "Version 0.21.0 is the **Lighter Process & Verifiable Delivery Pipeline** release — it makes the path from a change to production checkable. Production now runs the exact image CI scanned: CI publishes it to GHCR after a green run, and the deploy pulls it and checks its digest instead of rebuilding on the host (POV-232). Every GitHub Action is pinned to a release commit and Dependabot proposes bumps (POV-230); CI runs Maven once, shows the image scan even when the filesystem scan fails, and every build generates the same API client (POV-234, POV-237). Security updates cover Quarkus, Guava and frontend tooling (POV-234, POV-237), and the development environment listens on loopback only (POV-229). A production log review fixed the admin status override, stopped live streams from being stored as too short and cut log noise (POV-235). The design documents were retired or re-synchronised with the code, and the ER diagram is generated and checked in CI (POV-231). The process itself got lighter and more independent: the first review round is the default and there is one retrospective per version (POV-226), and a file-based cross-agent review with an automated loop checks definitions, plans and diffs (POV-238).",
+        "badge": "improved"
+      },
+      {
         "version": "0.20.0",
         "title": "Update 0.20.0",
         "date": "2026-10-10",
@@ -492,20 +499,9 @@
         "date": "2026-03-24",
         "desc": "Version 0.13.0 focuses on **User Experience Foundations, Resilience, and Infrastructure Hardening**. It introduces a hardened network layer with automated retries, a global Error Boundary for catastrophic failure recovery, and a localized, themeable user environment. Key highlights include the new User Profile page, dual-language support (English/Slovenian), and a robust Light/Dark/System theme system with persistence. This release also solidifies the backend with a persistent **Job Execution Audit** system and a comprehensive **Secrets Management** strategy (fail-fast validation and masking), ensuring a professional and secure platform for content orchestration.",
         "badge": "new"
-      },
-      {
-        "version": "v0.12.0",
-        "title": "Update v0.12.0",
-        "date": "2026-03-18",
-        "desc": "Version 0.12.0 marks a significant milestone in Povzetkar's evolution, transitioning the project into a professional, production-ready Full-Stack application. This release finalizes the monorepo architecture, integrating a high-performance React/TypeScript frontend with a hardened Quarkus backend. Key highlights include a unified Docker deployment strategy with automated security scanning, a premium glassmorphic Dashboard Hub with real-time SSE job tracking, and a comprehensive Audit Log Admin UI for technical observability. With 100% end-to-end type safety, robust authentication guards, and a standardized API contract, version 0.12.0 establishes a rock-solid foundation for scalable content orchestration.",
-        "badge": "new"
       }
     ],
     "roadmap_phases": [
-      {
-        "title": "v0.21: Per-User Isolation & Lighter Process",
-        "desc": "Close the remaining channels through which one user learns about another, run the development process on the rules adopted from the v0.20 retrospective, and renew the supply-chain exceptions before they expire. *(Forecast — scope is set per task and confirmed when the version is finalised.)*"
-      },
       {
         "title": "v1.0: RAG & Conversational Interface",
         "desc": "Deliver the core \"interactive report\" feature (RAG pipeline) and conclude the **Production Hardening** series with automated database backups and recovery procedures."

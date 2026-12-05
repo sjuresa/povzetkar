@@ -1,6 +1,6 @@
 # v0.21.0 Version Retrospective
 
-**Status:** In Progress
+**Status:** Final
 
 One retrospective for the version: every task appends its block to the Task Notes at its close-out (checklist 2.11);
 the cross-task synthesis follows them when the version is finalised (3.1) and ends with the Carry-Forward Themes. The
@@ -288,3 +288,168 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
   never `N/A`); a migration needs `scripts/qa/gen-er-diagram.py` (RUNBOOK §8.5) or CI fails.
 - Application code findings from this task (correlation ID in the envelope, 403/404 for foreign jobs, frontend error
   envelope type, UI permission checks) are in the backlog.
+
+### POV-239 — v0.21.0 Version Finalisation and Release
+
+**Why it deviated:** the facts are in the [walkthrough](POV-239-walkthrough.md) §1 and §4.
+
+- The plan ran the online Trivy filesystem scan first and fell back to the offline variant on the Maven Central
+  `429`. The plan copied POV-225's order although that run had failed the same way; the PO's question "why run it online
+  at all?" found it, and the RUNBOOK now makes the offline form the local command.
+- The first proposal for the roadmap, a next-version section listing the unlanded candidates, repeated the mistake
+  v0.21's own forecast showed: none of the four candidates it named landed. The agent's argument for it (the landing
+  page would show no next version) was wrong — `sync_metadata.py` skips only `Completed` sections and v1.0 and later
+  remain. The PO's objection and the script settled it.
+- One Time Log entry was written with a time that had not been read from the clock (the plan's rule and POV-226's
+  feed-forward name this); it was corrected after the next clock read.
+
+**Technical findings:**
+
+- The online Trivy filesystem scan runs in a container that has no access to the host's Maven cache, so it resolves
+  every parent POM from Maven Central; the `429` is Central's answer to that, not a cache defect. Only the offline form
+  mounts the cache.
+- The nine `.trivyignore` entries were all still reported by a freshly built image (Debian 13, no fixed packages), so
+  the audit changed their dates only.
+- Trivy v0.76.2's security fixes are in the scanner's own dependencies and image base — nothing the scanner scans — so
+  the bump is not a reason to move the pin inside a release.
+
+**Feed-forward:**
+
+- Next finalisation: run the offline scan directly (RUNBOOK §8.2); the `.trivyignore` entries are next due on
+  2027-03-31 whether or not a finalisation comes first.
+- After the release: the two Dependabot checks and the Trivy bump are in the retrospective §4 and the backlog.
+
+---
+
+# Cross-Task Synthesis
+
+**Date:** 2026-12-05
+**Input:** The ten task blocks above (POV-233, POV-226, POV-229, POV-234, POV-235, POV-237, POV-230, POV-232,
+POV-238, POV-231) and the finalisation block (POV-239); the booked times are YouTrack *Spent time* and *Estimation*
+(read 2026-12-05).
+
+This is a pattern-level synthesis across the version's tasks — trends, systemic patterns, process health. The
+per-task facts are in the walkthroughs; the blocks above hold what each task fed forward.
+
+## 1. The Version Theme in Hindsight
+
+v0.21.0 was initialised under the title "Per-User Isolation, Privacy & Lighter Process" with nine candidates. Five
+landed (POV-226, 229, 230, 231, 232); the four that carried the first two parts of the title did not (POV-217, 218,
+227, 228 — job events per user, inline HQL, API-key identities, the privacy notice). Four tasks nobody planned took
+their place: the security bumps after the Java4Shell rebuild (POV-234), a production log review (POV-235), CI hygiene
+(POV-237) and the cross-agent review protocol (POV-238).
+
+The label that fits in hindsight is **"the delivery pipeline"** — how a change reaches production and what checks it
+on the way. Seven of the ten tasks changed a stage of it:
+- the CI steps, scans and their order (POV-234, POV-237);
+- what the build trusts: actions pinned by SHA, Dependabot (POV-230);
+- how the scanned image reaches production: GHCR, pull instead of rebuild (POV-232);
+- how a change is reviewed: the process-weight rules (POV-226) and the file-based cross-agent review (POV-238);
+- which documents a change must keep true: the Definition of Done for the design documents (POV-231).
+
+POV-229 (dev ports) and POV-235 (log review) belong to the surrounding exposure rather than the pipeline; POV-233 is
+the initialisation. The version did what v0.20 ("what the outside sees") prepared: once the outside was closed, the
+work moved to the path that keeps it closed. The per-user isolation and privacy work, the stated goal, did not start.
+
+## 2. Systemic Patterns Across Tasks
+
+**Pattern A — A claim written without its source, again (continued from v0.20 Pattern B).** The pattern shifted from
+"facts the agent cannot see" to "facts the agent could have read".
+- POV-233: three claims corrected in the Brainstorm (a count, a checklist reading, an advisory status carried over
+  from the previous retrospective).
+- POV-226: requirements written from memory of a step instead of its text.
+- POV-229: two assumptions stated as facts; POV-234: a wrong Maven rule and an incomplete issue text; POV-235: two
+  wrong claims in the issue, and "no production log" where a read recipe existed; POV-237: a plan premise that
+  checked one key, not all.
+Each was settled by reading the source (config, CI log, BOM, production log) or by the PO's follow-up question.
+
+**Pattern B — An independent reviewer finds what the author's self-review shares as a blind spot.**
+- POV-230: both the definition and the plan needed a second review; the first self-review checked figures, not what
+  the chosen mechanism does not cover.
+- POV-232: the external pilot review found defects in the author's own fixes, and the subagent review after it found
+  operational edges the external reviewer had passed.
+- POV-231: the cross-agent definition review found defects in the author's "verified facts" and widened the task.
+- POV-238: dogfooding the loop found protocol-enforcement edge cases unit tests missed.
+The review tooling was itself a task of this version, so the pattern is both a finding and a change (POV-238).
+
+**Pattern C — Implicit defaults and silent overrides.** Six tasks hit one (seven cases):
+- an unprofiled `quarkus.http.host` overriding Quarkus' loopback default (POV-229);
+- a versionless `dependencyManagement` entry replacing the BOM's entry, and a direct entry overriding an imported BOM
+  (POV-234, POV-237);
+- a GitHub Actions `if:` without a status function getting an implicit `success()`, which hid every scan after a
+  failed one (POV-234);
+- `Duration.ZERO` as a default turning "unknown" into "too short" (POV-235);
+- a workspace settings file overriding `--allowedTools`, and headless `agy` denying an MCP call without a named rule
+  and exiting 0 (POV-238, POV-231).
+The recurring remedy was the same: run the mechanism and look at what it actually did (the listening port, the CI
+log, the stored rows, `denied_actions`), instead of reasoning from what its configuration says.
+
+**Pattern D — The loud form of a defect hid its silent form.** POV-235 found 177 live streams stored as too short —
+the frequent form of a defect whose loud form (a channel-blocking NPE) the log did show; the 177 raised no error at all. The failed FS scan hiding the
+image scan (POV-234) and an `exit 0` with denied actions (POV-238) are the same shape: a step that reports success
+or nothing while a part of its job did not happen.
+
+## 3. Process Health
+
+**Estimates against booked time.** POV-226 adopted "estimate from the booked time of comparable tasks". Estimate and
+booked time per task:
+
+| Task | Estimate | Booked | Booked / estimate |
+| --- | --- | --- | --- |
+| POV-233 | 2 h 00 min | 1 h 26 min | 72 % |
+| POV-226 | 3 h 30 min | 2 h 19 min | 66 % |
+| POV-229 | 3 h 00 min | 2 h 35 min | 86 % |
+| POV-234 | 4 h 30 min | 1 h 54 min | 42 % |
+| POV-235 | 4 h 30 min | 2 h 52 min | 64 % |
+| POV-237 | 3 h 00 min | 2 h 53 min | 96 % |
+| POV-230 | 2 h 00 min | 2 h 09 min | 108 % |
+| POV-232 | 4 h 00 min | 4 h 04 min | 102 % |
+| POV-238 | 6 h 30 min | 4 h 58 min | 76 % |
+| POV-231 | 8 h 00 min¹ | 3 h 33 min | 44 % |
+| **Total** | **41 h 00 min** | **28 h 43 min** | **70 %** |
+
+¹ From the task record; YouTrack displays it as `1d 30m`.
+
+- The ten tasks together booked 70 % of their estimates. The two tasks estimated before the rule took effect booked
+  68 % (POV-233, POV-226), the eight after it 70 % — **the rule did not tighten the average**.
+- Three tasks landed within 10 % of the estimate (POV-237, POV-232, POV-230). The three largest overestimates are
+  POV-234, POV-231 and POV-235; the cause is not analysed here.
+- Only two tasks booked more than estimated, by 9 min and 4 min. Estimation errs on the high side; nothing in the
+  version ran over.
+
+**Review rounds.** The first whole-diff pre-commit round is the default since POV-226. A second round ran in POV-226,
+POV-234 and POV-235; POV-229, POV-230 and POV-237 stopped after one. POV-232
+ran the cross-agent pilot and a subagent review; POV-238 and POV-231 ran the automated cross-agent loop and a
+subagent review. The findings per round are in the walkthroughs.
+
+**Time Log discipline.** The blocks record timestamps written before the clock was read in three tasks (POV-226,
+POV-229, POV-239) — the rule names the check, the discipline still has to be applied.
+
+## 4. Carry-Forward Themes (for the next version)
+
+Version-level threads, not backlog items (those live in `improvements.md`):
+
+- **Per-user isolation and the privacy notice did not start.** POV-217, POV-218, POV-227 (all `Submitted`) and
+  POV-228 (`To be discussed`) carry no Fix version; they stay task candidates in YouTrack. The next initialisation
+  decides, per candidate, whether it is still the next thing — the PO's view at finalisation is that the candidates
+  list is not a forecast and other tasks will probably come first.
+- **Dependabot version updates for actions have never run here.** Their configuration reaches `main` only with this release,
+  so two checks are left: that its update jobs run after the release (the repository's Dependabot view), and — at the
+  first close of its grouped PR (checklist 3.1a) — that it still proposes later versions (`@dependabot show <action>
+  ignore conditions`; the documentation does not say whether a plain close stores ignore conditions).
+- **The supply-chain gates keep their dates.** The nine `.trivyignore` entries now expire on 2027-03-31 (audited
+  2026-12-05; all still reported, none fixed in Debian). The Trivy binary pin is v0.75.0 while v0.76.2 (security fixes
+  in the scanner's own dependencies) and v0.77.0 exist; the pin moves in its own task (backlog), not inside a release.
+  GHCR keeps every `sha-<commit>` image (cleanup is in the backlog).
+- **Estimation and review cost need a decision, not more data.** Estimates book 70 % on average before and after the
+  POV-226 rule (§3). The review loop's fresh-session default against `--resume` is still unmeasured (POV-238
+  feed-forward). The next initialisation decides whether the estimate rule is changed (for example by taking the
+  booked share into account) and keeps or drops the comparison.
+
+---
+
+## Revision History
+
+| Version | Date | Author | Changes |
+| --- | --- | --- | --- |
+| 1.0 | 2026-12-05 | Povzetkar AI | Initial cross-task synthesis for v0.21.0 finalisation (POV-239). |
