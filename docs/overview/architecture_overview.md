@@ -1,6 +1,6 @@
 # Architecture Overview
 
-Current architecture of Povzetkar as of v0.20.0. Decisions behind it are in [`docs/adr/`](../adr/); operational
+Current architecture of Povzetkar as of v0.21.0. Decisions behind it are in [`docs/adr/`](../adr/); operational
 procedures in the [RUNBOOK](../RUNBOOK.md).
 
 ## 1. Summary
@@ -91,8 +91,8 @@ by default and turned on with `TRANSCRIPT_PROXY_ENABLED=true` when a proxy host 
 
 - One multi-stage `Dockerfile`: frontend build (Node 24), backend build (Temurin 25), a static Go healthcheck,
   runtime on distroless Java 25.
-- CI (`.github/workflows/ci.yml`): planning-traceability audit, frontend type check, one `mvn verify` (backend
-  tests, package, SpotBugs), generated-client drift check against that build's spec, frontend unit tests, Playwright
+- CI (`.github/workflows/ci.yml`): planning-traceability audit, QA script unit tests, frontend type check, one `mvn verify` (backend
+  tests, package, SpotBugs), ER-diagram drift check, generated-client drift check against that build's spec, frontend unit tests, Playwright
   end-to-end tests (API mocked), Trivy filesystem scan, infra-config validation, image build and Trivy image scan.
   On a green `push`/`workflow_dispatch` run a separate `publish` job — the only one with `packages: write` — pushes
   that scanned image to `ghcr.io/sjuresa/povzetkar` (`sha-<commit>`, plus `X.Y.Z` on `main`); the image logs its
