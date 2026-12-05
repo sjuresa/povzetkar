@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """ER diagram generator for the database schema (POV-231).
 
-Reads tables, columns, primary/unique/foreign keys of the ``public`` schema from a migrated PostgreSQL database and
-writes a Mermaid ``erDiagram`` to ``docs/sdlc/er-diagram.md``. The Flyway migrations are the source of truth; this
+Reads tables, columns (type with its modifiers, nullability), primary/unique/foreign keys of the ``public`` schema
+from a migrated PostgreSQL database and writes a Mermaid ``erDiagram`` to ``docs/sdlc/er-diagram.md``. A one-column
+unique key is the ``UK`` mark; a unique key over several columns is a ``unique (a, b)`` comment on each of its
+columns, because ``UK`` on one of them would read as that column alone being unique. The Flyway migrations are the source of truth; this
 file is their picture, regenerated after every migration and checked in CI.
 
 Usage (repo root):
@@ -32,14 +34,23 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT = REPO_ROOT / "docs" / "sdlc" / "er-diagram.md"
 EXCLUDED_TABLES = frozenset({"flyway_schema_history"})
 CONTAINER_ENV = ("PGUSER", "PGPASSWORD", "PGDATABASE")
+# format_type spells some types in several words; Mermaid needs one word. The short forms are PostgreSQL's own aliases.
+TYPE_ALIASES = (
+    ("character varying", "varchar"),
+    ("timestamp without time zone", "timestamp"),
+    ("timestamp with time zone", "timestamptz"),
+    ("time without time zone", "time"),
+    ("time with time zone", "timetz"),
+    ("double precision", "float8"),
+    ("character", "char"),
+)
 
 # Each statement emits tab-separated rows whose first field is a record tag (C, K, U).
 SQL_COLUMNS = """
-SELECT 'C', c.relname, a.attname, t.typname, a.attnotnull, a.attnum
+SELECT 'C', c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, a.attnum
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 JOIN pg_attribute a ON a.attrelid = c.oid
-JOIN pg_type t ON t.oid = a.atttypid
 WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relispartition AND a.attnum > 0
   AND NOT a.attisdropped
 """
@@ -117,7 +128,12 @@ class Table:
     name: str
     columns: list[Column] = field(default_factory=list)
     primary_key: list[str] = field(default_factory=list)
-    unique_columns: set[str] = field(default_factory=set)
+    unique_keys: set[tuple[str, ...]] = field(default_factory=set)
+
+    @property
+    def unique_columns(self) -> set[str]:
+        """Columns that are unique on their own (a one-column unique key)."""
+        return {key[0] for key in self.unique_keys if len(key) == 1}
 
 
 @dataclass
@@ -194,8 +210,8 @@ def _apply_key(tables: dict[str, Table], row: list[str], foreign_keys: list[Fore
     cols = _columns_of(columns)
     if contype == "p":
         tables[table].primary_key = cols
-    elif contype == "u" and len(cols) == 1:
-        tables[table].unique_columns.add(cols[0])
+    elif contype == "u" and cols:
+        tables[table].unique_keys.add(tuple(cols))
     elif contype == "f":
         foreign_keys.append(_foreign_key(table, columns, ref_schema, ref_table))
 
@@ -216,8 +232,8 @@ def parse_catalog(text: str) -> Schema:
         _apply_key(tables, row, foreign_keys)
     for table, columns in rows["U"]:
         cols = _columns_of(columns)
-        if table in tables and len(cols) == 1:
-            tables[table].unique_columns.add(cols[0])
+        if table in tables and cols:
+            tables[table].unique_keys.add(tuple(cols))
     return Schema(tables, foreign_keys)
 
 
@@ -236,6 +252,28 @@ def _column_keys(table: Table, column: str, fk_columns: set[str]) -> list[str]:
     return keys
 
 
+def mermaid_type(type_name: str) -> str:
+    """One Mermaid word for a format_type() result: `character varying(255)` -> `varchar(255)`.
+
+    Spaces and commas become `_`: Mermaid documents only letters, digits, `-`, `_`, `()` and `[]` in a type, and a
+    renderer that does not accept a character fails the whole diagram (`numeric(3,2)` -> `numeric(3_2)`).
+    """
+    for long_form, alias in TYPE_ALIASES:
+        if type_name == long_form or type_name.startswith((long_form + "(", long_form + "[")):
+            type_name = alias + type_name[len(long_form):]
+            break
+    return type_name.replace(" ", "_").replace(",", "_")
+
+
+def _column_comment(table: Table, column: Column) -> str:
+    parts = []
+    if column.not_null and column.name not in table.primary_key:
+        parts.append("not null")
+    for key in sorted(k for k in table.unique_keys if len(k) > 1 and column.name in k):
+        parts.append(f"unique ({', '.join(key)})")
+    return f' "{"; ".join(parts)}"' if parts else ""
+
+
 def render_mermaid(schema: Schema) -> str:
     fk_by_table: dict[str, set[str]] = {}
     for fk in schema.foreign_keys:
@@ -248,7 +286,7 @@ def render_mermaid(schema: Schema) -> str:
         for col in sorted(table.columns, key=lambda c: c.position):
             keys = _column_keys(table, col.name, fk_by_table.get(name, set()))
             suffix = f" {', '.join(keys)}" if keys else ""
-            lines.append(f"        {col.type_name} {col.name}{suffix}")
+            lines.append(f"        {mermaid_type(col.type_name)} {col.name}{suffix}{_column_comment(table, col)}")
         lines.append("    }")
     for fk in sorted(schema.foreign_keys, key=lambda f: (f.child, f.column, f.parent)):
         child = schema.tables[fk.child]

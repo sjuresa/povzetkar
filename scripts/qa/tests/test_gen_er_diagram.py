@@ -16,65 +16,72 @@ gen = load_qa_script("gen_er_diagram", "gen-er-diagram.py")
 # Tagged rows as psql -A -t -F '\t' prints them for the three catalogue queries.
 FIXTURE_ROWS = [
     # users: sole PK, unique e-mail via a unique index
-    "C\tusers\tid\tint8\tt\t1",
-    "C\tusers\temail\tvarchar\tt\t2",
-    # topics: non-null FK to users, nullable FK to topics (self reference)
-    "C\ttopics\tid\tint8\tt\t1",
-    "C\ttopics\tuser_id\tint8\tt\t2",
-    "C\ttopics\tparent_id\tint8\tf\t3",
-    # summaries: unique non-null FK (one-to-one), vector + enum types, a column with attnum >= 10
-    "C\tsummaries\tid\tint8\tt\t1",
-    "C\tsummaries\ttopic_id\tint8\tt\t2",
-    "C\tsummaries\tembedding\tvector\tf\t3",
-    "C\tsummaries\tstatus\tprocessing_status_enum\tt\t10",
-    "C\tsummaries\tcreated_at\ttimestamptz\tt\t9",
+    "C	users	id	bigint	t	1",
+    "C	users	email	character varying(255)	t	2",
+    # topics: non-null FK to users, nullable FK to topics (self reference), unique (user_id, name) constraint,
+    # unique (name, parent_id) index
+    "C	topics	id	bigint	t	1",
+    "C	topics	user_id	bigint	t	2",
+    "C	topics	parent_id	bigint	f	3",
+    "C	topics	name	character varying(100)	t	4",
+    # summaries: unique non-null FK (one-to-one), vector + enum + numeric types, a column with attnum >= 10
+    "C	summaries	id	bigint	t	1",
+    "C	summaries	topic_id	bigint	t	2",
+    "C	summaries	embedding	vector(1536)	f	3",
+    "C	summaries	score	numeric(3,2)	f	4",
+    "C	summaries	status	processing_status_enum	t	10",
+    "C	summaries	created_at	timestamp with time zone	t	9",
     # onboarding: the FK is the sole PK column
-    "C\tonboarding\tuser_id\tint8\tt\t1",
+    "C	onboarding	user_id	bigint	t	1",
     # join table with a composite PK
-    "C\ttopic_users\ttopic_id\tint8\tt\t1",
-    "C\ttopic_users\tuser_id\tint8\tt\t2",
+    "C	topic_users	topic_id	bigint	t	1",
+    "C	topic_users	user_id	bigint	t	2",
     # Flyway's own table
-    "C\tflyway_schema_history\tinstalled_rank\tint4\tt\t1",
-    "K\tusers\tp\tid\t\t\t",
-    "K\ttopics\tp\tid\t\t\t",
-    "K\ttopics\tf\tuser_id\tpublic\tusers\tid",
-    "K\ttopics\tf\tparent_id\tpublic\ttopics\tid",
-    "K\tsummaries\tp\tid\t\t\t",
-    "K\tsummaries\tu\ttopic_id\t\t\t",
-    "K\tsummaries\tf\ttopic_id\tpublic\ttopics\tid",
-    "K\tonboarding\tp\tuser_id\t\t\t",
-    "K\tonboarding\tf\tuser_id\tpublic\tusers\tid",
-    "K\ttopic_users\tp\ttopic_id,user_id\t\t\t",
-    "K\ttopic_users\tf\ttopic_id\tpublic\ttopics\tid",
-    "K\ttopic_users\tf\tuser_id\tpublic\tusers\tid",
-    "K\tflyway_schema_history\tp\tinstalled_rank\t\t\t",
-    "U\tusers\temail",
+    "C	flyway_schema_history	installed_rank	integer	t	1",
+    "K	users	p	id			",
+    "K	topics	p	id			",
+    "K	topics	f	user_id	public	users	id",
+    "K	topics	f	parent_id	public	topics	id",
+    "K	topics	u	user_id,name			",
+    "K	summaries	p	id			",
+    "K	summaries	u	topic_id			",
+    "K	summaries	f	topic_id	public	topics	id",
+    "K	onboarding	p	user_id			",
+    "K	onboarding	f	user_id	public	users	id",
+    "K	topic_users	p	topic_id,user_id			",
+    "K	topic_users	f	topic_id	public	topics	id",
+    "K	topic_users	f	user_id	public	users	id",
+    "K	flyway_schema_history	p	installed_rank			",
+    "U	users	email",
+    "U	topics	name,parent_id",
 ]
 
 EXPECTED_BODY = """```mermaid
 erDiagram
     onboarding {
-        int8 user_id PK, FK
+        bigint user_id PK, FK
     }
     summaries {
-        int8 id PK
-        int8 topic_id FK, UK
-        vector embedding
-        timestamptz created_at
-        processing_status_enum status
+        bigint id PK
+        bigint topic_id FK, UK "not null"
+        vector(1536) embedding
+        numeric(3_2) score
+        timestamptz created_at "not null"
+        processing_status_enum status "not null"
     }
     topic_users {
-        int8 topic_id PK, FK
-        int8 user_id PK, FK
+        bigint topic_id PK, FK
+        bigint user_id PK, FK
     }
     topics {
-        int8 id PK
-        int8 user_id FK
-        int8 parent_id FK
+        bigint id PK
+        bigint user_id FK "not null; unique (user_id, name)"
+        bigint parent_id FK "unique (name, parent_id)"
+        varchar(100) name "not null; unique (name, parent_id); unique (user_id, name)"
     }
     users {
-        int8 id PK
-        varchar email UK
+        bigint id PK
+        varchar(255) email UK "not null"
     }
     users ||--o| onboarding : "user_id"
     topics ||--o| summaries : "topic_id"
@@ -120,6 +127,58 @@ class RenderTests(unittest.TestCase):
         self.assertLess(
             first.index('accounts ||--o{ topics : "user_id"'), first.index('users ||--o{ topics : "user_id"')
         )
+
+    def _render_with(self, old: str, new: str) -> str:
+        rows = [new if row == old else row for row in FIXTURE_ROWS]
+        self.assertNotEqual(rows, FIXTURE_ROWS, old)
+        return gen.render_mermaid(gen.parse_catalog(fixture_text(rows)))
+
+    def test_type_modifier_change_changes_output(self) -> None:
+        base = gen.render_mermaid(gen.parse_catalog(fixture_text()))
+        for old, new in (
+            ("C	summaries	embedding	vector(1536)	f	3", "C	summaries	embedding	vector(3072)	f	3"),
+            ("C	users	email	character varying(255)	t	2", "C	users	email	character varying(320)	t	2"),
+        ):
+            self.assertNotEqual(self._render_with(old, new), base, new)
+
+    def test_nullability_change_changes_output(self) -> None:
+        base = gen.render_mermaid(gen.parse_catalog(fixture_text()))
+        changed = self._render_with(
+            "C	summaries	embedding	vector(1536)	f	3", "C	summaries	embedding	vector(1536)	t	3"
+        )
+        self.assertNotEqual(changed, base)
+        self.assertIn('vector(1536) embedding "not null"', changed)
+
+    def test_composite_unique_key_change_changes_output(self) -> None:
+        base = gen.render_mermaid(gen.parse_catalog(fixture_text()))
+        for old, new in (
+            ("K	topics	u	user_id,name			", "K	topics	u	user_id,parent_id,name			"),
+            ("U	topics	name,parent_id", "U	topics	name"),
+        ):
+            self.assertNotEqual(self._render_with(old, new), base, new)
+
+    def test_composite_unique_key_is_not_a_uk_mark(self) -> None:
+        # UK on one column of a composite key would read as that column alone being unique (and one-to-one).
+        rendered = gen.render_mermaid(gen.parse_catalog(fixture_text()))
+        self.assertIn('bigint user_id FK "not null; unique (user_id, name)"', rendered)
+        self.assertIn('users ||--o{ topics : "user_id"', rendered)
+
+    def test_mermaid_type_is_one_word(self) -> None:
+        cases = {
+            "character varying(255)": "varchar(255)",
+            "character varying": "varchar",
+            "character varying(64)[]": "varchar(64)[]",
+            "character(3)": "char(3)",
+            "timestamp without time zone": "timestamp",
+            "timestamp(3) with time zone": "timestamp(3)_with_time_zone",
+            "timestamp with time zone": "timestamptz",
+            "double precision": "float8",
+            "vector(1536)": "vector(1536)",
+            "numeric(3,2)": "numeric(3_2)",
+            "bit varying(8)": "bit_varying(8)",
+        }
+        for type_name, expected in cases.items():
+            self.assertEqual(gen.mermaid_type(type_name), expected, type_name)
 
     def test_crlf_psql_output_is_parsed(self) -> None:
         text = fixture_text().replace("\n", "\r\n")
@@ -201,11 +260,11 @@ class MainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "er.md"
             self.run_main(["--output", str(target)], self.fixture_runner)
-            stale = target.read_text(encoding="utf-8").replace("        varchar email UK\n", "")
+            stale = target.read_text(encoding="utf-8").replace('        varchar(255) email UK "not null"\n', "")
             target.write_text(stale, encoding="utf-8", newline="\n")
             code, out, err = self.run_main(["--output", str(target), "--check"], self.fixture_runner)
             self.assertEqual(code, 1)
-            self.assertIn("+        varchar email UK", out)
+            self.assertIn('+        varchar(255) email UK "not null"', out)
             self.assertIn("DRIFT", err)
 
     def test_check_missing_file(self) -> None:

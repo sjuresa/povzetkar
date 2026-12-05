@@ -8,220 +8,220 @@ database. What the tables mean is described in [Database Design](04_database_des
 ```mermaid
 erDiagram
     api_key_usage {
-        int8 id PK
-        varchar api_key_name
-        date usage_date
-        int8 usage_count
-        int8 error_count
+        bigint id PK
+        varchar(255) api_key_name "not null; unique (api_key_name, usage_date)"
+        date usage_date "not null; unique (api_key_name, usage_date)"
+        bigint usage_count "not null"
+        bigint error_count "not null"
     }
     audit_log {
-        int8 id PK
-        varchar correlation_id
-        int8 user_id FK
-        varchar http_method
-        varchar request_path
-        int4 response_status
-        int8 duration_ms
-        varchar user_agent
-        timestamptz created_at
+        bigint id PK
+        varchar(36) correlation_id
+        bigint user_id FK
+        varchar(10) http_method "not null"
+        varchar(2048) request_path "not null"
+        integer response_status "not null"
+        bigint duration_ms
+        varchar(512) user_agent
+        timestamptz created_at "not null"
     }
     background_jobs {
         uuid job_id PK
-        varchar type
-        varchar status
+        varchar(255) type "not null"
+        varchar(50) status "not null"
         timestamptz started_at
         timestamptz ended_at
-        varchar error_message
+        varchar(2000) error_message
         timestamptz created_at
         timestamptz updated_at
-        int8 user_id
-        int8 topic_id FK
-        varchar correlation_id
+        bigint user_id
+        bigint topic_id FK
+        varchar(255) correlation_id
     }
     briefing_summaries {
-        int8 briefing_id PK, FK
-        int8 summary_id PK, FK
+        bigint briefing_id PK, FK
+        bigint summary_id PK, FK
     }
     briefings {
-        int8 id PK
-        int8 topic_id FK
-        varchar title
-        text meta_summary
-        date briefing_date
-        timestamptz created_at
-        timestamptz updated_at
-        int4 version
-        varchar uuid UK
+        bigint id PK
+        bigint topic_id FK "not null; unique (topic_id, briefing_date)"
+        varchar(255) title "not null"
+        text meta_summary "not null"
+        date briefing_date "not null; unique (topic_id, briefing_date)"
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+        integer version "not null"
+        varchar(36) uuid UK
     }
     categories {
-        int4 id PK
-        varchar name UK
+        integer id PK
+        varchar(255) name UK "not null"
     }
     content_items {
-        int8 id PK
-        varchar dtype
-        int8 content_source_id FK
-        varchar source_url UK
-        varchar title
-        text raw_content
-        timestamptz published_at
-        processing_status_enum processing_status
-        timestamptz created_at
-        varchar video_id UK
-        varchar author_name
-        varchar channel_id
+        bigint id PK
+        varchar(31) dtype "not null"
+        bigint content_source_id FK "not null"
+        varchar(255) source_url UK "not null"
+        varchar(255) title "not null"
+        text raw_content "not null"
+        timestamptz published_at "not null"
+        processing_status_enum processing_status "not null"
+        timestamptz created_at "not null"
+        varchar(255) video_id UK
+        varchar(255) author_name
+        varchar(255) channel_id
         text transcript
-        int4 duration_seconds
-        varchar error_code
+        integer duration_seconds
+        varchar(50) error_code
         text error_message
-        timestamptz updated_at
-        int4 version
-        int4 transcript_attempts
+        timestamptz updated_at "not null"
+        integer version "not null"
+        integer transcript_attempts
         timestamptz next_transcript_attempt_at
     }
     content_source_assessments {
-        int8 id PK
-        int8 content_source_id FK
-        numeric bias_score
-        text assessment_details
-        timestamptz created_at
+        bigint id PK
+        bigint content_source_id FK "not null"
+        numeric(3_2) bias_score "not null"
+        text assessment_details "not null"
+        timestamptz created_at "not null"
     }
     content_source_topics {
-        int8 content_source_id PK, FK
-        int8 topic_id PK, FK
+        bigint content_source_id PK, FK
+        bigint topic_id PK, FK
     }
     content_sources {
-        int8 id PK
-        varchar source_identifier
-        int4 source_type_id FK
-        varchar name
+        bigint id PK
+        varchar(255) source_identifier "not null; unique (source_identifier, source_type_id)"
+        integer source_type_id FK "not null; unique (source_identifier, source_type_id)"
+        varchar(255) name "not null"
         text description
-        int4 subscriber_count
-        timestamptz created_at
-        timestamptz updated_at
-        int4 version
+        integer subscriber_count "not null"
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+        integer version "not null"
     }
     idempotent_requests {
-        int8 id PK
-        int8 user_id FK
-        varchar idempotency_key
-        varchar request_path
-        varchar request_method
-        varchar request_hash
+        bigint id PK
+        bigint user_id FK "not null; unique (user_id, idempotency_key, request_path, request_method)"
+        varchar(128) idempotency_key "not null; unique (user_id, idempotency_key, request_path, request_method)"
+        varchar(2048) request_path "not null; unique (user_id, idempotency_key, request_path, request_method)"
+        varchar(16) request_method "not null; unique (user_id, idempotency_key, request_path, request_method)"
+        varchar(64) request_hash
         text response_body
-        int4 response_status
+        integer response_status
         text response_location
-        timestamptz created_at
+        timestamptz created_at "not null"
     }
     job_execution_audit {
-        int8 id PK
+        bigint id PK
         uuid job_id FK
-        int8 content_item_id FK
-        varchar item_title
-        varchar status
+        bigint content_item_id FK
+        varchar(1024) item_title
+        varchar(50) status "not null"
         text message
-        varchar correlation_id
-        timestamptz created_at
+        varchar(255) correlation_id
+        timestamptz created_at "not null"
     }
     orchestration_locks {
-        int8 id PK
-        date orchestration_date UK
-        timestamptz locked_at
+        bigint id PK
+        date orchestration_date UK "not null"
+        timestamptz locked_at "not null"
     }
     roles {
-        int8 id PK
-        varchar name UK
+        bigint id PK
+        varchar(255) name UK "not null"
     }
     sentiments {
-        int4 id PK
-        varchar name UK
+        integer id PK
+        varchar(255) name UK "not null"
     }
     source_types {
-        int4 id PK
-        varchar name UK
+        integer id PK
+        varchar(255) name UK "not null"
     }
     summaries {
-        int8 id PK
-        int8 content_item_id FK, UK
-        text summary_text
-        date briefing_date
-        vector embedding
-        timestamptz created_at
-        timestamptz updated_at
-        int4 version
-        varchar uuid UK
+        bigint id PK
+        bigint content_item_id FK, UK "not null"
+        text summary_text "not null"
+        date briefing_date "not null"
+        vector(1536) embedding
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+        integer version "not null"
+        varchar(36) uuid UK
     }
     summary_categories {
-        int8 summary_id PK, FK
-        int4 category_id PK, FK
+        bigint summary_id PK, FK
+        integer category_id PK, FK
     }
     summary_sentiments {
-        int8 summary_id PK, FK
-        int4 sentiment_id PK, FK
+        bigint summary_id PK, FK
+        integer sentiment_id PK, FK
     }
     topics {
-        int8 id PK
-        int8 user_id FK
-        varchar name
-        timestamptz created_at
-        bool enabled
-        timestamptz updated_at
+        bigint id PK
+        bigint user_id FK "not null; unique (user_id, name)"
+        varchar(255) name "not null; unique (user_id, name)"
+        timestamptz created_at "not null"
+        boolean enabled "not null"
+        timestamptz updated_at "not null"
         timestamptz last_run_date
-        int4 version
+        integer version "not null"
         text prompt_template
     }
     transcript_provider_quota_usage {
-        varchar provider_name PK
-        varchar period_yyyy_mm PK
-        int4 fetches_count
+        varchar(100) provider_name PK
+        varchar(7) period_yyyy_mm PK
+        integer fetches_count "not null"
     }
     trend_summaries {
-        int8 trend_id PK, FK
-        int8 summary_id PK, FK
+        bigint trend_id PK, FK
+        bigint summary_id PK, FK
     }
     trends {
-        int8 id PK
-        varchar name
-        text description
-        date start_date
+        bigint id PK
+        varchar(255) name "not null"
+        text description "not null"
+        date start_date "not null"
         date end_date
-        timestamptz created_at
+        timestamptz created_at "not null"
     }
     user_identities {
-        int8 id PK
-        int8 user_id FK
-        varchar provider
-        varchar external_id
-        varchar email
-        timestamptz created_at
-        timestamptz updated_at
-        int4 version
+        bigint id PK
+        bigint user_id FK "not null"
+        varchar(50) provider "not null; unique (provider, external_id)"
+        varchar(255) external_id "not null; unique (provider, external_id)"
+        varchar(255) email "not null"
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+        integer version "not null"
     }
     user_onboarding {
-        int8 user_id PK, FK
-        bool step_topic
-        bool step_source
-        bool step_trigger
-        bool step_read
-        bool step_share
-        bool dismissed
-        bool collapsed
-        timestamptz updated_at
+        bigint user_id PK, FK
+        boolean step_topic "not null"
+        boolean step_source "not null"
+        boolean step_trigger "not null"
+        boolean step_read "not null"
+        boolean step_share "not null"
+        boolean dismissed "not null"
+        boolean collapsed "not null"
+        timestamptz updated_at "not null"
     }
     user_roles {
-        int8 user_id PK, FK
-        int8 role_id PK, FK
+        bigint user_id PK, FK
+        bigint role_id PK, FK
     }
     users {
-        int8 id PK
-        varchar username UK
-        varchar name
-        varchar email UK
-        timestamptz created_at
-        timestamptz updated_at
-        int4 version
+        bigint id PK
+        varchar(255) username UK "not null"
+        varchar(255) name "not null"
+        varchar(255) email UK "not null"
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+        integer version "not null"
         timestamptz last_login_at
-        varchar account_status
+        varchar(50) account_status "not null"
     }
     users |o--o{ audit_log : "user_id"
     topics |o--o{ background_jobs : "topic_id"

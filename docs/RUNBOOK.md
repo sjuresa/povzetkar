@@ -291,8 +291,9 @@ npm run gen:api                                # orval, output.clean: true remov
 `bash scripts/qa/validate-infra-configs.sh` validates `docker-compose.prod.yml` (`docker compose config`, own compose project name) and `backend/infra/monitoring/prometheus/prometheus.yml` (`promtool check config`, via `docker run --network none` with the image pinned in the prod compose file). It creates no containers or networks of the prod project and no network with the prod file's fixed subnet, so it never touches the running `backend` stack. CI runs it before the image build, so a broken config or an incompatible image bump fails there instead of crash-looping production (`restart: always`).
 
 ### 8.5 ER Diagram
-`docs/sdlc/er-diagram.md` is the Mermaid ER diagram of the database schema (all tables, columns, keys and relations),
-generated from a migrated database by `scripts/qa/gen-er-diagram.py` and committed. After any migration, migrate the
+`docs/sdlc/er-diagram.md` is the Mermaid ER diagram of the database schema (all tables; columns with their type,
+length or dimension and `not null`; primary, foreign and unique keys — a unique key over several columns as a
+`unique (a, b)` comment; relations), generated from a migrated database by `scripts/qa/gen-er-diagram.py` and committed. After any migration, migrate the
 test database (a backend test run — the test profile cleans and migrates at start) and regenerate:
 
 ```bash

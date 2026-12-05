@@ -15,8 +15,9 @@ of Done named no design document, so task-first delivery never updated them.
   were removed: soft delete, ETag caching, a GenAI timeout rule, response-time budgets. The file name is kept, because
   historical records link to it. `docs/guides/ai-architect-guidelines.md` now points to these conventions instead of
   repeating them.
-- **ER diagram, machine-maintained:** `scripts/qa/gen-er-diagram.py` (Python stdlib) reads tables, columns and
-  primary/unique/foreign keys of the `public` schema from a migrated database through `psql` and writes a Mermaid
+- **ER diagram, machine-maintained:** `scripts/qa/gen-er-diagram.py` (Python stdlib) reads tables, columns (type
+  with its length or dimension, `not null`) and primary/unique/foreign keys — a unique key over several columns too —
+  of the `public` schema from a migrated database through `psql` and writes a Mermaid
   `erDiagram` to `docs/sdlc/er-diagram.md` (27 tables, 25 relations). The connection is configured only through the
   `PG*` environment variables; `--container` runs `psql` in a Docker container and forwards those variables by name
   only. `--check` compares instead of writing. The new CI step **"ER diagram drift check"** runs it after the backend
@@ -128,8 +129,9 @@ The full record is in the task log. Summary:
 
 ## 6. Verification
 
-- QA script suite `python -m unittest discover -s scripts/qa/tests -p 'test_*.py'`: 106 tests OK. 21 are new for
-  the generator: exact rendering, Flyway table excluded, shuffled input gives identical LF output, foreign keys on
+- QA script suite `python -m unittest discover -s scripts/qa/tests -p 'test_*.py'`: 111 tests OK. 26 are new for
+  the generator: exact rendering, a changed type modifier (`vector(1536)`, a `varchar` length), nullability or
+  unique key over several columns changes the output, Flyway table excluded, shuffled input gives identical LF output, foreign keys on
   one column to different tables sort by the referenced table, `main()` leaves the caller's streams alone, composite or
   non-`public` foreign keys rejected, container mode forwards variable names only and never `PGHOST`/`PGPORT`,
   stale file gives exit 1 with a diff; psql failure, an unreadable committed file or an unwritable output give exit 2;
@@ -154,3 +156,8 @@ The full record is in the task log. Summary:
   - conditional security review (triggered: CI secrets passed to a new script, a widened agent allow-list): no finding at or above the confidence threshold. The public-content sweep had 0 hits. One
     sub-threshold note: Context7 is the headless Reviewer's first outbound channel; it is logged with the
     review-loop backlog entry.
+- PR #311 review: CI green, including the first run of the ER drift step. Greptile raised two findings, both
+  confirmed and fixed (PO decision): unique keys over several columns were not drawn, and a column showed only its
+  type name, so a `vector`/`varchar` size or nullability change did not fail the drift check. Now the type carries
+  its modifiers, `not null` is a comment, and a multi-column unique key is a `unique (a, b)` comment on its columns.
+  CodeRabbit skipped the PR without a review.
