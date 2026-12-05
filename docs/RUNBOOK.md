@@ -290,6 +290,31 @@ npm run gen:api                                # orval, output.clean: true remov
 ### 8.4 Infra Config Validation
 `bash scripts/qa/validate-infra-configs.sh` validates `docker-compose.prod.yml` (`docker compose config`, own compose project name) and `backend/infra/monitoring/prometheus/prometheus.yml` (`promtool check config`, via `docker run --network none` with the image pinned in the prod compose file). It creates no containers or networks of the prod project and no network with the prod file's fixed subnet, so it never touches the running `backend` stack. CI runs it before the image build, so a broken config or an incompatible image bump fails there instead of crash-looping production (`restart: always`).
 
+### 8.5 ER Diagram
+`docs/sdlc/er-diagram.md` is the Mermaid ER diagram of the database schema (all tables; columns with their type,
+length or dimension and `not null`; primary, foreign and unique keys — a unique key over several columns as a
+`unique (a, b)` comment; relations), generated from a migrated database by `scripts/qa/gen-er-diagram.py` and committed. After any migration, migrate the
+test database (a backend test run — the test profile cleans and migrates at start) and regenerate:
+
+```bash
+# psql on the host: set the connection in the standard PG* variables (test DB: host port 5433)
+PGHOST=localhost PGPORT=5433 PGUSER=<test_db_user> PGPASSWORD=<test_db_password> PGDATABASE=<test_db_name> \
+  python -I scripts/qa/gen-er-diagram.py
+
+# no host psql: run it inside the test DB container (PGHOST/PGPORT are not used there)
+PGUSER=<test_db_user> PGPASSWORD=<test_db_password> PGDATABASE=<test_db_name> \
+  python -I scripts/qa/gen-er-diagram.py --container povzetkar-db-test
+```
+
+- The values are the `TEST_DB_USER`/`TEST_DB_PASS`/`TEST_DB_NAME` of `backend/.env` (§3); without them the test
+  profile falls back to the defaults in `application.properties`. No connection value is an argument: `psql` reads the
+  `PG*` variables, and `--container` forwards them to `docker exec` by name only.
+- `--check` compares instead of writing: exit `0` up to date, `1` drift or no file (a unified diff is printed), `2`
+  error (psql failed, a composite foreign key or one outside `public`, bad arguments). The file is LF
+  (`.gitattributes`), so a Windows checkout compares byte for byte.
+- CI step **"ER diagram drift check"** runs after **"Backend build, tests and SpotBugs"** (`./mvnw verify`, which
+  migrated the test database) with the CI test-database secrets in `PG*`, and fails on drift.
+
 ## 9. Building the Full Stack
 
 To build both the frontend and backend in one command:

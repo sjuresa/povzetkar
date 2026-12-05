@@ -18,6 +18,7 @@ The Planning Validator ensures that our "Code is Truth" principle is upheld acro
 ### Phase 2: Task Execution (The Traceability Gate)
 *   **Trigger**: Manual execution as part of the "Master Specification Sync" (Checklist 2.14).
 *   **Target**: Modified `docs/analysis/`, current task logs, and the task's walkthrough (`walkthroughs_glob: docs/versions/*/POV-*-walkthrough.md`) — its mandatory `Traceability` section must declare US/UC/TC IDs or `N/A — <reason>`.
+*   **Not validated**: the Traceability section's `**Design docs:**` line (checklist 2.10, Design Documents Sync in 2.14) is required by the checklist but not checked by the tool; it must not use `N/A`, because the tool's `N/A` test reads the whole section.
 *   **Violation Type**: New implemented logic missing from the Master Spec, broken ID mapping, or a walkthrough with a missing/empty Traceability section.
 *   **Action**: **Task Incomplete**.
 *   **Recovery**: The developer must update `docs/analysis/test_specification.md` and the walkthrough's Traceability section to reflect the new implementation. The task cannot be moved to `(Completed)` until the validator returns success for the relevant IDs.
@@ -53,6 +54,7 @@ If a violation is intentional or a known edge case, it can be bypassed inline:
 ## 5. Revision History
 | Version | Date | Author | Changes |
 | :--- | :--- | :--- | :--- |
+| 1.4 | 2026-12-05 | Povzetkar AI | Phase 2 names the `**Design docs:**` line as required but not validated, and why it must not use `N/A` (POV-231). |
 | 1.3 | 2026-07-06 | Povzetkar AI | Traceability restoration (POV-203): Phase 2/3 targets extended with the git-tracked walkthrough surface (`walkthroughs_glob`) and the mandatory-Traceability rule; Phase 3 CI run documented as blocking with dynamic version derivation; added "Severity Semantics via `--fail-on`" section. |
 | 1.2 | 2026-07-03 | Povzetkar AI | Task-first alignment (POV-201): Phase 1 gate retitled to Task Planning with target corrected to the validator's actual scope (`agent_logs/POV-* task.md`); Phase 2 trigger renumbered to Checklist 2.14. |
 | 1.1 | March 30, 2026 | Povzetkar AI | Added support for Version-Aware Skips (`until vX.Y.Z`). |

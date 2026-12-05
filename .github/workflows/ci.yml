@@ -103,6 +103,22 @@ jobs:
         TEST_DB_USER: ${{ secrets.TEST_DB_USER }}
         TEST_DB_PASS: ${{ secrets.TEST_DB_PASS }}
 
+    # Reads the schema the verify run above migrated (POV-231).
+    - name: ER diagram drift check
+      env:
+        PGHOST: localhost
+        PGPORT: 5433
+        PGUSER: ${{ secrets.TEST_DB_USER }}
+        PGPASSWORD: ${{ secrets.TEST_DB_PASS }}
+        PGDATABASE: ${{ secrets.TEST_DB_NAME }}
+      run: |
+        rc=0
+        python -I scripts/qa/gen-er-diagram.py --check || rc=$?
+        if [ "$rc" -eq 1 ]; then
+          echo "::error::docs/sdlc/er-diagram.md is out of date. Regenerate it with the command in docs/RUNBOOK.md §8.5, then commit the result."
+        fi
+        exit "$rc"
+
     # Uses the spec of the verify run above; test-only resources are hidden from it (POV-237).
     - name: API client drift check
       run: |
