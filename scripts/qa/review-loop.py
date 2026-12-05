@@ -320,11 +320,29 @@ def _run_subprocess_with_tree_kill(
         raise
 
 
+_GIT_ISOLATION_ENV_VARS: tuple[str, ...] = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+)
+
+
+def _clean_git_env() -> dict[str, str]:
+    env = os.environ.copy()
+    for var in _GIT_ISOLATION_ENV_VARS:
+        env.pop(var, None)
+    return env
+
+
 def _run_git(
     repo: Path, args: Sequence[str], *, check: bool = False
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", "-C", str(repo), "-c", "core.quotepath=false", *args],
+        env=_clean_git_env(),
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
@@ -335,13 +353,19 @@ def _run_git(
 
 
 def _sha256_file(path: Path) -> str:
+    return rp.sha256_file_diagnostic(path)
+
+
+def _sha256_file_strict(path: Path) -> str:
     h = hashlib.sha256()
     try:
         with path.open("rb") as fh:
             for chunk in iter(lambda: fh.read(65536), b""):
                 h.update(chunk)
     except OSError as exc:
-        return f"ERR:{exc.__class__.__name__}"
+        raise RuntimeError(
+            f"Failed to hash protected file {path}: {exc}"
+        ) from exc
     return h.hexdigest()
 
 
@@ -379,11 +403,16 @@ def _capture_repo_snapshot(
     head_sha = head_proc.stdout.strip() if head_proc.returncode == 0 else "UNBORN"
 
     stash_proc = _run_git(repo_root, ["stash", "list"])
-    stash_list = stash_proc.stdout.strip() if stash_proc.returncode == 0 else ""
+    if stash_proc.returncode != 0:
+        raise RuntimeError(
+            f"git stash list failed during write-boundary snapshot in {label} ({repo_root}): "
+            f"{stash_proc.stderr.strip()}"
+        )
+    stash_list = stash_proc.stdout.strip()
 
     status_proc = _run_git(
         repo_root,
-        ["status", "--porcelain", "--untracked-files=all", "--ignored=matching"],
+        ["status", "--porcelain", "-z", "--untracked-files=all", "--ignored=matching"],
     )
     if status_proc.returncode != 0:
         raise RuntimeError(
@@ -394,12 +423,22 @@ def _capture_repo_snapshot(
     untracked_hashes: dict[str, str] = {}
     extra_ignored_paths: list[str] = []
 
-    for line in status_proc.stdout.splitlines():
-        if len(line) < 4:
+    tokens = status_proc.stdout.split("\x00")
+    idx = 0
+    while idx < len(tokens):
+        entry = tokens[idx]
+        idx += 1
+        if len(entry) < 4:
             continue
-        code = line[:2]
-        raw_path = line[3:]
-        path_for_check = raw_path.split(" -> ")[-1].strip('"')
+        code = entry[:2]
+        path_for_check = entry[3:]
+        display_entry = f"{code} {path_for_check}"
+        if "R" in code or "C" in code:
+            # Rename/copy records in -z format carry a second NUL-delimited original path token.
+            if idx < len(tokens):
+                orig_path = tokens[idx]
+                idx += 1
+                display_entry = f"{code} {orig_path} -> {path_for_check}"
         if path_for_check.rstrip("/") in allowed_paths:
             continue
         if _matches_exclude(path_for_check, ALL_RUNTIME_EXCLUDES):
@@ -407,11 +446,11 @@ def _capture_repo_snapshot(
         if code == "!!" and _is_ignored_agent_dir_entry(path_for_check):
             # File-level content hashes under IGNORED_AGENT_ROOTS cover this deterministically.
             continue
-        filtered_status.append(line)
+        filtered_status.append(display_entry)
         if code == "??":
             abs_p = repo_root / path_for_check
             if abs_p.is_file():
-                untracked_hashes[path_for_check] = _sha256_file(abs_p)
+                untracked_hashes[path_for_check] = _sha256_file_strict(abs_p)
         elif code == "!!":
             extra_ignored_paths.append(path_for_check.rstrip("/"))
 
@@ -453,7 +492,7 @@ def _capture_repo_snapshot(
             if root_rel not in allowed_paths and not _matches_exclude(
                 root_rel, ALL_RUNTIME_EXCLUDES
             ):
-                ignored_hashes[root_rel] = _sha256_file(root_path)
+                ignored_hashes[root_rel] = _sha256_file_strict(root_path)
             continue
         for dirpath, dirnames, filenames in os.walk(root_path):
             dir_p = Path(dirpath)
@@ -472,7 +511,7 @@ def _capture_repo_snapshot(
                     continue
                 if _matches_exclude(rel_file, ALL_RUNTIME_EXCLUDES):
                     continue
-                ignored_hashes[rel_file] = _sha256_file(dir_p / fname)
+                ignored_hashes[rel_file] = _sha256_file_strict(dir_p / fname)
 
     # Hash existing ignored files outside agent roots (e.g., .env*), skipping bulky build/deps dirs (F4)
     for ign_rel in sorted(set(extra_ignored_paths)):
@@ -486,7 +525,7 @@ def _capture_repo_snapshot(
             if ign_rel not in allowed_paths and not _matches_exclude(
                 ign_rel, ALL_RUNTIME_EXCLUDES
             ):
-                ignored_hashes[ign_rel] = _sha256_file(ign_path)
+                ignored_hashes[ign_rel] = _sha256_file_strict(ign_path)
         elif ign_path.is_dir():
             for dirpath, dirnames, filenames in os.walk(ign_path):
                 dir_p = Path(dirpath)
@@ -500,7 +539,7 @@ def _capture_repo_snapshot(
                         rel_file, ALL_RUNTIME_EXCLUDES
                     ):
                         continue
-                    ignored_hashes[rel_file] = _sha256_file(dir_p / fname)
+                    ignored_hashes[rel_file] = _sha256_file_strict(dir_p / fname)
 
     runtime_meta: dict[str, tuple[bool, int, int]] = {}
     for ex in ALL_RUNTIME_EXCLUDES:
@@ -535,10 +574,9 @@ def capture_workspace_snapshot(
     repos: dict[str, RepoSnapshot] = {}
 
     main_allowed: set[str] = set()
-    for p in (review_file, log_file):
-        rel = _rel_if_inside(p, repo_root)
-        if rel is not None:
-            main_allowed.add(rel)
+    rel_review = _rel_if_inside(review_file, repo_root)
+    if rel_review is not None:
+        main_allowed.add(rel_review)
 
     repos["main"] = _capture_repo_snapshot(
         label="main", repo_root=repo_root.resolve(), allowed_paths=main_allowed
@@ -1425,59 +1463,14 @@ def _record_rejected_state(
     _append_log(log_file, [f"# REJECTED_STATE exit={exit_code} sha256={digest}"])
 
 
-def _read_log_state(log_file: Path) -> tuple[dict[str, str], Optional[str]]:
-    """Parse rejected file hashes and the last lifecycle marker from .log (F15/F16/F17)."""
-    rejected_by_sha: dict[str, str] = {}
-    last_lifecycle: Optional[str] = None
-    if not log_file.is_file():
-        return rejected_by_sha, last_lifecycle
-    for line in log_file.read_text(encoding="utf-8", errors="replace").splitlines():
-        stripped = line.strip()
-        m = _REJECTED_STATE_LOG_RE.match(stripped)
-        if m:
-            rejected_by_sha[m.group(2)] = m.group(1)
-            last_lifecycle = "rejected"
-            continue
-        if stripped.startswith("=== LOOP START "):
-            last_lifecycle = "started"
-        elif stripped.startswith("=== LOOP APPROVED "):
-            last_lifecycle = "approved"
-        elif stripped.startswith("=== LOOP PAUSED awaiting_po "):
-            last_lifecycle = "paused_po"
-        elif stripped.startswith("=== LOOP ABORTED exit=5 "):
-            last_lifecycle = "aborted_pre_turn"
-    return rejected_by_sha, last_lifecycle
-
-
 def _check_rejected_hash(log_file: Path, review_file: Path) -> Optional[str]:
     """Return an error reason if review_file matches any # REJECTED_STATE hash in .log (F16)."""
-    if not log_file.is_file():
-        return None
-    curr_sha = _sha256_file(review_file)
-    rejected_by_sha, _ = _read_log_state(log_file)
-    if curr_sha in rejected_by_sha:
-        return (
-            f"review file matches a previously rejected state "
-            f"(exit {rejected_by_sha[curr_sha]}, sha256={curr_sha[:12]}); "
-            "fix or revert the review file before re-running"
-        )
-    return None
+    return rp.check_log_rejection(log_file, review_file, check_approved_lifecycle=False)
 
 
 def _check_approved_allowed(log_file: Path, review_file: Path) -> Optional[str]:
     """Return an error reason if an existing status: approved file must not be trusted (F15/F17)."""
-    if not log_file.is_file():
-        return None
-    rej_reason = _check_rejected_hash(log_file, review_file)
-    if rej_reason is not None:
-        return rej_reason
-    _, last_lifecycle = _read_log_state(log_file)
-    if last_lifecycle == "started":
-        return (
-            "orchestrator .log has an unfinished run (no LOOP APPROVED or LOOP PAUSED marker); "
-            "refusing to accept unverified status: approved"
-        )
-    return None
+    return rp.check_log_rejection(log_file, review_file, check_approved_lifecycle=True)
 
 
 def _inspect_existing_review_file(
@@ -1892,14 +1885,7 @@ def run_orchestrator(
                     allow_unsafe_author=allow_unsafe_author,
                 )
             except subprocess.TimeoutExpired:
-                _append_log(
-                    log_file,
-                    [
-                        f"[ERROR] {now_fn().isoformat(timespec='seconds')} role={role} adapter={adapter_name} "
-                        f"TIMEOUT after {turn_timeout}s"
-                    ],
-                )
-                # Still enforce post-turn write-boundary on Reviewer timeouts (F2, fail closed — S3)
+                # Capture post-timeout snapshot BEFORE writing to .log so .log stays protected during Reviewer turn
                 if role == "reviewer" and pre_snapshot is not None:
                     try:
                         post_snap = capture_workspace_snapshot(
@@ -1909,11 +1895,25 @@ def run_orchestrator(
                             extra_repos=extra_list,
                         )
                     except RuntimeError as exc:
-                        _append_log(log_file, [f"[ERROR] post-timeout snapshot failed: {exc}"])
+                        _append_log(
+                            log_file,
+                            [
+                                f"[ERROR] {now_fn().isoformat(timespec='seconds')} role={role} adapter={adapter_name} "
+                                f"TIMEOUT after {turn_timeout}s",
+                                f"[ERROR] post-timeout snapshot failed: {exc}",
+                            ],
+                        )
                         print(f"ERROR: {exc}", file=sys.stderr)
                         _record_rejected_state(log_file, review_file, 5)
                         return 5
                     violations, runtime_changes = diff_snapshots(pre_snapshot, post_snap)
+                    _append_log(
+                        log_file,
+                        [
+                            f"[ERROR] {now_fn().isoformat(timespec='seconds')} role={role} adapter={adapter_name} "
+                            f"TIMEOUT after {turn_timeout}s"
+                        ],
+                    )
                     if runtime_changes:
                         _append_log(
                             log_file,
@@ -1937,11 +1937,26 @@ def run_orchestrator(
                             print(f"  - {v}", file=sys.stderr)
                         _record_rejected_state(log_file, review_file, 6)
                         return 6
+                else:
+                    _append_log(
+                        log_file,
+                        [
+                            f"[ERROR] {now_fn().isoformat(timespec='seconds')} role={role} adapter={adapter_name} "
+                            f"TIMEOUT after {turn_timeout}s"
+                        ],
+                    )
                 print(
                     f"ERROR: {role} ({adapter_name}) turn timed out after {turn_timeout}s",
                     file=sys.stderr,
                 )
-                _record_rejected_state(log_file, review_file, 4)
+                post_timeout_bytes = review_file.read_bytes() if review_file.is_file() else None
+                if post_timeout_bytes != pre_review_bytes:
+                    _record_rejected_state(log_file, review_file, 4)
+                else:
+                    _append_log(
+                        log_file,
+                        [f"=== LOOP ABORTED exit=4 {now_fn().isoformat(timespec='seconds')} ==="],
+                    )
                 return 4
 
             # Check write-boundary even if the CLI returned an error on a Reviewer turn (fail closed — S3)
@@ -2007,6 +2022,25 @@ def run_orchestrator(
                 )
                 attempt_resume = None
                 sessions.pop(role, None)
+                # Refresh pre-snapshot after orchestrator .log writes so fresh retry sees clean .log baseline
+                if role == "reviewer":
+                    try:
+                        pre_snapshot = capture_workspace_snapshot(
+                            repo_root=repo_root,
+                            review_file=review_file,
+                            log_file=log_file,
+                            extra_repos=extra_list,
+                        )
+                    except RuntimeError as exc:
+                        _append_log(
+                            log_file,
+                            [
+                                f"[ERROR] pre-retry snapshot failed: {exc}",
+                                f"=== LOOP ABORTED exit=5 {now_fn().isoformat(timespec='seconds')} ===",
+                            ],
+                        )
+                        print(f"ERROR: {exc}", file=sys.stderr)
+                        return 5
                 continue
 
             turn_end = now_fn()
@@ -2033,7 +2067,14 @@ def run_orchestrator(
                 f"ERROR: {role} ({adapter_name}) turn failed (exit={result.exit_code}, is_error={result.is_error}). See {log_file}",
                 file=sys.stderr,
             )
-            _record_rejected_state(log_file, review_file, 5)
+            post_err_bytes = review_file.read_bytes() if review_file.is_file() else None
+            if post_err_bytes != pre_review_bytes:
+                _record_rejected_state(log_file, review_file, 5)
+            else:
+                _append_log(
+                    log_file,
+                    [f"=== LOOP ABORTED exit=5 {now_fn().isoformat(timespec='seconds')} ==="],
+                )
             return 5
 
         if not review_file.is_file():
@@ -2071,7 +2112,18 @@ def run_orchestrator(
                         "Round 1 frontmatter does not match orchestrator parameters: "
                         + ", ".join(mismatches)
                     )
-            rp.validate_transition(prev_fm, curr_fm, role, review_text=curr_text)  # type: ignore[arg-type]
+            prev_review_text = (
+                pre_review_bytes.decode("utf-8", errors="replace")
+                if pre_review_bytes is not None
+                else None
+            )
+            rp.validate_transition(
+                prev_fm,
+                curr_fm,
+                role,  # type: ignore[arg-type]
+                review_text=curr_text,
+                prev_review_text=prev_review_text,
+            )
         except (rp.FrontmatterError, rp.TransitionError) as exc:
             _append_log(log_file, [f"[ERROR] protocol validation failed: {exc}"])
             _record_rejected_state(log_file, review_file, 3)

@@ -49,7 +49,7 @@ def _read_state_or_error(
     except (FileNotFoundError, OSError):
         return None, None, False
     try:
-        return rp.parse_frontmatter(raw), None, False
+        fm = rp.parse_frontmatter(raw)
     except rp.IncompleteFrontmatterError:
         return None, None, False
     except rp.FrontmatterError as exc:
@@ -60,6 +60,14 @@ def _read_state_or_error(
         ):
             return None, None, True
         return None, str(exc), False
+
+    if fm.status == "approved":
+        rej = rp.check_log_rejection(
+            path.with_suffix(".log"), path, check_approved_lifecycle=True
+        )
+        if rej is not None:
+            return None, rej, False
+    return fm, None, False
 
 
 def is_ready(

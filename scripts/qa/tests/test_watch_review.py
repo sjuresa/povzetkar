@@ -357,6 +357,53 @@ class WatchReviewTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("parse_error=", out)
 
+    def test_cr_rejected_headless_approval_is_not_ready(self) -> None:
+        import review_protocol as rp
+
+        with tempfile.TemporaryDirectory() as tmp:
+            review_file = Path(tmp) / "POV-238-plan.md"
+            review_file.write_text(
+                make_frontmatter_text({"status": "approved", "next_actor": "none", "round": "2"}),
+                encoding="utf-8",
+            )
+            exact_sha = rp.sha256_file_diagnostic(review_file)
+            log_file = review_file.with_suffix(".log")
+
+            # Exact # REJECTED_STATE hash match must NOT return READY:approved
+            log_file.write_text(
+                f"=== LOOP START 2026-12-05T11:00:00+01:00 ===\n# REJECTED_STATE exit=3 sha256={exact_sha}\n",
+                encoding="utf-8",
+            )
+            code, out, _ = _run_watcher(
+                ["--file", str(review_file), "--wait-for", "author", "--timeout", "0.1", "--poll-interval", "0.02"]
+            )
+            self.assertEqual(code, 2)
+            self.assertIn("parse_error=", out)
+            self.assertIn("rejected", out)
+
+            # Even if file hash changed after a rejected run, unverified approved stays refused
+            log_file.write_text(
+                "=== LOOP START 2026-12-05T11:00:00+01:00 ===\n# REJECTED_STATE exit=3 sha256=deadbeef\n",
+                encoding="utf-8",
+            )
+            code2, out2, _ = _run_watcher(
+                ["--file", str(review_file), "--wait-for", "author", "--timeout", "0.1", "--poll-interval", "0.02"]
+            )
+            self.assertEqual(code2, 2)
+            self.assertIn("parse_error=", out2)
+            self.assertIn("rejected", out2)
+
+            # Once .log records LOOP APPROVED, watcher returns READY:approved
+            log_file.write_text(
+                "=== LOOP START 2026-12-05T11:00:00+01:00 ===\n=== LOOP APPROVED 2026-12-05T11:05:00+01:00 ===\n",
+                encoding="utf-8",
+            )
+            code3, out3, _ = _run_watcher(
+                ["--file", str(review_file), "--wait-for", "author", "--timeout", "0.5", "--poll-interval", "0.02"]
+            )
+            self.assertEqual(code3, 0)
+            self.assertEqual(out3, "READY:approved|none|round=2")
+
 
 if __name__ == "__main__":
     unittest.main()

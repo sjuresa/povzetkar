@@ -23,6 +23,8 @@ CET = timezone(timedelta(hours=1))
 
 def _git_env() -> dict[str, str]:
     env = os.environ.copy()
+    for var in review_loop._GIT_ISOLATION_ENV_VARS:
+        env.pop(var, None)
     env["GIT_CONFIG_NOSYSTEM"] = "1"
     env["GIT_CONFIG_GLOBAL"] = os.devnull
     return env
@@ -795,6 +797,104 @@ class WriteBoundaryAndDiffTests(unittest.TestCase):
                 )
             self.assertEqual(code, 6)
             self.assertIn(".env", err.getvalue())
+
+    def test_cr_reviewer_tampering_with_log_aborts_exit_6(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            review_file = repo / "agent_logs" / "reviews" / "POV-238-plan.md"
+            log_file = review_file.with_suffix(".log")
+
+            def rev_tamper_log(call: dict[str, object]) -> review_loop.TurnResult:
+                review_file.write_text(_review_md(status="approved", next_actor="none"), encoding="utf-8")
+                with log_file.open("a", encoding="utf-8") as fh:
+                    fh.write("=== LOOP APPROVED forged ===\n")
+                return self._make_turn_result()
+
+            err = io.StringIO()
+            with redirect_stderr(err):
+                code = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    adapters={
+                        "claude": FakeAdapter("claude", rev_tamper_log),
+                        "agy": FakeAdapter("agy", lambda _: self._make_turn_result()),
+                    },
+                )
+            self.assertEqual(code, 6)
+            self.assertIn("POV-238-plan.log", err.getvalue())
+
+    def test_cr_porcelain_z_preserves_literal_arrow_and_fails_on_stash_or_unreadable(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            # 1) NUL-delimited status preserves literal ' -> ' in untracked and renamed paths
+            arrow_mock_status = "?? draft -> notes.md\x00R  new -> name.md\x00old -> name.md\x00"
+
+            def fake_run_git(r: Path, args: list[str], *, check: bool = False) -> subprocess.CompletedProcess[str]:
+                if args[:2] == ["rev-parse", "--verify"]:
+                    return subprocess.CompletedProcess(args, 0, "abc123\n", "")
+                if args[:2] == ["stash", "list"]:
+                    return subprocess.CompletedProcess(args, 0, "", "")
+                if args[:2] == ["status", "--porcelain"]:
+                    return subprocess.CompletedProcess(args, 0, arrow_mock_status, "")
+                if args[0] == "diff":
+                    return subprocess.CompletedProcess(args, 0, "", "")
+                raise AssertionError(f"Unexpected git args: {args}")
+
+            orig_is_file = Path.is_file
+
+            def fake_is_file(self_path: Path) -> bool:
+                if self_path.name == "draft -> notes.md":
+                    return True
+                return orig_is_file(self_path)
+
+            with (
+                mock.patch.object(review_loop, "_run_git", side_effect=fake_run_git),
+                mock.patch.object(Path, "is_file", autospec=True, side_effect=fake_is_file),
+                mock.patch.object(review_loop, "_sha256_file_strict", return_value="deadbeef"),
+            ):
+                snap = review_loop._capture_repo_snapshot(label="main", repo_root=repo, allowed_paths=set())
+            self.assertIn("?? draft -> notes.md", snap.git_status)
+            self.assertIn("R  old -> name.md -> new -> name.md", snap.git_status)
+            self.assertEqual(snap.untracked_hashes.get("draft -> notes.md"), "deadbeef")
+
+            # 2) Failing git stash list raises RuntimeError
+            def fake_stash_fail(r: Path, args: list[str], *, check: bool = False) -> subprocess.CompletedProcess[str]:
+                if args[:2] == ["rev-parse", "--verify"]:
+                    return subprocess.CompletedProcess(args, 0, "abc123\n", "")
+                if args[:2] == ["stash", "list"]:
+                    return subprocess.CompletedProcess(args, 128, "", "fatal: corrupt stash")
+                return subprocess.CompletedProcess(args, 0, "", "")
+
+            with mock.patch.object(review_loop, "_run_git", side_effect=fake_stash_fail):
+                with self.assertRaises(RuntimeError) as ctx_stash:
+                    review_loop._capture_repo_snapshot(label="main", repo_root=repo, allowed_paths=set())
+            self.assertIn("git stash list failed", str(ctx_stash.exception))
+
+            # 3) Unreadable protected untracked file raises RuntimeError
+            (repo / "locked.txt").write_text("secret\n", encoding="utf-8")
+            with mock.patch.object(Path, "open", side_effect=PermissionError("denied")):
+                with self.assertRaises(RuntimeError) as ctx_perm:
+                    review_loop._capture_repo_snapshot(label="main", repo_root=repo, allowed_paths=set())
+            self.assertIn("Failed to hash protected file", str(ctx_perm.exception))
+
+    def test_cr_run_git_strips_inherited_git_env_vars(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            bogus = str(Path(tmp) / "bogus-git-dir")
+            with mock.patch.dict(os.environ, {"GIT_DIR": bogus, "GIT_WORK_TREE": bogus, "GIT_INDEX_FILE": bogus}):
+                proc = review_loop._run_git(repo, ["rev-parse", "--verify", "HEAD"])
+            self.assertEqual(proc.returncode, 0)
+            self.assertTrue(proc.stdout.strip())
 
 
 class LoopOrchestrationTests(unittest.TestCase):
@@ -1759,7 +1859,8 @@ class LoopOrchestrationTests(unittest.TestCase):
                     adapters={"claude": FakeAdapter("claude", lambda _: self._tr()), "agy": FakeAdapter("agy", lambda _: self._tr())},
                 )
             self.assertEqual(code, 5)
-            self.assertIn("git status failed", err.getvalue())
+            self.assertIn("write-boundary snapshot", err.getvalue())
+            self.assertIn("not a git repository", err.getvalue().lower())
 
     def test_s5_cross_invocation_resume_reloads_tiny_session_cost_delta(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -2019,6 +2120,142 @@ class LoopOrchestrationTests(unittest.TestCase):
             import time as _time
             _time.sleep(1.8)
             self.assertFalse(marker.exists(), "Grandchild process survived timeout and wrote marker file")
+
+    def test_cr_edited_rejected_approved_file_still_refused_exit_3(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            review_file = repo / "agent_logs" / "reviews" / "POV-238-plan.md"
+
+            def rev_fn(call: dict[str, object]) -> review_loop.TurnResult:
+                review_file.write_text(
+                    _review_md(
+                        round_num=1,
+                        status="awaiting_author",
+                        next_actor="author",
+                        summary_rows="| F1 | medium | technical | open | Must verify |",
+                    ),
+                    encoding="utf-8",
+                )
+                return self._tr()
+
+            def rogue_author(call: dict[str, object]) -> review_loop.TurnResult:
+                review_file.write_text(
+                    _review_md(
+                        round_num=1,
+                        status="approved",
+                        next_actor="none",
+                        summary_rows="| F1 | medium | technical | fixed | Self-approved |",
+                    ),
+                    encoding="utf-8",
+                )
+                return self._tr()
+
+            with redirect_stderr(io.StringIO()):
+                code1 = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    adapters={"claude": FakeAdapter("claude", rev_fn), "agy": FakeAdapter("agy", rogue_author)},
+                )
+            self.assertEqual(code1, 3)
+
+            # Mutate whitespace/comment to change SHA-256 while keeping status: approved
+            review_file.write_text(review_file.read_text(encoding="utf-8") + "\n<!-- harmless edit -->\n", encoding="utf-8")
+
+            err2 = io.StringIO()
+            with redirect_stderr(err2):
+                code2 = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    adapters={"claude": FakeAdapter("claude", lambda _: self._tr()), "agy": FakeAdapter("agy", lambda _: self._tr())},
+                )
+            self.assertEqual(code2, 3)
+            self.assertIn("rejected", err2.getvalue())
+
+    def test_cr_transient_exit_5_with_unchanged_file_allows_clean_retry(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            review_file = repo / "agent_logs" / "reviews" / "POV-238-plan.md"
+
+            def rev_fn(call: dict[str, object]) -> review_loop.TurnResult:
+                if not review_file.exists():
+                    review_file.write_text(
+                        _review_md(round_num=1, status="awaiting_author", next_actor="author"),
+                        encoding="utf-8",
+                    )
+                else:
+                    review_file.write_text(
+                        _review_md(
+                            round_num=2,
+                            status="approved",
+                            next_actor="none",
+                            summary_rows="| F1 | medium | technical | verified | Fixed |",
+                        ),
+                        encoding="utf-8",
+                    )
+                return self._tr()
+
+            auth_attempts = 0
+
+            def flaky_author(call: dict[str, object]) -> review_loop.TurnResult:
+                nonlocal auth_attempts
+                auth_attempts += 1
+                if auth_attempts == 1:
+                    # Transient CLI failure without modifying review_file
+                    return self._tr(exit_code=1, is_error=True)
+                review_file.write_text(
+                    _review_md(
+                        round_num=1,
+                        status="awaiting_reviewer",
+                        next_actor="reviewer",
+                        summary_rows="| F1 | medium | technical | fixed | Fixed |",
+                    ),
+                    encoding="utf-8",
+                )
+                return self._tr()
+
+            with redirect_stderr(io.StringIO()):
+                code1 = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    adapters={"claude": FakeAdapter("claude", rev_fn), "agy": FakeAdapter("agy", flaky_author)},
+                )
+            self.assertEqual(code1, 5)
+            log_text = review_file.with_suffix(".log").read_text(encoding="utf-8")
+            self.assertIn("=== LOOP ABORTED exit=5 ", log_text)
+            self.assertNotIn("# REJECTED_STATE", log_text)
+
+            # Clean retry must succeed without tripping # REJECTED_STATE
+            with redirect_stdout(io.StringIO()):
+                code2 = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    adapters={"claude": FakeAdapter("claude", rev_fn), "agy": FakeAdapter("agy", flaky_author)},
+                )
+            self.assertEqual(code2, 0)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+import hashlib
 from pathlib import Path
 import re
 from typing import Literal, Optional
@@ -51,6 +52,9 @@ _UPDATED_AT_RE = re.compile(
 )
 _INLINE_COMMENT_RE = re.compile(r"[ \t]+#.*$")
 _BLOCK_SCALARS = frozenset({"|", ">", "|-", ">-", "|+", ">+"})
+_FINDING_HEADING_RE = re.compile(r"^###[ \t]+(F\d+)\b")
+_FINDING_STATUS_RE = re.compile(r"^-[ \t]+\*\*Status:\*\*[ \t]+`?([^\s`]+)`?")
+_REJECTED_STATE_LOG_RE = re.compile(r"^# REJECTED_STATE exit=(\d+) sha256=([0-9a-f]+)$")
 
 
 class FrontmatterError(ValueError):
@@ -302,6 +306,8 @@ def is_historical_approved(text: str) -> bool:
         return False
     status_val: Optional[str] = None
     next_actor_val: Optional[str] = None
+    seen_status = False
+    seen_next_actor = False
     for line in block_lines:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
@@ -311,11 +317,17 @@ def is_historical_approved(text: str) -> bool:
             continue
         key, raw_val = match.group(1), match.group(2)
         if key == "status":
+            if seen_status:
+                return False
+            seen_status = True
             try:
                 status_val = _parse_scalar(raw_val)
             except FrontmatterError:
                 return False
         elif key == "next_actor":
+            if seen_next_actor:
+                return False
+            seen_next_actor = True
             try:
                 next_actor_val = _parse_scalar(raw_val)
             except FrontmatterError:
@@ -325,11 +337,101 @@ def is_historical_approved(text: str) -> bool:
     return next_actor_val is None or next_actor_val == "none"
 
 
+def sha256_file_diagnostic(path: Path) -> str:
+    """Compute SHA-256 hex digest of a file, returning 'ERR:<Type>' on read failure."""
+    h = hashlib.sha256()
+    try:
+        with path.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(65536), b""):
+                h.update(chunk)
+    except OSError as exc:
+        return f"ERR:{exc.__class__.__name__}"
+    return h.hexdigest()
+
+
+def read_log_state(log_file: Path) -> tuple[dict[str, str], Optional[str]]:
+    """Parse # REJECTED_STATE hashes and the latest lifecycle marker from an orchestrator .log."""
+    rejected_by_sha: dict[str, str] = {}
+    last_lifecycle: Optional[str] = None
+    if not log_file.is_file():
+        return rejected_by_sha, last_lifecycle
+    for line in log_file.read_text(encoding="utf-8", errors="replace").splitlines():
+        stripped = line.strip()
+        m = _REJECTED_STATE_LOG_RE.match(stripped)
+        if m:
+            rejected_by_sha[m.group(2)] = m.group(1)
+            last_lifecycle = "rejected"
+            continue
+        if stripped.startswith("=== LOOP START "):
+            last_lifecycle = "started"
+        elif stripped.startswith("=== LOOP APPROVED "):
+            last_lifecycle = "approved"
+        elif stripped.startswith("=== LOOP PAUSED awaiting_po "):
+            last_lifecycle = "paused_po"
+        elif stripped.startswith("=== LOOP ABORTED exit="):
+            last_lifecycle = "aborted_clean"
+    return rejected_by_sha, last_lifecycle
+
+
+def check_log_rejection(
+    log_file: Path,
+    review_file: Path,
+    *,
+    check_approved_lifecycle: bool = False,
+) -> Optional[str]:
+    """Return an error reason if .log forbids accepting review_file (shared by loop and watcher)."""
+    if not log_file.is_file():
+        return None
+    rejected_by_sha, last_lifecycle = read_log_state(log_file)
+    curr_sha = sha256_file_diagnostic(review_file)
+    if curr_sha in rejected_by_sha:
+        return (
+            f"review file matches a previously rejected state "
+            f"(exit {rejected_by_sha[curr_sha]}, sha256={curr_sha[:12]}); "
+            "fix or revert the review file before re-running"
+        )
+    if check_approved_lifecycle and last_lifecycle in {"started", "rejected"}:
+        return (
+            f"orchestrator .log ended in '{last_lifecycle}' state (no LOOP APPROVED or LOOP PAUSED marker); "
+            "refusing to accept unverified status: approved"
+        )
+    return None
+
+
+def parse_finding_block_statuses(text: str) -> dict[str, str]:
+    """Parse ### F<N> finding blocks and their - **Status:** values under ## Findings."""
+    lines = _normalize_lines(text)
+    in_findings = False
+    current_id: Optional[str] = None
+    statuses: dict[str, str] = {}
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            if in_findings:
+                break
+            if stripped == "## Findings":
+                in_findings = True
+            continue
+        if not in_findings:
+            continue
+        mh = _FINDING_HEADING_RE.match(stripped)
+        if mh:
+            current_id = mh.group(1)
+            statuses.setdefault(current_id, "")
+            continue
+        if current_id is not None:
+            ms = _FINDING_STATUS_RE.match(stripped)
+            if ms:
+                statuses[current_id] = ms.group(1)
+    return statuses
+
+
 def validate_transition(
     prev: Optional[ReviewFrontmatter],
     curr: ReviewFrontmatter,
     actor: Literal["author", "reviewer"],
     review_text: Optional[str] = None,
+    prev_review_text: Optional[str] = None,
 ) -> None:
     """Validate that moving from prev -> curr is legal for the given actor."""
     if actor not in {"author", "reviewer"}:
@@ -422,25 +524,52 @@ def validate_transition(
         raise TransitionError(
             f"At round {curr.round}/{curr.max_rounds}, Author cannot request another Reviewer round"
         )
+    if review_text is not None:
+        summary_rows = parse_summary_rows(review_text)
+        if any(r["status"] == "needs_po" for r in summary_rows) and curr.status != "awaiting_po":
+            raise TransitionError(
+                "Author must set status=awaiting_po when any ## Summary finding has status 'needs_po'"
+            )
     if curr.status == "approved":
+        if review_text is None:
+            raise TransitionError(
+                "Author approval requires review_text to verify ## Summary findings"
+            )
+        rows = parse_summary_rows(review_text)
+        summary_by_id = {r["id"]: r["status"] for r in rows}
+        block_statuses = parse_finding_block_statuses(review_text)
+        for fid, bstatus in block_statuses.items():
+            if fid not in summary_by_id:
+                raise TransitionError(
+                    f"Author approval rejected: finding {fid} in ## Findings is missing from ## Summary"
+                )
+            if bstatus and summary_by_id[fid] != bstatus:
+                raise TransitionError(
+                    f"Author approval rejected: finding {fid} status mismatch "
+                    f"(Summary={summary_by_id[fid]!r} vs Findings={bstatus!r})"
+                )
+        if prev_review_text is not None:
+            prev_ids = {r["id"] for r in parse_summary_rows(prev_review_text)}
+            missing_ids = sorted(prev_ids - set(summary_by_id))
+            if missing_ids:
+                raise TransitionError(
+                    f"Author approval rejected: prior finding(s) dropped from ## Summary: {', '.join(missing_ids)}"
+                )
         if curr.round >= curr.max_rounds:
-            if review_text is not None:
-                rows = parse_summary_rows(review_text)
-                if rows and all(r["status"] in RESOLVED_AT_CAP_STATUSES for r in rows):
-                    return
+            if rows and all(r["status"] in RESOLVED_AT_CAP_STATUSES for r in rows):
+                return
             raise TransitionError(
                 "At round >= max_rounds, Author may only set status=approved when "
                 "## Summary is non-empty and every row has status in "
                 "fixed/verified/closed_rejected"
             )
-        if curr.round == 1 and review_text is not None:
-            rows = parse_summary_rows(review_text)
+        if curr.round == 1:
             if rows and all(
                 r["severity"] == "low" and r["status"] == "fixed" for r in rows
             ):
                 return
         raise TransitionError(
-            "Author may only set status=approved at round >= max_rounds (with no unresolved rows), "
+            "Author may only set status=approved at round >= max_rounds (with resolved rows), "
             "or at round 1 when every ## Summary finding is severity 'low' and status 'fixed'"
         )
 

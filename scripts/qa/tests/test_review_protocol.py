@@ -165,6 +165,13 @@ class ParseFrontmatterTests(unittest.TestCase):
             rp.is_historical_approved("---\ntask: POV-238\nstatus: approved\nnext_actor: author\n---\n")
         )
         self.assertFalse(rp.is_historical_approved("---\nstatus: approved\n"))
+        # Duplicate status / next_actor keys must be rejected
+        self.assertFalse(
+            rp.is_historical_approved("---\ntask: POV-232\nstatus: awaiting_author\nstatus: approved\n---\n")
+        )
+        self.assertFalse(
+            rp.is_historical_approved("---\ntask: POV-232\nstatus: approved\nnext_actor: author\nnext_actor: none\n---\n")
+        )
 
 
 class ValidateTransitionTests(unittest.TestCase):
@@ -306,6 +313,103 @@ class ValidateTransitionTests(unittest.TestCase):
                 "author",
                 review_text="# Review without summary table\n",
             )
+
+    def test_cr_author_needs_po_and_approval_consistency(self) -> None:
+        prev = self._fm(round=1, status="awaiting_author", next_actor="author")
+        needs_po_md = (
+            "## Summary\n\n"
+            "| ID | Severity | Type | Status | Summary |\n"
+            "| :--- | :--- | :--- | :--- | :--- |\n"
+            "| F1 | medium | decision | needs_po | Policy decision |\n"
+        )
+        # Author leaving needs_po row must escalate to awaiting_po, not awaiting_reviewer
+        with self.assertRaises(rp.TransitionError):
+            rp.validate_transition(
+                prev,
+                self._fm(round=1, status="awaiting_reviewer", next_actor="reviewer"),
+                "author",
+                review_text=needs_po_md,
+            )
+        rp.validate_transition(
+            prev,
+            self._fm(round=1, status="awaiting_po", next_actor="po"),
+            "author",
+            review_text=needs_po_md,
+        )
+
+        # Author approval must reject ## Findings blocks missing from ## Summary or with mismatched status
+        missing_from_summary = (
+            "## Summary\n\n"
+            "| ID | Severity | Type | Status | Summary |\n"
+            "| :--- | :--- | :--- | :--- | :--- |\n"
+            "| F1 | low | technical | fixed | Typo |\n\n"
+            "## Findings\n\n"
+            "### F1 — Typo\n- **Status:** `fixed`\n\n"
+            "### F2 — Real bug\n- **Status:** `open`\n"
+        )
+        with self.assertRaises(rp.TransitionError):
+            rp.validate_transition(
+                prev,
+                self._fm(round=1, status="approved", next_actor="none"),
+                "author",
+                review_text=missing_from_summary,
+            )
+
+        status_mismatch = (
+            "## Summary\n\n"
+            "| ID | Severity | Type | Status | Summary |\n"
+            "| :--- | :--- | :--- | :--- | :--- |\n"
+            "| F1 | low | technical | fixed | Typo |\n\n"
+            "## Findings\n\n"
+            "### F1 — Typo\n- **Status:** `open`\n"
+        )
+        with self.assertRaises(rp.TransitionError):
+            rp.validate_transition(
+                prev,
+                self._fm(round=1, status="approved", next_actor="none"),
+                "author",
+                review_text=status_mismatch,
+            )
+
+        # Author approval must reject dropping prior findings present in prev_review_text
+        prev_two = (
+            "## Summary\n\n"
+            "| ID | Severity | Type | Status | Summary |\n"
+            "| :--- | :--- | :--- | :--- | :--- |\n"
+            "| F1 | low | technical | open | Typo |\n"
+            "| F2 | medium | technical | open | Bug |\n"
+        )
+        only_f1_fixed = (
+            "## Summary\n\n"
+            "| ID | Severity | Type | Status | Summary |\n"
+            "| :--- | :--- | :--- | :--- | :--- |\n"
+            "| F1 | low | technical | fixed | Typo |\n\n"
+            "## Findings\n\n"
+            "### F1 — Typo\n- **Status:** `fixed`\n"
+        )
+        with self.assertRaises(rp.TransitionError):
+            rp.validate_transition(
+                prev,
+                self._fm(round=1, status="approved", next_actor="none"),
+                "author",
+                review_text=only_f1_fixed,
+                prev_review_text=prev_two,
+            )
+
+        # Matching Summary, Findings, and preserved prior IDs passes
+        prev_one = (
+            "## Summary\n\n"
+            "| ID | Severity | Type | Status | Summary |\n"
+            "| :--- | :--- | :--- | :--- | :--- |\n"
+            "| F1 | low | technical | open | Typo |\n"
+        )
+        rp.validate_transition(
+            prev,
+            self._fm(round=1, status="approved", next_actor="none"),
+            "author",
+            review_text=only_f1_fixed,
+            prev_review_text=prev_one,
+        )
 
     def test_reviewer_transitions(self) -> None:
         prev = self._fm(round=1, status="awaiting_reviewer", next_actor="reviewer")
