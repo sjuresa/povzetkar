@@ -245,3 +245,22 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 - If the first `workflow_dispatch` shows that `docker save`/`load` changes the image ID, the CI identity check moves to
   the repo-digest form (plan P6).
 - Registry cleanup of old `sha-` images is in the backlog.
+
+### POV-238 — Formalize Cross-Agent Review Protocol and Automated Review Loop
+
+**Why it deviated:** the facts are in the [walkthrough](POV-238-walkthrough.md) §2 and §4.
+
+- Live CLI probing during planning (`claude -p`, `agy --print=`) caught four non-obvious headless edge cases before a single line of orchestrator code was written (variadic `--allowedTools` consuming the prompt without `--`, `agy -p` flag ambiguity, workspace `.claude/settings.local.json` overriding `--allowedTools` without `--setting-sources user`, and `agy` allowing in-workspace edits despite `toolPermission: "request-review"`).
+
+**Technical findings:**
+
+- `claude -p --output-format json` requires `stdin=DEVNULL`, `--` before positional prompt after variadic `--allowedTools`, `--setting-sources user --settings <tmp_deny_json>` to prevent workspace allow-rules from bypassing Reviewer scoping, and reports `session_id` + `total_cost_usd` + `usage`. Under `--resume`, `total_cost_usd` (and `duration_api_ms`) are **cumulative** across resumed turns of the same session, so per-turn and total cost aggregation must compute deltas per `session_id`.
+- `agy --output-format json --print=<prompt>` reports `conversation_id`, `usage`, and `denied_actions` (still exiting `0` with `status: "SUCCESS"` when actions are denied), does not report USD cost (`n/a`), accepts `--print-timeout 0s` as unlimited, and enforces anchored repo-scoped `read_file(<norm_repo>/**)` and command regexes via `--settings <tmp_json>` (with drive letters stripped on Windows) while relying on the orchestrator's post-turn write-boundary snapshot (including on timeout exits) for in-workspace file write isolation.
+- Filtering `!!` ignored-directory entries under `agent_logs/`/`.claude/`/`.agent/` in `git status --ignored=matching` while hashing every file inside them (pruning `.claude/` runtime directories before `os.walk` descent) and non-bulky ignored files outside agent roots avoids false violations on Round 1 creation while catching edits to `.env*`.
+- Live dogfooding across 3 rounds caught real protocol-enforcement edge cases (`# REJECTED_STATE` re-run guards, `.log` lifecycle markers, Author at-cap Summary checks) that unit tests alone missed.
+
+**Feed-forward:**
+
+- Use `python scripts/qa/review-loop.py` as the default `2.5a` pre-commit review driver (fresh CLI sessions per turn by default; `--resume` opt-in for A/B comparison across tasks; `--dry-run` first when testing new flags or `--extra-repo`), and keep `scripts/qa/watch-review.py` for open-IDE interactive sessions or fallback.
+- Compare fresh-session vs. `--resume` review quality and Claude cost on upcoming tasks to decide whether fresh sessions remain the permanent default.
+- Book all independent review rounds (`definition`, `plan`, `pre-commit` cross-agent and subagent reviews) under YouTrack's `Code review` work type, and include CLI-reported token/cost figures in work-item descriptions across all work types.

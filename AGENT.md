@@ -19,6 +19,7 @@ Operate exclusively by the rules in this file and the protocols in `docs/protoco
 | Protocol | File | Scope |
 |:---|:---|:---|
 | Mandatory Workflow | `docs/protocols/workflow-mandatory.md` | The step sequence for every code change: task pause/resume, failure handling, pre-commit review, YouTrack task record, and the reviewer-agnostic PR review loop. |
+| Cross-Agent Review | `docs/protocols/cross-agent-review.md` | File-based cross-agent review protocol (`definition`, `plan`, `pre-commit`), 3-pass review method, strict frontmatter grammar, automated CLI loop (`scripts/qa/review-loop.py`), and interactive watch mode (`scripts/qa/watch-review.py`). |
 | Verification | `docs/protocols/verification.md` | The Test Mandate — full-suite behavioral verification — and Pre-deploy Verification. |
 | Quality Mandates | `docs/protocols/quality-mandates.md` | TDD, change-impact analysis, client-side analysis, QA rules. |
 | Commit Conventions | `docs/protocols/commit-conventions.md` | Commit message rules. |
