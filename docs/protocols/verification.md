@@ -5,7 +5,8 @@ Final Behavioral Verification runs after all code modifications in the approved 
 1. **Run the full test suite for every layer the task touched** — not only tests related to the change. Targeted-only runs are forbidden.
    - Frontend changes: `npx vitest run` (entire suite).
    - Backend changes: `mvn verify` (entire suite, including integration tests).
-   - Both layers touched: run both.
+   - QA scripts (`scripts/qa/`): `python -m unittest discover -s scripts/qa/tests -p 'test_*.py'` (entire suite).
+   - Multiple layers touched: run all corresponding suites.
 2. **Triage every failure** — determine whether it is pre-existing:
    - Changes uncommitted: `git stash -u`, run the suite on the base state, `git stash pop`.
    - Changes committed (e.g., during the PR review loop): check out the base branch, run, return to the task branch.

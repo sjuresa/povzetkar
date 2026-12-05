@@ -18,6 +18,7 @@
 | POV-237 — Build and CI Hygiene | [walkthrough](POV-237-walkthrough.md) |
 | POV-230 — Pin the Remaining GitHub Actions by Commit SHA and Add Dependabot for github-actions | [walkthrough](POV-230-walkthrough.md) |
 | POV-232 — Deploy the CI-Scanned Image from GHCR instead of Rebuilding on the Production Host | [walkthrough](POV-232-walkthrough.md) |
+| POV-238 — Formalize Cross-Agent Review Protocol and Automated Review Loop | [walkthrough](POV-238-walkthrough.md) |
 
 ## Carry-Forward Review
 
