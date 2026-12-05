@@ -1,0 +1,15 @@
+# Allow-list: the build context holds only what the Dockerfile copies. A new COPY source must be added here — a
+# missing entry fails the build.
+*
+!pom.xml
+!backend/pom.xml
+!backend/src
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/src
+!frontend/public
+!frontend/index.html
+!frontend/tsconfig*.json
+!frontend/*.config.*
+!frontend/csp-policy.ts
+!build/healthcheck/main.go

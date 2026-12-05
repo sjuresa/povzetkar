@@ -1,0 +1,17 @@
+# Version updates for the GitHub Actions in .github/workflows (POV-230). Dependabot reads this file only from the
+# default branch (main), so it takes effect with the release that brings it there. Its PR is a notice and is never
+# merged: take the newer bumps into the current version branch, then close it (checklist 3.1a; an open PR untouched
+# for 90 days pauses Dependabot). CI on that PR fails by design —
+# Dependabot runs get no Actions secrets (TEST_DB_*).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"

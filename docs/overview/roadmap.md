@@ -296,19 +296,25 @@ This document outlines the concrete steps for implementing the features describe
     *   **orval 8.41.0 and Vitest 5.0.3** (POV-215) and **`shell-quote` 1.12.0** (POV-224): critical build-time advisories fixed; CI scans npm development dependencies (Trivy 0.75.0); the CI token is read-only (POV-225).
     *   **Repository Public** (POV-223): showcase README, `SECURITY.md`, production operations in a private runbook, public-content rule.
 
-## v0.21: Per-User Isolation & Lighter Process
+## v0.21: Lighter Process & a Verifiable Delivery Pipeline
 
-**Goal:** Close the remaining channels through which one user learns about another, run the development process on the rules adopted from the v0.20 retrospective, and renew the supply-chain exceptions before they expire. *(Forecast — scope is set per task and confirmed when the version is finalised.)*
-**Status:** 📋 Planned
+**Goal:** Run the development process on the rules adopted from the v0.20 retrospective and make the path from a change to production verifiable: pinned actions, a reviewed and scanned image, and a deploy of exactly that image. The per-user isolation and privacy candidates named at initialisation did not land and stay task candidates in YouTrack.
+**Status:** ✅ Completed
 
 ### Key Tasks & Implementation Steps:
-1.  **Per-User Isolation:**
-    *   **Job Events per User** (POV-217): live job-status events reach only the user they concern.
-    *   **Queries in Named Methods** (POV-218): the remaining inline HQL moves into entity/repository methods.
-2.  **Process:**
-    *   **Process-Weight Decisions** (v0.20 retrospective §3): the adopted proposals applied to the workflow and the checklist.
-3.  **Supply Chain:**
-    *   **`.trivyignore` Expiry** (2026-12-31): every entry re-checked — removed if fixed, renewed with a rationale otherwise.
+1.  **Process:**
+    *   **Process-Weight Decisions** (POV-226): the adopted proposals of the v0.20 retrospective §3 applied to the workflow and the checklist — the first review round is the default, one retrospective per version.
+    *   **Cross-Agent Review** (POV-238): a file-based review protocol and an automated loop for the `definition`, `plan` and `pre-commit` gates.
+2.  **Supply Chain & Deploy:**
+    *   **Pinned Actions + Dependabot** (POV-230): every GitHub Action pinned by commit SHA; Dependabot for `github-actions`.
+    *   **Security Dependency Bumps** (POV-234): Quarkus 3.40.1.2, Guava, the healthcheck builder and frontend findings; the image scan runs when the filesystem scan fails; a JDK check at every deploy.
+    *   **Build and CI Hygiene** (POV-237): one Maven run in CI, a `.dockerignore` allow-list, every build yields the same generated API client.
+    *   **Deploy the Scanned Image** (POV-232): CI pushes the scanned image to GHCR; production pulls it instead of rebuilding.
+3.  **Documentation:**
+    *   **Design Documents** (POV-231): each retired or re-synced; the survivors have a named sync obligation in the Definition of Done; the ER diagram is generated in CI.
+4.  **Exposure & Operations:**
+    *   **Dev Environment on Loopback** (POV-229): the dev databases, `quarkus dev` and Vite listen on loopback only; the unused dev Prometheus/Grafana removed; the production Grafana dashboard's datasource UID fixed.
+    *   **Production Log Review** (POV-235): the status override works again, live streams are no longer stored as too short, a missing transcript is logged once with its reason.
 
 ## v1.0: RAG & Conversational Interface
 
@@ -381,6 +387,8 @@ This document outlines the concrete steps for implementing the features describe
 ## Revision History
 | Version | Date               | Author       | Changes                                                                                                                                                                  |
 |---------|--------------------|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 4.7     | 2026-12-05         | Povzetkar AI | v0.21 rewritten to actual delivery and marked `✅ Completed` (POV-239): retitled; the per-user isolation and privacy candidates (POV-217, POV-218, POV-227, POV-228) did not land and are no longer listed — they stay task candidates in YouTrack; no next-version section is added (candidates are not a forecast). |
+| 4.6     | 2026-10-10         | Povzetkar AI | v0.21 marked `🚧 In Progress` at version initialisation (POV-233); key tasks are the next task candidates from the carry-forward review (POV-217, POV-218, POV-226 … POV-232), not a version plan; the `.trivyignore` expiry is re-checked at the finalisation (3.1a). |
 | 4.5     | 2026-10-10         | Povzetkar AI | v0.20 rewritten to actual delivery and marked `✅ Completed`; v0.21 added as a minimal forecast (POV-217, POV-218, process-weight decisions, `.trivyignore` expiry) (POV-225). |
 | 4.4     | 2026-10-09         | Povzetkar AI | v1.0+ marked as forecast; delivered items marked (ADR-0004, Playwright); `embedding` column and message-queue statements aligned with the code; POV-196 entry without host details (POV-223). |
 | 4.3     | 2026-09-29         | Povzetkar AI | v0.20 *Production Edge*: POV-214 reshaped from "Caddy on the traffic path" to removing Caddy — headers, CSP, caching and proxy trust in the application (ADR-0012). |

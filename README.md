@@ -4,7 +4,6 @@
 new video with Gemini, and composes one daily briefing per topic — hours of video, minutes of reading.
 
 [![CI](https://github.com/sjuresa/povzetkar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sjuresa/povzetkar/actions/workflows/ci.yml)
-· Live: [povzetkar.juresa.si](https://povzetkar.juresa.si)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/landing-dark.png">
@@ -80,13 +79,15 @@ built into a single container image. The Cloudflare tunnel is the only public en
   Content-Security-Policy for the React SPA (inline script allowed only by hash, no `eval`; the legacy server-rendered
   admin pages allow inline scripts) and security headers sent by the app itself; forwarded headers trusted only from the tunnel connector; technical endpoints off the public port; a
   strictly read-only API key; secrets only from the environment, validated at startup.
-- **Supply chain** — Trivy scans the dependencies and the built image on every CI run; the scanner action is pinned
-  to a release commit SHA; every `.trivyignore` entry carries a rationale and an expiry date.
-- **Tests** — as of v0.20.0: 646 backend tests (JUnit; persistence and transactions against a real PostgreSQL,
+- **Supply chain** — Trivy scans the dependencies and the built image on every CI run; every GitHub Action is pinned
+  to a release commit SHA and Dependabot proposes the bumps; production runs the exact image CI scanned (published to
+  GHCR after a green run, pulled and digest-checked on deploy); every `.trivyignore` entry carries a rationale and an
+  expiry date.
+- **Tests** — as of v0.21.0: 669 backend tests (JUnit; persistence and transactions against a real PostgreSQL,
   business logic with persistence mocked), 151 Vitest tests, Playwright
   end-to-end specs also run against the production build under the strict CSP; a test fails the build when
   `application.properties` contains a configuration key Quarkus would silently ignore.
-- **Traceability** — 38 user stories, 18 use cases and 63 test cases linked by ID; every task walkthrough declares
+- **Traceability** — 38 user stories, 18 use cases and 65 test cases linked by ID; every task walkthrough declares
   its US/UC/TC references; `scripts/qa/validate-planning.py` checks the chain in CI.
 - **Resilience** — transcripts from an ordered provider chain with fallback, paced and serialized YouTube fetches,
   bounded retries per video, a time budget per run, and a lock per date against overlapping runs.
@@ -103,15 +104,16 @@ protocols — the agent proposes, the author approves. Every task follows the sa
 2. **Plan** — an evidence-based plan with design justification and a breaking-changes analysis; nothing is
    executed before explicit approval.
 3. **Execute** — test-first for behaviour changes; the full test suite of every touched layer runs before a commit.
-4. **Review** — a pre-commit code review of the whole task diff (plus a security review where relevant), then a
-   pull-request review loop with a review bot; green CI is required for every merge.
-5. **Close-out** — a walkthrough (what was done, deviations, traceability) and a retrospective whose feed-forward
-   the next task reads.
+4. **Close-out** — a walkthrough (what was done, deviations, traceability) and a note in the version retrospective
+   whose feed-forward the next task reads.
+5. **Review** — a pre-commit review of the whole task diff, close-out documents included, by a second, independent
+   agent through a file-based protocol, followed by a code-review pass (plus a security review where relevant), then
+   a pull-request review loop with a review bot; green CI is required for every merge.
 
 The rules live in [`AGENT.md`](AGENT.md) and [`docs/protocols/`](docs/protocols/); the phase-level process in the
-[development checklist](docs/sdlc/11_development_checklist.md). As of v0.20.0 the project has 2,099 commits since
-July 2025, 290 merged pull requests, 25 release tags, 12 architecture decision records, and 31 task walkthroughs
-with retrospectives (task-level records since v0.18). An example pair: the
+[development checklist](docs/sdlc/11_development_checklist.md). As of v0.21.0 the project has over 2,140 commits since
+July 2025, over 300 merged pull requests, 27 release tags, 13 architecture decision records, and 44 task walkthroughs
+(task-level records since v0.18; a retrospective file per task until v0.20, since v0.21 one retrospective per version). An example pair: the
 [POV-214 walkthrough](docs/versions/v0.20.0/POV-214-walkthrough.md) and
 [retrospective](docs/versions/v0.20.0/POV-214-retrospective.md) — moving the security headers into the
 application when the Cloudflare tunnel turned out to bypass the reverse proxy

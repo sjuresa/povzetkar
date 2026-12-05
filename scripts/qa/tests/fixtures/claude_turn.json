@@ -1,0 +1,41 @@
+{
+  "duration_api_ms": 2141,
+  "stop_reason": "end_turn",
+  "session_id": "00000000-0000-0000-0000-000000000001",
+  "total_cost_usd": 0.20578079999999999,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 23898,
+    "cache_read_input_tokens": 62404,
+    "output_tokens": 105,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard"
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 105,
+      "cacheReadInputTokens": 62404,
+      "cacheCreationInputTokens": 23898,
+      "webSearchRequests": 0,
+      "costUSD": 0.20578079999999999,
+      "thinkingTokens": 0
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "OK.",
+  "type": "result",
+  "duration_ms": 3574,
+  "uuid": "00000000-0000-0000-0000-000000000002"
+}

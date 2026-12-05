@@ -1,6 +1,7 @@
 # Stage 1: Build Frontend
 FROM node:24-alpine AS build-frontend
 WORKDIR /app/frontend
+# Every COPY source must be allowed in .dockerignore.
 COPY frontend/package*.json ./
 RUN apk update && apk upgrade --no-cache && npm ci
 
@@ -27,7 +28,7 @@ RUN mvn package -DskipTests -pl backend -am
 RUN mkdir -p /logroot/app
 
 # Stage 3: Build custom static healthcheck tool for Distroless compatibility
-FROM golang:1.26.9-alpine AS build-healthcheck
+FROM golang:1.26.10-alpine AS build-healthcheck
 WORKDIR /app
 COPY build/healthcheck/main.go healthcheck.go
 RUN go build -ldflags="-s -w" -o /go/bin/healthcheck healthcheck.go
@@ -58,7 +59,13 @@ EXPOSE 8080/tcp
 # Standard Quarkus environment variables
 ENV QUARKUS_HTTP_HOST=0.0.0.0
 ENV QUARKUS_HTTP_PORT=8080
-ENV JAVA_OPTS="-Djava.util.logging.manager=org.jboss.logmanager.LogManager"
+# No JAVA_OPTS: the `java` launcher does not read it (only a wrapper script would). JVM flags go into
+# JDK_JAVA_OPTIONS. quarkus-run.jar sets java.util.logging.manager to the JBoss LogManager itself.
+
+# Commit of this build, logged at startup (AppDetails) so a past log names the build that wrote it (POV-232).
+# CI passes the full SHA; a build without the arg says "local".
+ARG GIT_COMMIT=local
+ENV POVZETKAR_BUILD_COMMIT=${GIT_COMMIT}
 
 # Run as nonroot
 USER nonroot

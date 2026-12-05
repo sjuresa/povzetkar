@@ -444,6 +444,13 @@
     },
     "changelog_entries": [
       {
+        "version": "0.21.0",
+        "title": "Posodobitev 0.21.0",
+        "date": "2026-12-05",
+        "desc": "Verzija 0.21.0 je izdaja **Lažji proces in preverljiva pot do produkcije** — pot od spremembe do produkcije je zdaj mogoče preveriti. Produkcija zdaj poganja natanko tisto sliko, ki jo je pregledal CI: CI jo po zeleni gradnji objavi v GHCR, deploy pa jo prenese in preveri njen digest, namesto da bi jo gradil na gostitelju (POV-232). Vsaka akcija GitHub je pripeta na potrjeno izdajo, Dependabot pa predlaga posodobitve (POV-230); CI poganja Maven le enkrat, prikaže pregled slike tudi, ko pregled datotečnega sistema odpove, vsaka gradnja pa ustvari enak odjemalec API (POV-234, POV-237). Varnostne posodobitve zajemajo Quarkus, Guavo in frontend orodja (POV-234, POV-237), razvojno okolje pa posluša samo na lokalnem naslovu (loopback) (POV-229). Pregled produkcijskega dnevnika je odpravil napako pri ročni spremembi statusa vsebine v skrbniškem delu, preprečil, da bi bili neposredni prenosi shranjeni kot prekratki, in zmanjšal šum v dnevniku (POV-235). Dokumenti zasnove so bili ukinjeni ali usklajeni s kodo, diagram ER pa se ustvarja in preverja v CI (POV-231). Tudi proces je postal lažji in neodvisnejši: prvi krog pregleda je privzet in verzija ima eno retrospektivo (POV-226), datotečni medsebojni pregled agentov z avtomatizirano zanko pa preverja definicije, načrte in spremembe (POV-238).",
+        "badge": "improved"
+      },
+      {
         "version": "0.20.0",
         "title": "Posodobitev 0.20.0",
         "date": "2026-10-10",
@@ -498,20 +505,9 @@
         "date": "2026-03-24",
         "desc": "Verzija 0.13.0 se osredotoča na **Temelje uporabniške izkušnje, Odpornost in Utrditev infrastrukture**. Prinaša okrepljen omrežni sloj z avtomatiziranimi ponovitvami, globalno mejo za napake (Error Boundary) za okrevanje po katastrofalnih napakah ter lokalizirano uporabniško okolje s podporo za teme. Ključni poudarki vključujejo novo stran uporabniškega profila, podporo za dva jezika (angleščina/slovenščina) ter robusten sistem za svetlo/temno/sistemsko temo. Ta izdaja močno stabilizira tudi zaledni sistem s trajnim sistemom **Revizije izvajanja opravil (Job Execution Audit)** ter obsežno strategijo **Upravljanja s skrivnostmi (Secrets Management)**.",
         "badge": "new"
-      },
-      {
-        "version": "v0.12.0",
-        "title": "Posodobitev v0.12.0",
-        "date": "2026-03-18",
-        "desc": "Verzija 0.12.0 predstavlja pomembno prelomnico v razvoju Povzetkarja, saj projekt prehaja v profesionalno, produkcijsko pripravljeno Full-Stack aplikacijo. Izdaja zaključuje arhitekturo monorepozitorija z združitvijo visoko odzivnega React/TypeScript čelnega dela z varno Quarkus zaledno logiko. Ključne novosti zajemajo poenoteno Docker strategijo postavitve s samodejnim varnostnim skeniranjem, premium Nadzorno središče (Dashboard Hub) s prikazom opravil v realnem času (SSE) ter obsežen UI vmesnik z revizijskimi dnevniki (Audit Log Admin UI).",
-        "badge": "new"
       }
     ],
     "roadmap_phases": [
-      {
-        "title": "v0.21: Per-User Isolation & Lighter Process",
-        "desc": "Zapreti preostale poti, po katerih en uporabnik izve kaj o drugem, razvojni proces voditi po pravilih, sprejetih na podlagi retrospektive v0.20, in obnoviti izjeme dobavne verige, preden potečejo. *(Napoved — obseg se določa po nalogah in potrdi ob zaključku verzije.)*"
-      },
       {
         "title": "v1.0: RAG & Conversational Interface",
         "desc": "Dostava osrednje funkcionalnosti \"interaktivnega poročila\" (RAG pipeline) ter zaključek serije **Utrjevanja produkcije** s samodejnimi varnostnimi kopijami baz in postopki okrevanja."

@@ -62,7 +62,8 @@ The local database environment is managed by Docker Compose and is located in th
     **Frontend (`frontend/.env`):**
     Copy `frontend/.env.example` to `frontend/.env` and update values.
     ```properties
-    # Comma-separated list of extra allowed hosts (e.g. for a VPN hostname)
+    # Comma-separated list of extra allowed hosts (e.g. for a VPN hostname); applies once Vite listens
+    # beyond loopback (`npm run dev -- --host`, §6)
     VITE_ALLOWED_HOSTS=www.example.com,192.168.1.100
     ```
 
@@ -126,6 +127,17 @@ npm run dev
 This command uses `npm-run-all` to simultaneously boot:
 - **Backend (Quarkus):** `http://localhost:8080` (API & Dev UI)
 - **Frontend (Vite 6):** `http://localhost:5173` (React SPA)
+
+**Network exposure:** the dev environment listens on loopback only — Quarkus dev and the tests by
+`%dev.`/`%test.quarkus.http.host=localhost` (stated explicitly: under WSL the Quarkus default would be `0.0.0.0`;
+production sets `%prod.quarkus.http.host=0.0.0.0`), Vite by its default, and the dev databases publish their
+ports on `127.0.0.1` (POV-229). To open the app from another device, opt in at start — both, because a
+loopback-bound Quarkus 3.40 validates the `Host` header and rejects requests Vite forwards for another host:
+`../mvnw quarkus:dev -DskipTests=true -Dquarkus.http.host=0.0.0.0` (or `QUARKUS_HTTP_HOST=0.0.0.0`; in PowerShell
+`..\mvnw.cmd quarkus:dev "-DskipTests=true" "-Dquarkus.http.host=0.0.0.0"` or `$env:QUARKUS_HTTP_HOST='0.0.0.0'`) and
+`npm run dev -- --host` in `frontend/`; a host name (not an IP address) must also be in `VITE_ALLOWED_HOSTS` (§3).
+Use it only on a trusted network: it also exposes Swagger UI, `/q/openapi`, `/q/health` and `/q/metrics` (on 8080
+in dev).
 
 ### 6.1 Individual Service Execution
 
@@ -233,10 +245,10 @@ Static Application Security Testing (SAST) is performed via the `spotbugs-maven-
 ```
 
 ### 8.2 Dependency Scanning (Trivy)
-Third-party dependencies are scanned for known vulnerabilities (CVEs) in CI (filesystem scan and image scan, `CRITICAL,HIGH`, `.trivyignore`). CI is the pre-deploy scan: a production deploy needs a green CI run on the exact deployed commit (see `docs/protocols/verification.md`, *Pre-deploy Verification*). CI pins `aquasecurity/trivy-action` by commit SHA and the Trivy binary by version (`.github/workflows/ci.yml`). Run the scans locally only by exception — a commit without a CI run, or the per-version `.trivyignore` audit (checklist 3.1a, then without `--ignorefile`) — without installing Trivy (from Git Bash, `MSYS_NO_PATHCONV=1`; never in parallel with the test suite), using the same pinned Trivy version as CI (image referenced by digest — a tag can be repointed):
+Third-party dependencies are scanned for known vulnerabilities (CVEs) in CI (filesystem scan and image scan, `CRITICAL,HIGH`, `.trivyignore`). CI is the pre-deploy scan and the publisher: only after a green `build` job (tests, both scans) does the `publish` job push the scanned image to `ghcr.io/sjuresa/povzetkar` — a red scan (a new finding, an expired `.trivyignore` entry) publishes nothing — and production deploys that image by pull (see `docs/protocols/verification.md`, *Pre-deploy Verification*; ADR-0013). CI pins every action by commit SHA (rule in the header of `.github/workflows/ci.yml`; Dependabot proposes bumps, checklist 3.1a) and the Trivy binary by version. Run the scans locally only by exception — a commit without a CI run, or the per-version `.trivyignore` audit (checklist 3.1a, then without `--ignorefile`) — without installing Trivy (from Git Bash, `MSYS_NO_PATHCONV=1`; never in parallel with the test suite), using the same pinned Trivy version as CI (image referenced by digest — a tag can be repointed):
 
 ```bash
-docker run --rm -v "<repo>:/src:ro" --tmpfs /src/.git -v trivy-cache:/root/.cache aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa fs \
+docker run --rm -v "<repo>:/src:ro" --tmpfs /src/.git -v "<home>/.m2:/root/.m2:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa fs --offline-scan \
   --include-dev-deps --skip-dirs transcript-proxy/.venv --skip-dirs backend/target --skip-dirs frontend/coverage --skip-dirs frontend/dist \
   --severity CRITICAL,HIGH --ignorefile /src/.trivyignore --exit-code 1 --timeout 30m /src
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
@@ -249,28 +261,58 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/roo
 mount fails): Trivy's check of the git repository took about
 6 min of a 6.3-min scan of the npm lockfiles alone (the cause is likely the Docker Desktop file sharing; not
 measured). The `--skip-dirs` paths are untracked local build output and a virtual environment, not source; Trivy's
-default secret scanner otherwise walks their ~35 000 files — with `.git` hidden, the full scan (offline variant,
-below) took 13 min without them and about 2 min with them.
+default secret scanner otherwise walks their ~35 000 files — with `.git` hidden, the full scan (offline variant) took 13 min without them and about 2 min with them.
 
-The FS scan resolves Maven parent POMs from Maven Central and can be blocked there (`429 Too Many Requests`, `Retry-After: 1800` — the whole IP for 30 min). Locally, add `-v "<home>/.m2:/root/.m2:ro"` and `--offline-scan` to the FS command so the POMs come from the local Maven cache. The cache must hold the exact parent POMs and BOMs of the commit being scanned — run a local build of that commit first (e.g. `mvnw verify`); in offline mode a missing POM only produces a warning and its managed dependencies are skipped, so check the scan output for unresolved-POM warnings before accepting a clean result. This is how the v0.19.0 audit completed (POV-211).
+The local FS command is the offline variant (`-v "<home>/.m2:/root/.m2:ro"`, `--offline-scan`): the FS scan resolves Maven parent POMs from Maven Central, which blocks a local run (`429 Too Many Requests`, `Retry-After: 1800` — the whole IP for 30 min; hit in POV-225 and POV-239, where the online form without the mount never completed). CI runs the online form on a clean runner. The cache must hold the exact parent POMs and BOMs of the commit being scanned — run a local build of that commit first (e.g. `mvnw verify`, or `mvnw -DskipTests dependency:resolve` with the JDK the build uses); in offline mode a missing POM only produces a warning and its managed dependencies are skipped, so check the scan output for unresolved-POM warnings before accepting a clean result. This is how the v0.19.0 audit completed (POV-211).
 
 Every `.trivyignore` entry carries an `exp:YYYY-MM-DD` date and a rationale; after expiry CI fails again and forces a re-check (remove the entry if the fix has shipped, otherwise extend it with a fresh rationale). The FS scan includes npm devDependencies, which Trivy skips by default: in CI through the `TRIVY_INCLUDE_DEV_DEPS`
 environment variable on the FS step (`trivy-action` has no input for it), locally through `--include-dev-deps`.
+
+In CI the infra validation, the image build and the image scan also run when the FS scan fails — the job stays red, but
+one run shows the findings of both scans (POV-234). Trivy does not detect the Temurin JDK in the distroless runtime
+image: every deploy checks the JDK patch level with `docker exec <container> java -version`
+(`docs/protocols/verification.md`, *Pre-deploy Verification* item 4).
 
 ### 8.3 Frontend API Client (orval)
 The typed client in `frontend/src/api/generated` is generated from the backend OpenAPI spec and committed. After any API change, regenerate and commit it:
 
 ```bash
-./mvnw package -DskipTests -pl backend -am   # writes backend/target/openapi.json (no test classes)
+./mvnw package -DskipTests -pl backend -am   # writes backend/target/openapi.json
 npm run gen:api                                # orval, output.clean: true removes stale files
 ```
 
-- Generate from a `package -DskipTests` build: a spec written while test classes are on the classpath contains test-only endpoints.
+- Any backend build writes the spec (`package`, `verify`; a `test` run only when a `@QuarkusTest` starts — when in doubt, use the `package` command above). The test-only resources are hidden from it (`@Operation(hidden = true)`), so a spec written while test classes are on the classpath yields the same client. It differs from a production build's spec only in the auto-generated `servers` list (the test profile binds to `localhost`), which the client does not use (`baseUrl: ''`).
+- The generated file header carries no spec version (`override.header` in `frontend/orval.config.ts`): a version bump needs no regeneration.
 - orval is pinned exactly (`8.41.0`, no `^`) and raised only deliberately, together with a regeneration; `prettier: false` keeps the output independent of a globally installed prettier. orval 8.41.0 no longer writes its version into the file header (8.5.3 did), so a bump changes only what the generator actually emits differently.
-- CI step **"API client drift check"** runs the two commands above before the tests and fails if `git status --porcelain -- frontend/src/api/generated` is not empty.
+- CI step **"API client drift check"** runs after the step **"Backend build, tests and SpotBugs"** (`./mvnw verify`) and uses its spec — no extra build: it runs `npm run gen:api` and fails if `git status --porcelain -- frontend/src/api/generated` is not empty.
 
 ### 8.4 Infra Config Validation
 `bash scripts/qa/validate-infra-configs.sh` validates `docker-compose.prod.yml` (`docker compose config`, own compose project name) and `backend/infra/monitoring/prometheus/prometheus.yml` (`promtool check config`, via `docker run --network none` with the image pinned in the prod compose file). It creates no containers or networks of the prod project and no network with the prod file's fixed subnet, so it never touches the running `backend` stack. CI runs it before the image build, so a broken config or an incompatible image bump fails there instead of crash-looping production (`restart: always`).
+
+### 8.5 ER Diagram
+`docs/sdlc/er-diagram.md` is the Mermaid ER diagram of the database schema (all tables; columns with their type,
+length or dimension and `not null`; primary, foreign and unique keys — a unique key over several columns as a
+`unique (a, b)` comment; relations), generated from a migrated database by `scripts/qa/gen-er-diagram.py` and committed. After any migration, migrate the
+test database (a backend test run — the test profile cleans and migrates at start) and regenerate:
+
+```bash
+# psql on the host: set the connection in the standard PG* variables (test DB: host port 5433)
+PGHOST=localhost PGPORT=5433 PGUSER=<test_db_user> PGPASSWORD=<test_db_password> PGDATABASE=<test_db_name> \
+  python -I scripts/qa/gen-er-diagram.py
+
+# no host psql: run it inside the test DB container (PGHOST/PGPORT are not used there)
+PGUSER=<test_db_user> PGPASSWORD=<test_db_password> PGDATABASE=<test_db_name> \
+  python -I scripts/qa/gen-er-diagram.py --container povzetkar-db-test
+```
+
+- The values are the `TEST_DB_USER`/`TEST_DB_PASS`/`TEST_DB_NAME` of `backend/.env` (§3); without them the test
+  profile falls back to the defaults in `application.properties`. No connection value is an argument: `psql` reads the
+  `PG*` variables, and `--container` forwards them to `docker exec` by name only.
+- `--check` compares instead of writing: exit `0` up to date, `1` drift or no file (a unified diff is printed), `2`
+  error (psql failed, a composite foreign key or one outside `public`, bad arguments). The file is LF
+  (`.gitattributes`), so a Windows checkout compares byte for byte.
+- CI step **"ER diagram drift check"** runs after **"Backend build, tests and SpotBugs"** (`./mvnw verify`, which
+  migrated the test database) with the CI test-database secrets in `PG*`, and fails on drift.
 
 ## 9. Building the Full Stack
 
@@ -286,9 +328,9 @@ This will:
 
 ## 10. Production Stack
 
-The production stack uses `docker-compose.prod.yml` with `.env.docker` (compose project `backend`) and runs the app, PostgreSQL, Prometheus, Grafana and the Cloudflare Tunnel (`cloudflared`). The tunnel is the only public entry: it routes `povzetkar.<domain>` to `app:8080`, TLS ends at Cloudflare, and no port is published for public traffic. There is no reverse proxy — the app sends its own security headers, CSP and caching headers and trusts `X-Forwarded-*` only from `cloudflared` ([ADR-0012](adr/0012-cloudflare-tunnel-only-edge.md), §13.5).
+The production stack uses `docker-compose.prod.yml` with `.env.docker` and `image-tag.local` (compose project `backend`) and runs the app, PostgreSQL, Prometheus, Grafana and the Cloudflare Tunnel (`cloudflared`). The tunnel is the only public entry: it routes `povzetkar.<domain>` to `app:8080`, TLS ends at Cloudflare, and no port is published for public traffic. The app image is not built on the host: CI builds, scans and publishes it to `ghcr.io/sjuresa/povzetkar`, and the deploy pulls the tag `sha-<commit>` recorded in `image-tag.local` in the repository root ([ADR-0013](adr/0013-ci-built-image-from-ghcr.md); `docs/protocols/verification.md`, *Pre-deploy Verification*). There is no reverse proxy — the app sends its own security headers, CSP and caching headers and trusts `X-Forwarded-*` only from `cloudflared` ([ADR-0012](adr/0012-cloudflare-tunnel-only-edge.md), §13.5).
 
-The dev stack (`docker-compose.yml`, same directory) is its own compose project `povzetkar-dev` with its own container names and host ports (dev DB 5434, test DB 5433, dev Grafana 3001, dev Prometheus 9090), so both run side by side. Never remove the `name:` from the dev file: the two files would again form one project, a dev `up` would recreate the prod Prometheus/Grafana, and `--remove-orphans` from either file would remove the other stack's containers (POV-214).
+The dev stack (`docker-compose.yml`, same directory) is its own compose project `povzetkar-dev` with its own container names and host ports (dev DB 5434, test DB 5433, both on `127.0.0.1`), so both run side by side. It has no Prometheus/Grafana: they never had a scrape target in dev and were removed in POV-229 — metrics run only in the production stack (backlog: "Dev monitoring removed"). Never remove the `name:` from the dev file: the two files would again form one project, a dev `up` would recreate the prod Prometheus/Grafana, and `--remove-orphans` from either file would remove the other stack's containers (POV-214).
 
 Production operations for the author's deployment are documented in a private operations runbook (not part of this repository).
 
@@ -304,6 +346,8 @@ To build the container image, run the following command from the root directory:
 docker build -t si.jumis/povzetkar:latest .
 ```
 
+This is a local build for development. Production runs the image CI built, scanned and published (`ghcr.io/sjuresa/povzetkar`, §10). A build without `--build-arg GIT_COMMIT=<commit>` logs `commit local` in its startup line (`Build: version …, commit …`).
+
 This process:
 1.  **Builds the Frontend**: Compiles the React SPA with Vite.
 2.  **Integrates Static Resources**: Embeds the built frontend into the Quarkus `META-INF/resources` directory.
@@ -318,8 +362,8 @@ The application requires several environment variables to function correctly. Th
 | Variable          | Description                             | Example                                                                                                                    |
 |:------------------|:----------------------------------------|:---------------------------------------------------------------------------------------------------------------------------|
 | `DB_KIND`         | Database type                           | `postgresql`                                                                                                               |
-| `DB_HOST`         | Database host                           | `povzetkar-db-dev` (if using Docker network) or `host.docker.internal` to connect to a service running on the host machine |
-| `DB_PORT`         | Database port                           | `5434` (dev container; prod uses `postgres-prod:5432` inside the Docker network)                                           |
+| `DB_HOST`         | Database host                           | `povzetkar-db-dev` on the Docker network, or `host.docker.internal` (Docker Desktop: reaches the dev DB's loopback-only host port; not on Linux Docker Engine, where `host-gateway` is the bridge address — use the network) |
+| `DB_PORT`         | Database port                           | `5432` with `povzetkar-db-dev` (the container's own port), `5434` with `host.docker.internal`; prod uses `postgres-prod:5432` inside its network |
 | `DB_NAME`         | Database name                           | `povzetkar`                                                                                                                |
 | `DB_USER`         | Database username                       | `your_db_user`                                                                                                             |
 | `DB_PASS`         | Database password                       | `your_db_password`                                                                                                         |
@@ -336,7 +380,7 @@ browser client is same-origin, login/logout redirects are relative). They can be
 
 Assuming the database is running in a container named `povzetkar-db-dev` on the same network (e.g., `povzetkar_default` created by docker-compose):
 
-> **Note:** The network name `povzetkar_default` is derived from the directory name. If your directory is named differently, check the network name using `docker network ls`.
+> **Note:** The network name `povzetkar_default` is fixed in `backend/docker-compose.yml` (`networks.default.name`).
 > **Note:** Since the frontend is now served directly by Quarkus, navigate to `http://localhost:8080` to access the application. The API is hosted at the same origin under `/api/*`. OIDC credentials should be obtained from the Google Cloud Console for the production origin.
 
 ```bash
@@ -350,7 +394,7 @@ docker run -it --rm \
 
 **Podman Run Example:**
 
-> **Note:** Ensure `DB_HOST` in `.env.docker` is set to your host's IP address accessible from the container. On many systems, you can use the special DNS name `host.containers.internal`. Otherwise, you may need to use a specific IP (e.g., `10.0.2.2` on some VM setups or your LAN IP). Podman does not share networks with Docker Compose by default.
+> **Note:** The dev database publishes its port on `127.0.0.1` only (POV-229), so neither the host's LAN IP nor, very likely, `host.containers.internal` (a gateway or host-interface address, not loopback — not verified) reaches it. Run the container in the host's network namespace (`--network host` on Linux, then `DB_HOST=localhost`, `DB_PORT=5434`) or start the database with Podman too, in a shared pod or network. Podman does not share networks with Docker Compose by default.
 
 ```bash
 podman run -it --rm \
@@ -374,8 +418,7 @@ The application is configured using several environment variables in the `Docker
 
 -   **`QUARKUS_HTTP_HOST`**: Set to `0.0.0.0` by default. This is critical for Docker, as it allows the application to listen on all available network interfaces, making it accessible from outside the container.
 -   **`QUARKUS_HTTP_PORT`**: Set to `8080` by default. You can override this using `-e QUARKUS_HTTP_PORT=8082` at runtime.
--   **`JAVA_OPTS`**: Used to pass additional JVM arguments. Currently, it is essential for the Quarkus `LogManager` to function correctly in the runtime environment:
-    `-Djava.util.logging.manager=org.jboss.logmanager.LogManager`.
+-   **`JDK_JAVA_OPTIONS`**: Not set in the image; pass it at runtime (`-e JDK_JAVA_OPTIONS=…` or the compose service's `environment:`) to add JVM arguments (e.g. a flag that mitigates a JDK vulnerability). The entrypoint runs `java -jar` directly, and the `java` launcher reads `JDK_JAVA_OPTIONS` — not `JAVA_OPTS`, which only wrapper scripts read and which therefore has no effect in this image. The JBoss `LogManager` needs no flag: `quarkus-run.jar` sets `java.util.logging.manager` itself (POV-234).
 
 Example overriding both host and port:
 
@@ -666,7 +709,7 @@ Povzetkar v0.15.0+ includes a built-in monitoring stack based on **Micrometer**,
 
 ### 13.1 Infrastructure Overview
 
-The monitoring infrastructure is defined in `backend/docker-compose.prod.yml` (production) and `backend/docker-compose.yml` (dev stack):
+The monitoring infrastructure is defined in `backend/docker-compose.prod.yml` (production only; the dev stack has none since POV-229, §10):
 - **Prometheus**: Scrapes metrics from the Quarkus application.
 - **Grafana**: Visualizes metrics via pre-provisioned dashboards.
 
@@ -720,15 +763,20 @@ In Grafana (Explore): `count(count by (uri) (http_server_requests_seconds_count)
 
 ### 13.3 Dashboards-as-Code
 
-Grafana is pre-configured with the **"Povzetkar Baseline"** dashboard, which tracks:
-- **Briefing Health**: Success vs. Failure rates.
-- **System Load**: Active orchestration threads.
-- **Ingestion Success**: Content source creation and YouTube API errors.
+Grafana is pre-configured with the **"Povzetkar Baseline"** dashboard (datasource UID `prometheus`, fixed in the
+provisioning file — POV-229), which tracks:
+- **Briefing Production Throughput**: briefing generation rate, by status (success / failed).
+- **Currently Active Orchestrations**: active orchestration threads.
+- **Total Orchestration Failures**: failed orchestrations (0 until the first failure creates the metric).
+
+On a Grafana that already holds the datasource with a generated UID (provisioned before POV-229), delete the
+"Prometheus" datasource once (Connections → Data sources) and restart Grafana; provisioning then creates it with the
+fixed UID. A fresh Grafana volume needs nothing.
 
 **Accessing Grafana:**
 - **Production**: `http://127.0.0.1:3000` on the host (on a remote host: `ssh -L 3000:localhost:3000 <host>`);
   admin password = `GF_ADMIN_PASSWORD` from `.env.docker`.
-- **Dev stack**: `http://localhost:3001` (`docker-compose.yml`), default credentials `admin` / `admin`.
+- **Dev stack**: none (removed in POV-229, §10).
 
 ### 13.4 Custom Business Metrics
 

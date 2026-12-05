@@ -54,9 +54,10 @@ class ContentItemFetcherTest {
 
 Use `@QuarkusIntegrationTest` for black-box testing of the packaged application.
 
-> **Not run by the build today:** no `maven-failsafe-plugin` is configured, so `./mvnw verify` and CI run only
-> Surefire and every `*IT` class is skipped (backlog: "`*IT.java` integration tests never run"). The project's
-> integration tests are `@QuarkusTest` classes against the test database (§2.3, §2.5).
+> **Not used in this project:** no `maven-failsafe-plugin` is configured, so `./mvnw verify` and CI run only
+> Surefire, whose default includes do not match `*IT` classes. No `*IT` / `@QuarkusIntegrationTest` class exists
+> (POV-237 renamed the only one, a `@QuarkusTest`, to `ApplicationHealthTest`); adding one requires failsafe first.
+> The project's integration tests are `@QuarkusTest` classes against the test database (§2.3, §2.5).
 
 -   **Execution:** Runs the application in a separate process (or container). The test runs in a different JVM and communicates with the app via HTTP (RestAssured).
 -   **Isolation:** Full process isolation. No bean injection (`@Inject`) is possible in the test class itself.

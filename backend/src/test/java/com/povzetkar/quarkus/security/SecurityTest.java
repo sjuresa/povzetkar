@@ -7,6 +7,7 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
@@ -62,11 +63,14 @@ class SecurityTest {
                 .body(is("admin"));
     }
 
-    // Temporary resource for testing security infrastructure
+    // Temporary resource for testing security infrastructure.
+    // Test-only resource: hidden from the OpenAPI spec, so a build with test classes yields the same generated client
+    // as a production build (POV-237).
     @Path("/api")
     private static class TestResource {
 
         @GET
+        @Operation(hidden = true)
         @Path("/public")
         @Produces(MediaType.TEXT_PLAIN)
         public String publicResource() {
@@ -74,6 +78,7 @@ class SecurityTest {
         }
 
         @GET
+        @Operation(hidden = true)
         @Path("/secured")
         @RolesAllowed("user")
         @Produces(MediaType.TEXT_PLAIN)
@@ -82,6 +87,7 @@ class SecurityTest {
         }
 
         @GET
+        @Operation(hidden = true)
         @Path("/admin")
         @RolesAllowed("admin")
         @Produces(MediaType.TEXT_PLAIN)

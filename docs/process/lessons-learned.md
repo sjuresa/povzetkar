@@ -6,6 +6,51 @@ It serves as the definitive runbook and "portal" for any developer or AI Agent t
 
 ---
 
+## 🚀 Recent Highlights (v0.21.0)
+
+> [!WARNING]
+> **A design document drifts unless the Definition of Done names it — and machine sources beat prose (POV-231)**:
+> The endpoint catalogue, database design, frontend specification, NFRs and test plan drifted for a year because no
+> close-out step named them; even the API conventions that agents treated as "the contract" contradicted the code
+> (cookie mode, job states, soft delete that never existed). Retire a document a machine source replaces (OpenAPI for
+> endpoints), generate what can be generated and check it in CI (the ER diagram), and name every remaining document
+> in the close-out checklist (2.14). Before stating a fact about a file, read its header — the definition here first
+> claimed a status note was missing that was there.
+
+> [!WARNING]
+> **A failing scan step hides the scans after it (POV-234)**:
+> In GitHub Actions a step whose `if:` has no status function gets an implicit `success()`, so after the Trivy
+> filesystem scan failed, the image build and the image scan were skipped — the image's findings stayed unknown until
+> the first finding was fixed, and an emergency rebuild needed a local scan instead. A scan that is independent of an
+> earlier scan gets an explicit condition, e.g. `!cancelled() && (success() || steps.<id>.outcome == 'failure')`
+> (`!cancelled()` keeps a cancelled run from starting it); the job still fails. A failure before the scans (tests)
+> still skips them — by design.
+
+> [!WARNING]
+> **`merge()` returns another instance — map it inside the transaction (POV-235)**:
+> A resource loaded an item with its associations fetched, passed it to a `@Transactional` service that returned
+> `em.merge(item)`, and mapped the result to a DTO after the commit. For a detached item `merge` returns a *new*
+> instance from the transaction's session, whose lazy associations are not initialised — the fetch on the original
+> instance does not carry over, and the mapping failed with `LazyInitializationException` after the change was already
+> committed (the client saw an error for a saved change). Keep load, change and mapping in one transaction
+> (`@Transactional` on the resource method), or map the instance you fetched. Only a DB-backed test with the request
+> outside a test transaction shows this; a test with mocked entities cannot.
+
+> [!TIP]
+> **A zero or missing duration from YouTube means "not known yet", not "short" (POV-235)**:
+> `videos.list` reports `P0D` while a video is live or upcoming and may return no duration at all for a premiere.
+> Treating that as zero stored live streams as `SKIPPED_TOO_SHORT` for good (177 in production), and
+> `Duration.parse(null)` aborted the whole channel's fetch. An external value that is "unknown" must stay unknown in
+> the code (skip, defer) — a default like `Duration.ZERO` turns it into a wrong fact.
+
+> [!TIP]
+> **Deploy the image that was scanned, and compare it by repo digest (POV-232)**:
+> Rebuilding on the host with `--pull` let production run base layers CI never scanned; CI now publishes its scanned
+> image and production pulls it. Proving "same image" across hosts needs the registry's repo digest: `docker image
+> inspect .Id` differs between the containerd and the classic image store. A job's token is readable for the whole
+> job, so `packages: write` lives in a separate `publish` job that runs no dependency code. Details:
+> [infrastructure-ops.md — Image IDs Are Not Comparable Across Image Stores](lessons/infrastructure-ops.md#image-ids-are-not-comparable-across-image-stores-pov-232).
+
 ## 🚀 Recent Highlights (v0.20.0)
 
 > [!WARNING]
@@ -84,7 +129,7 @@ It serves as the definitive runbook and "portal" for any developer or AI Agent t
 
 > [!CAUTION]
 > **The security scanner is supply chain too — pin CI actions by commit SHA, never by tag or branch (POV-209)**:
-> In March 2026 the `aquasecurity/trivy-action` tags were force-pushed to credential-stealing code (GHSA-69fq-xp46-6x23). Our CI referenced a tag (`@0.24.0`) during the ~12 h exposure window and ran 5 times inside it — 3 green runs reached the Trivy steps, so the malicious action most likely ran — then moved to `@master`, executing whatever upstream held on every run. Exposure stayed small only because the job carried just test-DB secrets (used nowhere else) and a read-only token. `ci.yml` now pins the action to an immutable release commit and the Trivy binary to a version; local scans use the `aquasec/trivy` image pinned by digest; bumps are a deliberate step of each version finalisation (checklist 3.1a). Details: [infrastructure-ops.md — Pin Third-Party CI Actions](lessons/infrastructure-ops.md#pin-third-party-ci-actions-and-tool-images-by-digest-not-tag-or-branch-pov-209).
+> In March 2026 the `aquasecurity/trivy-action` tags were force-pushed to credential-stealing code (GHSA-69fq-xp46-6x23). Our CI referenced a tag (`@0.24.0`) during the ~12 h exposure window and ran 5 times inside it — 3 green runs reached the Trivy steps, so the malicious action most likely ran — then moved to `@master`, executing whatever upstream held on every run. Exposure stayed small only because the job carried just test-DB secrets (used nowhere else) and a read-only token. `ci.yml` now pins the action to an immutable release commit and the Trivy binary to a version; local scans use the `aquasec/trivy` image pinned by digest; bumps are a deliberate step of each version finalisation (checklist 3.1a). Since POV-230 every action is pinned by SHA and Dependabot proposes the bumps. Details: [infrastructure-ops.md — Pin Third-Party CI Actions](lessons/infrastructure-ops.md#pin-third-party-ci-actions-and-tool-images-by-digest-not-tag-or-branch-pov-209).
 
 > [!CAUTION]
 > **Hibernate 7.4 pages collection fetches in SQL — and breaks on SINGLE_TABLE hierarchies (POV-206)**:

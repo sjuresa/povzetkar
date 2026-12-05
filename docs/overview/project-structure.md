@@ -41,7 +41,7 @@ High-level layout of the repository and where to find things. The architecture i
 - `src/main/resources/` — `application.properties`, Flyway SQL migrations (`db/migration/`), Qute `templates/`,
   prompt templates
 - `src/test/` — `@QuarkusTest` tests against a PostgreSQL test database, unit tests, test resources
-- `docker-compose.yml` (dev and test databases, dev monitoring) and `docker-compose.prod.yml` (production stack)
+- `docker-compose.yml` (dev and test databases) and `docker-compose.prod.yml` (production stack)
 - `infra/monitoring/` — Prometheus config and provisioned Grafana dashboards
 
 ## Frontend (`frontend/`)
@@ -58,14 +58,14 @@ High-level layout of the repository and where to find things. The architecture i
 | `RUNBOOK.md` | Setup, running, testing, security scans, configuration, monitoring | living |
 | `LEGAL.md` | Third-party assets and services | living |
 | `overview/` | Architecture, this file, roadmap, original specification | living |
-| `sdlc/` | Requirements (incl. the User Story catalogue), API and database design, test plan, development checklist | living |
-| `analysis/` | Use cases, master test specification, API and frontend specifications, technical analyses | living |
-| `protocols/` | Agent protocols (workflow, verification, quality mandates, commits, context, public content) | living |
+| `sdlc/` | Requirements (incl. the User Story catalogue) and NFRs, database overview with the generated ER diagram, strategies, development checklist | living |
+| `analysis/` | Use cases, master test specification, API conventions, frontend specification, technical analyses | living |
+| `protocols/` | Agent protocols (workflow, verification, quality mandates, commits, context, public content, cross-agent review) | living |
 | `guides/` | Developer guides (testing, i18n glossary, AI-architect guidelines) | living |
 | `process/` | Methodology, lessons learned (`lessons/`), archive | living (archive historical) |
 | `backlog/` | Improvement backlog | living |
 | `adr/` | Architecture Decision Records | historical |
-| `versions/` | Per-version hubs, task walkthroughs and retrospectives | historical |
+| `versions/` | Per-version hubs and retrospectives, task walkthroughs (task retrospectives until v0.20) | historical |
 | `retrospectives/` | Older version retrospectives | historical |
 | `features/`, `knowledge/`, `spikes/` | Feature notes, background research, spike results | reference |
 | `images/` | Screenshots used by the README | living |

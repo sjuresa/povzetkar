@@ -3,3 +3,5 @@
 # The Content-Security-Policy allows the inline pre-paint script by its sha256 (POV-214), which covers the exact
 # bytes: a CRLF checkout (core.autocrlf on Windows, where the prod image is built) would change the hash.
 frontend/index.html text eol=lf
+# The ER diagram is generated with LF and checked byte for byte (gen-er-diagram.py --check, POV-231).
+docs/sdlc/er-diagram.md text eol=lf
