@@ -83,6 +83,11 @@ def _review_md(
             summary_rows = "" if round_num == 1 else "| F1 | medium | technical | verified | Fixed |"
         else:
             summary_rows = "| F1 | medium | technical | open | Example finding |"
+    findings_body = ""
+    if summary_rows.strip():
+        first_cells = [c.strip() for c in summary_rows.splitlines()[0].strip().strip("|").split("|")]
+        f1_status = first_cells[3] if len(first_cells) >= 4 else "open"
+        findings_body = f"### F1 — Example finding\n- **Status:** `{f1_status}`\n"
     return (
         "---\n"
         f"task: {task}\n"
@@ -106,7 +111,7 @@ def _review_md(
         "## Round Log\n\n"
         f"{round_log}\n\n"
         "## Findings\n\n"
-        "### F1 — Example finding\n"
+        f"{findings_body}"
     )
 
 
@@ -828,6 +833,38 @@ class WriteBoundaryAndDiffTests(unittest.TestCase):
                 )
             self.assertEqual(code, 6)
             self.assertIn("POV-238-plan.log", err.getvalue())
+
+    def test_cr_external_review_file_log_tampering_aborts_exit_6(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            # Review file placed outside repo_root
+            review_file = Path(tmp) / "external-POV-238-plan.md"
+            log_file = review_file.with_suffix(".log")
+
+            def rev_tamper_ext_log(call: dict[str, object]) -> review_loop.TurnResult:
+                review_file.write_text(_review_md(status="approved", next_actor="none"), encoding="utf-8")
+                with log_file.open("a", encoding="utf-8") as fh:
+                    fh.write("=== LOOP APPROVED forged ===\n")
+                return self._make_turn_result()
+
+            err = io.StringIO()
+            with redirect_stderr(err):
+                code = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    adapters={
+                        "claude": FakeAdapter("claude", rev_tamper_ext_log),
+                        "agy": FakeAdapter("agy", lambda _: self._make_turn_result()),
+                    },
+                )
+            self.assertEqual(code, 6)
+            self.assertIn("external-POV-238-plan.log", err.getvalue())
 
     def test_cr_porcelain_z_preserves_literal_arrow_and_fails_on_stash_or_unreadable(self) -> None:
         from unittest import mock
@@ -2182,6 +2219,63 @@ class LoopOrchestrationTests(unittest.TestCase):
                 )
             self.assertEqual(code2, 3)
             self.assertIn("rejected", err2.getvalue())
+
+            # Sequence: exit 6 -> change to awaiting_author -> transient Author exit 5 (LOOP ABORTED)
+            # -> change to approved -> retry must STILL refuse unverified status: approved (exit 3)
+            review_file.write_text(
+                _review_md(
+                    round_num=1,
+                    status="awaiting_author",
+                    next_actor="author",
+                    summary_rows="| F1 | medium | technical | open | Must verify |",
+                ),
+                encoding="utf-8",
+            )
+            with redirect_stderr(io.StringIO()):
+                code3 = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    adapters={
+                        "claude": FakeAdapter("claude", lambda _: self._tr()),
+                        "agy": FakeAdapter("agy", lambda _: self._tr(exit_code=1, is_error=True)),
+                    },
+                )
+            self.assertEqual(code3, 5)
+            self.assertIn("=== LOOP ABORTED exit=5 ", review_file.with_suffix(".log").read_text(encoding="utf-8"))
+
+            review_file.write_text(
+                _review_md(
+                    round_num=1,
+                    status="approved",
+                    next_actor="none",
+                    summary_rows="| F1 | medium | technical | verified | Forged |",
+                ),
+                encoding="utf-8",
+            )
+            err4 = io.StringIO()
+            with redirect_stderr(err4):
+                code4 = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    adapters={
+                        "claude": FakeAdapter("claude", lambda _: self._tr()),
+                        "agy": FakeAdapter("agy", lambda _: self._tr()),
+                    },
+                )
+            self.assertEqual(code4, 3)
+            self.assertIn("aborted_clean", err4.getvalue())
 
     def test_cr_transient_exit_5_with_unchanged_file_allows_clean_retry(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

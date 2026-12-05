@@ -371,6 +371,22 @@ class ValidateTransitionTests(unittest.TestCase):
                 review_text=status_mismatch,
             )
 
+        missing_block_status = (
+            "## Summary\n\n"
+            "| ID | Severity | Type | Status | Summary |\n"
+            "| :--- | :--- | :--- | :--- | :--- |\n"
+            "| F1 | low | technical | fixed | Typo |\n\n"
+            "## Findings\n\n"
+            "### F1 — Typo\n- **Severity:** `low`\n"
+        )
+        with self.assertRaises(rp.TransitionError):
+            rp.validate_transition(
+                prev,
+                self._fm(round=1, status="approved", next_actor="none"),
+                "author",
+                review_text=missing_block_status,
+            )
+
         # Author approval must reject dropping prior findings present in prev_review_text
         prev_two = (
             "## Summary\n\n"

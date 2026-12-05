@@ -390,7 +390,7 @@ def check_log_rejection(
             f"(exit {rejected_by_sha[curr_sha]}, sha256={curr_sha[:12]}); "
             "fix or revert the review file before re-running"
         )
-    if check_approved_lifecycle and last_lifecycle in {"started", "rejected"}:
+    if check_approved_lifecycle and last_lifecycle in {"started", "rejected", "aborted_clean"}:
         return (
             f"orchestrator .log ended in '{last_lifecycle}' state (no LOOP APPROVED or LOOP PAUSED marker); "
             "refusing to accept unverified status: approved"
@@ -543,7 +543,11 @@ def validate_transition(
                 raise TransitionError(
                     f"Author approval rejected: finding {fid} in ## Findings is missing from ## Summary"
                 )
-            if bstatus and summary_by_id[fid] != bstatus:
+            if not bstatus:
+                raise TransitionError(
+                    f"Author approval rejected: finding {fid} in ## Findings is missing a parseable '- **Status:**' line"
+                )
+            if summary_by_id[fid] != bstatus:
                 raise TransitionError(
                     f"Author approval rejected: finding {fid} status mismatch "
                     f"(Summary={summary_by_id[fid]!r} vs Findings={bstatus!r})"

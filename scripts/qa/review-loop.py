@@ -254,9 +254,11 @@ class RepoSnapshot:
 
 @dataclass(frozen=True)
 class WorkspaceSnapshot:
-    """Write-boundary snapshot covering main repo and optional extra repos."""
+    """Write-boundary snapshot covering main repo, optional extra repos, and audit log."""
 
     repos: dict[str, RepoSnapshot] = field(default_factory=dict)
+    log_file_path: Optional[str] = None
+    log_file_hash: Optional[str] = None
 
 
 def agy_normalize_path(path: Path) -> str:
@@ -591,7 +593,13 @@ def capture_workspace_snapshot(
             label=label, repo_root=extra_resolved, allowed_paths=set()
         )
 
-    return WorkspaceSnapshot(repos=repos)
+    log_resolved = log_file.resolve()
+    log_hash = _sha256_file_strict(log_resolved) if log_resolved.is_file() else None
+    return WorkspaceSnapshot(
+        repos=repos,
+        log_file_path=str(log_resolved),
+        log_file_hash=log_hash,
+    )
 
 
 def diff_snapshots(
@@ -643,6 +651,17 @@ def diff_snapshots(
             post_meta = post.runtime_meta.get(ex)
             if pre_meta != post_meta:
                 runtime_info.append(f"{prefix}{ex}")
+
+    if before.log_file_hash != after.log_file_hash:
+        log_display = after.log_file_path or before.log_file_path or "audit.log"
+        log_name = Path(log_display).name
+        if not any(log_name in v for v in violations):
+            kind = (
+                "created"
+                if before.log_file_hash is None
+                else ("deleted" if after.log_file_hash is None else "modified")
+            )
+            violations.append(f"audit log {kind}: {log_display}")
 
     return violations, runtime_info
 
