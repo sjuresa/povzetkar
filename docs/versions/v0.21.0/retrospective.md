@@ -264,3 +264,27 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 - Use `python scripts/qa/review-loop.py` as the default `2.5a` pre-commit review driver (fresh CLI sessions per turn by default; `--resume` opt-in for A/B comparison across tasks; `--dry-run` first when testing new flags or `--extra-repo`), and keep `scripts/qa/watch-review.py` for open-IDE interactive sessions or fallback.
 - Compare fresh-session vs. `--resume` review quality and Claude cost on upcoming tasks to decide whether fresh sessions remain the permanent default.
 - Book all independent review rounds (`definition`, `plan`, `pre-commit` cross-agent and subagent reviews) under YouTrack's `Code review` work type, and include CLI-reported token/cost figures in work-item descriptions across all work types.
+
+### POV-231 — Design Documents: Retire or Re-sync, and Put the Survivors into the Definition of Done
+
+**Why it deviated:** the facts are in the [walkthrough](POV-231-walkthrough.md) §2 and §4.
+
+- The cross-agent definition review found 7 defects the self-review missed, two of them in the author's own "verified
+  facts"; it widened the task to checking `api-design.md` §1 claim by claim.
+- The plan review exposed a defect in the POV-238 review loop (headless `agy` Reviewer without MCP permission), fixed
+  as a PO-approved nested sub-plan.
+
+**Technical findings:**
+
+- Headless `agy` auto-denies any MCP call without a named allow-rule and then ends the turn with an empty response
+  (`denied_actions: mcp:McpTool`); the rule names the server by its directory under the CLI's `mcp/` folder
+  (`context7_context7`), not by its display name.
+- With `core.autocrlf=true` a generated file checked byte for byte needs `text eol=lf` in `.gitattributes`.
+- `Path.read_text(newline=...)` exists only from Python 3.13.
+
+**Feed-forward:**
+
+- Every task now records a `**Design docs:**` line in the walkthrough's Traceability section (`none — <reason>`,
+  never `N/A`); a migration needs `scripts/qa/gen-er-diagram.py` (RUNBOOK §8.5) or CI fails.
+- Application code findings from this task (correlation ID in the envelope, 403/404 for foreign jobs, frontend error
+  envelope type, UI permission checks) are in the backlog.

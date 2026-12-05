@@ -337,6 +337,34 @@ class CommandAndSettingsTests(unittest.TestCase):
             self.assertIn("Bash(python -I scripts/qa/*)", allowed_auth)
             self.assertIn("Bash(python3 -m unittest:*)", allowed_auth)
 
+    def test_harden_console_streams_writes_non_cp1252_text(self) -> None:
+        import io
+
+        raw = io.BytesIO()
+        stream = io.TextIOWrapper(raw, encoding="cp1252", errors="strict")
+        with self.assertRaises(UnicodeEncodeError):
+            stream.write("⋈")
+        review_loop.harden_console_streams(stream, object())  # objects without reconfigure are skipped
+        stream.write("join ⋈\n")
+        stream.flush()
+        self.assertIn("join ⋈".encode("utf-8"), raw.getvalue())
+
+    def test_agy_author_gets_no_mcp_allow(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            adapter = review_loop.AgyAdapter()
+            for gate in ("definition", "plan", "pre-commit"):
+                settings = adapter.build_settings(
+                    role="author",
+                    gate=gate,
+                    repo_root=repo,
+                    review_file=repo / "agent_logs" / "reviews" / f"POV-231-{gate}.md",
+                    extra_repos=[],
+                    allow_unsafe_author=False,
+                )
+                allows = settings["permissions"]["allow"]
+                self.assertFalse([a for a in allows if a.startswith("mcp(")], gate)
+
     def test_agy_command_and_repo_scoped_settings(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "mainrepo"
@@ -368,6 +396,15 @@ class CommandAndSettingsTests(unittest.TestCase):
             self.assertTrue(
                 any(a.startswith("command(regex:^git ") for a in allows),
                 f"Expected anchored git allow regex, got {allows}",
+            )
+            # POV-231: Context7 lookups are allowed by name; no wildcard MCP grant.
+            mcp_allows = [a for a in allows if a.startswith("mcp(")]
+            self.assertEqual(
+                mcp_allows,
+                [
+                    "mcp(context7_context7/resolve-library-id)",
+                    "mcp(context7_context7/query-docs)",
+                ],
             )
 
             cmd = adapter.build_command(

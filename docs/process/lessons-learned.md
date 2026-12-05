@@ -9,6 +9,15 @@ It serves as the definitive runbook and "portal" for any developer or AI Agent t
 ## 🚀 Recent Highlights (v0.21.0)
 
 > [!WARNING]
+> **A design document drifts unless the Definition of Done names it — and machine sources beat prose (POV-231)**:
+> The endpoint catalogue, database design, frontend specification, NFRs and test plan drifted for a year because no
+> close-out step named them; even the API conventions that agents treated as "the contract" contradicted the code
+> (cookie mode, job states, soft delete that never existed). Retire a document a machine source replaces (OpenAPI for
+> endpoints), generate what can be generated and check it in CI (the ER diagram), and name every remaining document
+> in the close-out checklist (2.14). Before stating a fact about a file, read its header — the definition here first
+> claimed a status note was missing that was there.
+
+> [!WARNING]
 > **A failing scan step hides the scans after it (POV-234)**:
 > In GitHub Actions a step whose `if:` has no status function gets an implicit `success()`, so after the Trivy
 > filesystem scan failed, the image build and the image scan were skipped — the image's findings stayed unknown until

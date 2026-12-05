@@ -148,6 +148,15 @@ REVIEWER_AGY_DENY: tuple[str, ...] = (
     "command(regex:.*git (add|commit|stash|checkout|restore|reset|clean|push|merge|rebase).*)",
 )
 
+# Read-only documentation lookups the Reviewer may need (Context7 is an on-demand source in
+# docs/protocols/context-gathering.md). Headless agy cannot prompt for an MCP permission: an MCP call
+# without an allow-rule is auto-denied and the turn ends with no output (POV-231). Named tools only,
+# never mcp(*); the server name is the directory under ~/.gemini/antigravity-cli/mcp/.
+AGY_REVIEWER_MCP_ALLOW: tuple[str, ...] = (
+    "mcp(context7_context7/resolve-library-id)",
+    "mcp(context7_context7/query-docs)",
+)
+
 _FILENAME_GATE_RE = re.compile(r"^(.+?)-(definition|plan|pre-commit)$")
 _SESSION_LOG_RE = re.compile(r"^# SESSION role=(author|reviewer) adapter=(\S+) id=(\S+)$")
 _SESSION_COST_LOG_RE = re.compile(
@@ -1055,6 +1064,7 @@ class AgyAdapter(CLIAdapter):
                 *read_allows,
                 f"write_file({agy_normalize_path(review_file)})",
                 r"command(regex:^git (status|diff|log|show)( [^;&|`$<>\n]*)?$)",
+                *AGY_REVIEWER_MCP_ALLOW,
             ]
             return {
                 "toolPermission": "request-review",
@@ -2337,5 +2347,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
 
 
+def harden_console_streams(*streams: object) -> None:
+    """Make stdout/stderr UTF-8 so a non-ASCII review title or summary cannot turn a finished run into exit 1 on a
+    cp1252 console or a redirected stream (POV-231: the telemetry summary crashed after `approved`)."""
+    for stream in streams:
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
 if __name__ == "__main__":
+    harden_console_streams(sys.stdout, sys.stderr)
     sys.exit(main())

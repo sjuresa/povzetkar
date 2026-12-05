@@ -1,7 +1,7 @@
 # Project Planning Protocol (PPP): Standard Tier
 
 **Status:** Active
-**Revision:** 1.3
+**Revision:** 1.4
 **Description:** This protocol defines the mandatory artifacts and quality standards for task planning in the Povzetkar project. It serves as the "Standard" implementation of the planning interview defined in the **[Development Methodology](./methodology.md)** and is enforced by **[Phase 2 (step 2.2) of the Development Checklist](../sdlc/11_development_checklist.md)**. Every task MUST adhere to these rules before implementation begins, applying artifacts where warranted (see §5 Protocol Elasticity).
 
 ---
@@ -73,7 +73,7 @@ Traceability is declared **per task**, in the task walkthrough's mandatory `Trac
 
 1.  **US minting:** A new User Story is minted **only for user-facing functional changes**, added to the single catalogue (`docs/sdlc/01_functional_requirements.md` §3) at task definition (step 2.1) as `(Planned)`, and flipped to `(Implemented)` at Master Specification Sync (step 2.14). Fix, infra, perf, security, and process tasks mint no US — their walkthroughs declare `N/A — <reason>`.
 2.  **ID scheme:** The area-based scheme (`US-ING-xxx`, `US-UI-xxx`, …) continues for new stories. The legacy version-based scheme (`US-NN.x`) is retired; existing legacy IDs (US-16.x, US-17.x) remain valid referents.
-3.  **UC/TC mapping:** Behavior delivered by the task must be reflected in `use_cases.md` (new or updated UC) and `test_specification.md` (TC rows with honest automation status) at step 2.14, and referenced from the walkthrough's Traceability section.
+3.  **UC/TC mapping:** Behavior delivered by the task must be reflected in `use_cases.md` (new or updated UC) and `test_specification.md` (TC rows with honest automation status) at step 2.14, and referenced from the walkthrough's Traceability section. Design documents follow the Design Documents Sync of step 2.14; the walkthrough's Traceability section records them in a `**Design docs:**` line (`none — <reason>` when none changed — never `N/A`, which the validator would read as the task's US/UC/TC declaration).
 4.  **Enforcement:** `validate-planning.py` validates walkthrough Traceability sections (missing/empty section → WARNING, blocking in CI via `--fail-on all`; broken US/UC/TC reference → CRITICAL). See the [Documentation Validation Protocol](./validation-protocol.md).
 
 ### 2.2 Expert Triad Review
@@ -142,6 +142,7 @@ To ensure pragmatism and speed, the protocol is **Elastic**. Not every task requ
 
 | Version | Date | Author | Changes |
 | --- | --- | --- | --- |
+| 1.4 | 2026-12-05 | Povzetkar AI | §2.1 item 3 points to the Design Documents Sync (step 2.14) and the walkthrough's `**Design docs:**` line (POV-231). |
 | 1.3 | 2026-10-10 | Povzetkar AI | Process-weight decisions (POV-226): §1.4 estimate from comparable tasks' booked time (no per-phase breakdown, no contingency); §1.5/§2 one retrospective per version instead of a per-task file; §2.3 points to the self-review in `workflow-mandatory.md`. |
 | 1.2 | 2026-07-06 | Povzetkar AI | Traceability restoration (POV-203): §2.1 rewritten from the version-era Traceability Matrix to the task-first Traceability Declaration (per-task walkthrough section; US lifecycle `(Planned)` → `(Implemented)`; N/A path; area-based ID scheme continues, `US-NN.x` retired); §2.4 documents the two validator surfaces (`tasks_glob` + `walkthroughs_glob`). |
 | 1.1 | 2026-05-27 | Povzetkar AI | Task-First Planning (POV-191): scoped §1 artifacts from version to task level; updated §2 mandatory files to `version.md` + per-task walkthrough/retrospective; updated §5 elasticity justification location. §2.5 unchanged. |
