@@ -3,6 +3,7 @@
 ## Revision History
 | Version | Date              | Author       | Changes                                                                                                                                         |
 |---------|-------------------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| 2.4     | 2026-12-12        | Povzetkar AI | Section 7: both v0.21.0 proposals (estimates, review sessions) marked as dropped by the PO at the v0.22.0 initialisation (POV-240). |
 | 2.3     | 2026-12-05        | Povzetkar AI | Section 7: v0.21 outcome of the v0.19 proposals and two new candidate proposals from the v0.21.0 retrospective (estimates, review sessions) (POV-239). |
 | 2.2     | 2026-10-10        | Povzetkar AI | One retrospective per version (task notes + synthesis) in "Asynchronous Ceremonies" and Lean "Amplify Learning"; Section 7: the review-round stopping rule and the v0.20.0 proposals marked as applied by POV-226. |
 | 2.1     | 2026-10-10        | Povzetkar AI | Section 7: v0.20.0 outcome of the three v0.19 proposals; pointer to the v0.20.0 process-weight proposals (POV-225). |
@@ -126,7 +127,7 @@ It deliberately omits the formal, synchronous ceremonies of Scrum, as they are d
 
 *Proposals from the v0.20.0 retrospective (POV-225):* the seven keep / reduce / drop proposals on the process gates, with the PO's decision per point, are in [the v0.20.0 retrospective §3](../versions/v0.20.0/retrospective.md#3-process-health). The adopted ones were applied by POV-226 (v0.21), partly amended in its Brainstorm: the first review round is the default with a justified-skip exception; the internal (independent) reviews of definition and plan stay the PO's choice without a written rule, while the agent's own self-review becomes mandatory; plus one retrospective per version and task time booked by span.
 
-*Proposals from the v0.21.0 retrospective (POV-239), candidates:*
+*Proposals from the v0.21.0 retrospective (POV-239) — both dropped by the PO at the v0.22.0 initialisation (POV-240, 2026-12-11): the estimate rule stays as it is (estimates err on the high side, which blocks nothing), and fresh sessions stay the default without a `--resume` comparison:*
 
 *   **Estimates still overshoot.** Booked time was 70 % of the estimate over the ten tasks of v0.21 — 68 % before and 70 % after the "estimate from booked time of comparable tasks" rule (POV-226), so the rule did not move the average ([v0.21.0 retrospective §3](../versions/v0.21.0/retrospective.md#3-process-health)). Proposal: decide at the next version initialisation whether the estimate rule takes the booked share of past estimates into account.
 *   **Cross-agent review: fresh sessions or `--resume`.** The automated loop (POV-238, `docs/protocols/cross-agent-review.md`) became the default pre-commit driver and, at the PO's request, also reviews the definition and the plan. Proposal: compare review quality and cost of fresh sessions against `--resume` over the next tasks and keep or drop the comparison (POV-238 feed-forward).

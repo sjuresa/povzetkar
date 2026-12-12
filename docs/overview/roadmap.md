@@ -316,6 +316,24 @@ This document outlines the concrete steps for implementing the features describe
     *   **Dev Environment on Loopback** (POV-229): the dev databases, `quarkus dev` and Vite listen on loopback only; the unused dev Prometheus/Grafana removed; the production Grafana dashboard's datasource UID fixed.
     *   **Production Log Review** (POV-235): the status override works again, live streams are no longer stored as too short, a missing transcript is logged once with its reason.
 
+## v0.22: Dependency Hygiene & the First RAG Steps
+
+**Goal:** Close the open dependency alerts and the gaps in the review tooling, clear visible UI defects and the lint debt, and take the first two steps towards the conversational interface: embeddings for the summaries and a semantic search over them. *(Next task candidates, not a version plan — a task may land in a later version; the scope is confirmed when the version is finalised.)*
+**Status:** 🚧 In Progress
+
+### Key Tasks & Implementation Steps:
+1.  **Review & Code Hygiene:**
+    *   **Review-Tooling Guards** (POV-246): open findings can no longer be approved, and the author can no longer skip the required review.
+    *   **Dependency Alerts & Trivy** (POV-241): every open frontend Dependabot alert closed (incl. the i18next majors); the Trivy binary bumped.
+    *   **Lint Debt** (POV-247): a green ESLint baseline, after POV-241.
+2.  **User-Facing Fixes:**
+    *   **Visible UI Defects** (POV-245): missing translation keys, a stale briefing link shows "not found" instead of the error page, the frontend error type matches the backend's.
+3.  **RAG, Steps 1–2:**
+    *   **Embeddings** (POV-242): an ADR on the model and what is embedded; every new summary embedded, the existing ones backfilled in production; a vector index.
+    *   **Semantic Search** (POV-243): search the summaries by meaning, after POV-242. The chat over the summaries (step 3) follows in a later version.
+4.  **Backlog:**
+    *   **Backlog Cleanup** (POV-244): every entry of the improvement backlog kept, promoted or dropped.
+
 ## v1.0: RAG & Conversational Interface
 
 > **Forecast, not a commitment** (reviewed in POV-223). Versions are scoped task-first; items below that were
@@ -326,14 +344,14 @@ This document outlines the concrete steps for implementing the features describe
 ### Key Tasks & Implementation Steps
 
 1.  **Evolve the Persistence Layer:**
-    *   Update the `Summary` JPA entity to include the `embedding` field (`vector(1536)`) — the column already exists in the `summaries` table (V1 migration); the entity does not map it yet.
+    *   *(→ v0.22, POV-242)* Update the `Summary` JPA entity to include the `embedding` field (`vector(1536)`) — the column already exists in the `summaries` table (V1 migration); the entity does not map it yet.
     *   Implement the `Category` and `Sentiment` entities and their relationships with `Summary`.
-    *   Configure `pgvector` indexing on the `embedding` column for efficient similarity searches.
+    *   *(→ v0.22, POV-242)* Configure `pgvector` indexing on the `embedding` column for efficient similarity searches.
 
 2.  **Enhance the Processing & Enrichment Service:**
-    *   Integrate `LangChain4j` for embedding generation.
-    *   After generating `summary_text`, the service will use the AI Core to create a vector embedding from this text.
-    *   The service will then persist the complete `Summary` object, including the embedding, to the database.
+    *   *(→ v0.22, POV-242, which decides the library)* Integrate `LangChain4j` for embedding generation.
+    *   *(→ v0.22, POV-242)* After generating `summary_text`, the service will use the AI Core to create a vector embedding from this text.
+    *   *(→ v0.22, POV-242)* The service will then persist the complete `Summary` object, including the embedding, to the database.
     *   Add steps to perform categorization and sentiment analysis using the AI Core and persist these relationships.
 
 3.  **Build the RAG & Conversational API:**
@@ -387,6 +405,7 @@ This document outlines the concrete steps for implementing the features describe
 ## Revision History
 | Version | Date               | Author       | Changes                                                                                                                                                                  |
 |---------|--------------------|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 4.8     | 2026-12-12         | Povzetkar AI | v0.22 marked `🚧 In Progress` at version initialisation (POV-240); key tasks are the next task candidates in the PO's order (POV-246, POV-241, POV-247, POV-245, POV-242, POV-243; POV-244 any time), not a version plan; RAG steps 1–2 (embeddings, semantic search) taken from v1.0, where their items are marked `→ v0.22`; the chat stays there. |
 | 4.7     | 2026-12-05         | Povzetkar AI | v0.21 rewritten to actual delivery and marked `✅ Completed` (POV-239): retitled; the per-user isolation and privacy candidates (POV-217, POV-218, POV-227, POV-228) did not land and are no longer listed — they stay task candidates in YouTrack; no next-version section is added (candidates are not a forecast). |
 | 4.6     | 2026-10-10         | Povzetkar AI | v0.21 marked `🚧 In Progress` at version initialisation (POV-233); key tasks are the next task candidates from the carry-forward review (POV-217, POV-218, POV-226 … POV-232), not a version plan; the `.trivyignore` expiry is re-checked at the finalisation (3.1a). |
 | 4.5     | 2026-10-10         | Povzetkar AI | v0.20 rewritten to actual delivery and marked `✅ Completed`; v0.21 added as a minimal forecast (POV-217, POV-218, process-weight decisions, `.trivyignore` expiry) (POV-225). |
