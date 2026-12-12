@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- (POV-240) **Version 0.22.0 started**: version hub with the carry-forward review of the four v0.21.0 themes; seven task candidates in YouTrack (dependency alerts, review-tooling guards, lint debt, UI defects, RAG embeddings and semantic search, backlog cleanup) — see the [v0.22.0 hub](docs/versions/v0.22.0/version.md). Checklist 1.1 now puts the start commit directly on the version branch before its first push, so the version branch's first push does not re-publish the `sha-` image tag of the release production runs.
+
 ## [0.21.0] - 2026-12-05
 
 ### Summary
