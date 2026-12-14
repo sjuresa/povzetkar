@@ -15,6 +15,7 @@
 | POV-241 — Close all frontend Dependabot alerts and bump the Trivy binary | [walkthrough](POV-241-walkthrough.md) |
 | POV-247 — Frontend lint debt cleanup: restore a green ESLint baseline | [walkthrough](POV-247-walkthrough.md) |
 | POV-245 — Visible UI defects: missing keys, briefing 404, error envelope, English texts in the Slovenian UI | [walkthrough](POV-245-walkthrough.md) |
+| POV-248 — Upgrade google-genai, replace the retired gemini-2.5-flash, Dependabot for Maven | [walkthrough](POV-248-walkthrough.md) |
 
 ## Carry-Forward Review
 

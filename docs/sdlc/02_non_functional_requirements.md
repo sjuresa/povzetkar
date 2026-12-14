@@ -1,7 +1,7 @@
 # Non-Functional Requirements (NFR) - Project Povzetkar
 
-**Version:** 2.0
-**Date:** December 5, 2026
+**Version:** 2.1
+**Date:** December 14, 2026
 
 ## 1. Introduction
 
@@ -82,7 +82,7 @@ IDs are stable: an entry is restated, never renumbered.
     instance scoping (`api-design.md` §1.2).*
 *   **SEC-4 (Dependency Management):** The project must scan third-party dependencies for vulnerabilities and report
     them. *Status: Met — Trivy scans the filesystem (Maven and npm dependencies) and the image in CI; Dependabot
-    updates the pinned GitHub Actions.*
+    proposes updates of the pinned GitHub Actions and of the Maven dependencies (POV-248).*
 *   **SEC-5 (HTTP Security Headers):** Every response of the public HTTP port must carry HSTS,
     `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, a `Referrer-Policy`, a `Permissions-Policy` and
     exactly one enforced `Content-Security-Policy` — the strict policy (no inline script except by hash, no `eval`)
@@ -98,5 +98,6 @@ IDs are stable: an entry is restated, never renumbered.
 
 | Version | Date | Author | Changes |
 | :--- | :--- | :--- | :--- |
+| 2.1 | December 14, 2026 | Povzetkar AI | SEC-4: Dependabot also proposes Maven dependency updates (POV-248). |
 | 2.0 | December 5, 2026 | Povzetkar AI | Every entry given a status — Met / Target / Future (POV-231); R-4 and SEC-2 restated as requirements instead of mechanisms; R-3 states the daily off-host backup; vision-only wording removed from P-1, P-4 and SC-2. |
 | 1.0 | August 15, 2025 | Povzetkar AI | Initial version. |
