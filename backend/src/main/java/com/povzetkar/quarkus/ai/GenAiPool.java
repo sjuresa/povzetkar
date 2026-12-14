@@ -30,6 +30,7 @@ public class GenAiPool implements AutoCloseable {
     }
 
     private static final Logger logger = LoggerFactory.getLogger(GenAiPool.class);
+    static final String API_VERSION = "v1";
     private final Sleeper sleeper;
     private final List<GenAiClient> clientPool;
     private final long coolDownPeriod;
@@ -46,15 +47,7 @@ public class GenAiPool implements AutoCloseable {
         this.timeProvider = timeProvider;
         this.sleeper = sleeper;
         clientPool = new ArrayList<>();
-
-        // Disable the SDK's built-in retry (RetryInterceptor, default 5 attempts on
-        // 408/429/500/502/503/504). Each logical generateContent call must equal exactly
-        // one HTTP request against Google's RPD, otherwise our usageCount underreports by
-        // ~5×. The project's own circuit breaker in VideoSummaryService is the single
-        // authority for retry/backoff on transient failures.
-        HttpOptions httpOptions = HttpOptions.builder()
-                .retryOptions(HttpRetryOptions.builder().attempts(1).build())
-                .build();
+        HttpOptions httpOptions = httpOptions();
 
         for (int i = 0; i < apiKeys.size(); i++) {
             String apiKey = apiKeys.get(i).trim();
@@ -63,6 +56,25 @@ public class GenAiPool implements AutoCloseable {
                 clientPool.add(new GenAiClient(client, "API key " + (i + 1), timeProvider));
             }
         }
+    }
+
+    /**
+     * The HTTP options every client of the pool is built with.
+     * <p>
+     * The API version is pinned, so that neither an SDK default change (2.0.0 moved the Gemini Developer API from
+     * {@code v1beta} to {@code v1}) nor the {@code GOOGLE_GENAI_API_VERSION} environment variable changes it unnoticed
+     * (POV-248).
+     * <p>
+     * The SDK's built-in retry is disabled (RetryInterceptor, default 5 attempts on 408/429/500/502/503/504). Each
+     * logical generateContent call must equal exactly one HTTP request against Google's RPD, otherwise our usageCount
+     * underreports by ~5×. The project's own circuit breaker in VideoSummaryService is the single authority for
+     * retry/backoff on transient failures.
+     */
+    static HttpOptions httpOptions() {
+        return HttpOptions.builder()
+                .apiVersion(API_VERSION)
+                .retryOptions(HttpRetryOptions.builder().attempts(1).build())
+                .build();
     }
 
     public GenAiClient getGenAiClient() {

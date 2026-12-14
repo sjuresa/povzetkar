@@ -13,6 +13,7 @@ public final class LogKeys {
     public static final String DURATION_S = "duration_s";
     public static final String ERROR_CODE = "error_code";
     public static final String ERROR_MESSAGE = "error_message";
+    public static final String MODEL_VERSION = "model_version";
     public static final String MESSAGE = "message";
     public static final String REASON = "reason";
 

@@ -4,9 +4,11 @@ import com.google.genai.Models;
 import com.google.genai.errors.ApiException;
 import com.google.genai.types.Content;
 import com.google.genai.types.GenerateContentResponse;
+import com.google.genai.types.Part;
 import com.povzetkar.quarkus.ai.GenAiClient;
 import com.povzetkar.quarkus.ai.GenAiPool;
 import com.povzetkar.quarkus.exception.CircuitBreakerOpenException;
+import com.povzetkar.quarkus.test.util.LogCapture;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -18,6 +20,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
+import java.util.Optional;
+import java.util.logging.Level;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -47,6 +53,23 @@ class VideoSummaryServiceTest {
         when(mockGenAiPool.getGenAiClient()).thenReturn(mockGenAiClient);
         when(mockGenAiClient.getModels()).thenReturn(mockModels);
         when(mockGenAiClient.getName()).thenReturn("test-key");
+    }
+
+    @ParameterizedTest(name = "modelVersion {0} is logged as {1}")
+    @CsvSource({"gemini-3.8-flash, gemini-3.8-flash", "'', unknown"})
+    @DisplayName("generateContent logs the model version that answered (POV-248)")
+    void generateContent_logsModelVersion(String modelVersion, String expected) {
+        when(mockResponse.text()).thenReturn("Summary");
+        when(mockResponse.modelVersion()).thenReturn(Optional.ofNullable(modelVersion.isEmpty() ? null : modelVersion));
+        when(mockModels.generateContent(anyString(), any(Content.class), eq(null))).thenReturn(mockResponse);
+
+        try (LogCapture log = LogCapture.of(VideoSummaryService.class)) {
+            videoSummaryService.generateContent(mockGenAiClient, Content.fromParts(Part.fromText("x")), "test call", null, null);
+
+            assertThat(log.at(Level.INFO)).extracting(LogCapture.Entry::message)
+                    .anySatisfy(m -> assertThat(m).contains("status=\"success\"")
+                            .contains("model_version=\"" + expected + "\""));
+        }
     }
 
     @Test
