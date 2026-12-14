@@ -7,6 +7,20 @@ import { useOnboardingStore, type OnboardingStep, ORDERED_STEPS, STEP_ROUTES } f
 import { OnboardingStepModal } from './OnboardingStepModal';
 import { cn } from '../../util/cn';
 
+/** Row style of a checklist step: the active step wins over a completed one. */
+function stepContainerClass(isActive: boolean, isStepComplete: boolean): string {
+  if (isActive) return 'bg-[var(--color-accent-primary-soft)] border border-[var(--color-accent-primary)]/20';
+  if (isStepComplete) return 'opacity-60';
+  return 'hover:bg-[var(--color-surface-hover)]';
+}
+
+/** Icon style of a checklist step: a completed step wins over the active one. */
+function stepIconClass(isStepComplete: boolean, isActive: boolean): string {
+  if (isStepComplete) return 'bg-[var(--color-action-primary)] text-[var(--color-action-primary-text)]';
+  if (isActive) return 'border-2 border-[var(--color-action-primary)] text-[var(--color-action-primary)]';
+  return 'border-2 border-[var(--color-border-primary)] text-[var(--color-text-secondary)]';
+}
+
 export function OnboardingChecklist() {
   const { t } = useTranslation();
   const { steps, dismissed, collapsed, toggleCollapsed, setDismissed } = useOnboardingStore(
@@ -132,23 +146,16 @@ export function OnboardingChecklist() {
                 id={`onboarding-step-${step}`}
                 className={cn(
                   'rounded-xl md:rounded-[28px] px-4 py-3 transition-all',
-                  isActive
-                    ? 'bg-[var(--color-accent-primary-soft)] border border-[var(--color-accent-primary)]/20'
-                    : isStepComplete
-                    ? 'opacity-60'
-                    : 'hover:bg-[var(--color-surface-hover)]'
+                  stepContainerClass(isActive, isStepComplete)
                 )}
               >
                 <div className="flex items-center gap-3">
                   {/* Step icon */}
                   <div
-                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                      isStepComplete
-                        ? 'bg-[var(--color-action-primary)] text-[var(--color-action-primary-text)]'
-                        : isActive
-                        ? 'border-2 border-[var(--color-action-primary)] text-[var(--color-action-primary)]'
-                        : 'border-2 border-[var(--color-border-primary)] text-[var(--color-text-secondary)]'
-                    }`}
+                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all ${stepIconClass(
+                      isStepComplete,
+                      isActive
+                    )}`}
                   >
                     {isStepComplete ? (
                       <Check className="w-3.5 h-3.5"  strokeWidth={1.5}/>

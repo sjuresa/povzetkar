@@ -25,6 +25,14 @@ const topicSchema = z.object({
 
 type TopicFormData = z.infer<typeof topicSchema>;
 
+interface DefaultTemplateResponse {
+  template: string;
+}
+
+function isDefaultTemplateResponse(data: unknown): data is DefaultTemplateResponse {
+  return typeof data === 'object' && data !== null && 'template' in data && typeof data.template === 'string';
+}
+
 interface TopicFormProps {
   initialData?: Topic;
   onSuccess: () => void;
@@ -68,14 +76,6 @@ export const TopicForm: React.FC<TopicFormProps> = ({ initialData, onSuccess, on
   });
 
   const [hasInitializedDefault, setHasInitializedDefault] = useState(false);
-
-  interface DefaultTemplateResponse {
-    template: string;
-  }
-
-  function isDefaultTemplateResponse(data: unknown): data is DefaultTemplateResponse {
-    return typeof data === 'object' && data !== null && 'template' in data && typeof (data as { template: unknown }).template === 'string';
-  }
 
   const useDefaultTemplate = watch('useDefaultTemplate');
 

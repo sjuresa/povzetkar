@@ -62,18 +62,10 @@ export function SystemMetadata({ isOpen, onClose, initialTab = 'changelog' }: Sy
 
   if (!isOpen) return null;
 
-  const renderVersion = () => {
-    if (isLoading) return <Loader2 className="inline w-3 h-3 animate-spin text-[var(--color-action-primary)]"  strokeWidth={1.5}/>;
-    return metadata?.version || 'N/A';
-  };
-
-  const renderStatus = () => {
-    if (isLoading) return <Loader2 className="inline w-3 h-3 animate-spin text-[var(--color-action-primary)]"  strokeWidth={1.5}/>;
-    const statusKey = metadata?.status 
-      ? `system.status_${metadata.status.toLowerCase()}` 
-      : 'system.status_active_evolution';
-    return t(statusKey);
-  };
+  const loadingIcon = <Loader2 className="inline w-3 h-3 animate-spin text-[var(--color-action-primary)]"  strokeWidth={1.5}/>;
+  const statusKey = metadata?.status
+    ? `system.status_${metadata.status.toLowerCase()}`
+    : 'system.status_active_evolution';
 
   const isStatusActive = metadata?.status?.toUpperCase() === 'ACTIVE_EVOLUTION';
 
@@ -100,13 +92,13 @@ export function SystemMetadata({ isOpen, onClose, initialTab = 'changelog' }: Sy
               <div className="flex items-center gap-3">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-secondary)]">
                   {t('system.version')}: <span className="text-[var(--color-text-primary)]">
-                    {renderVersion()}
+                    {isLoading ? loadingIcon : metadata?.version || 'N/A'}
                   </span>
                 </span>
                 <div className="w-1 h-1 rounded-full bg-[var(--color-border-subtle)]" />
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--color-text-secondary)]">
                   {t('system.status')}: <span className={isStatusActive ? 'text-[var(--color-status-success)]' : 'text-[var(--color-status-warning)]'}>
-                    {renderStatus()}
+                    {isLoading ? loadingIcon : t(statusKey)}
                   </span>
                 </span>
               </div>

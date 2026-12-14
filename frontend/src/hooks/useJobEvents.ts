@@ -117,7 +117,7 @@ export function useJobEvents() {
       eventSourceRef.current = null;
       setConnectionStatus('disconnected');
     };
-  }, [updateJobStatus, setLastEvent, setConnectionStatus]); // Removed toast from dependency array
+  }, [updateJobStatus, setLastEvent, setConnectionStatus, triggerNotificationSound]);
 
   return { isConnected: !!eventSourceRef.current };
 }

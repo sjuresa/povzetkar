@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useGetApiV1ContentItems } from '../api/generated/content-items/content-items';
 import { ContentItemTable } from '../components/admin/ContentItemTable';
 import { ContentItemFilters } from '../components/admin/ContentItemFilters';
@@ -36,6 +36,37 @@ export function ContentManagementPage() {
   const totalCount = data?.totalCount || 0;
   const totalPages = Math.ceil(totalCount / size);
 
+  let content: ReactNode;
+  if (isLoading && !items.length) {
+    content = (
+      <div className="space-y-4">
+         {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-20 w-full rounded-xl md:rounded-[28px]" />
+         ))}
+      </div>
+    );
+  } else if (items.length > 0) {
+    content = (
+      <>
+        <ContentItemTable items={items} onViewSummary={setSummaryItemId} />
+        <div className="flex justify-center pt-4">
+          <Pagination 
+            page={page} 
+            totalPages={totalPages} 
+            onPageChange={setPage} 
+            isLoading={isLoading} 
+          />
+        </div>
+      </>
+    );
+  } else {
+    content = (
+      <div className="glass border border-[var(--color-border-dashed)] rounded-xl md:rounded-[28px] p-20 text-center animate-pulse">
+         <p className="text-[var(--color-text-secondary)] italic">{t('contentManagement.table.noItems')}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -70,29 +101,7 @@ export function ContentManagementPage() {
       />
 
       <div className="space-y-6">
-        {isLoading && !items.length ? (
-          <div className="space-y-4">
-             {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-20 w-full rounded-xl md:rounded-[28px]" />
-             ))}
-          </div>
-        ) : items.length > 0 ? (
-          <>
-            <ContentItemTable items={items} onViewSummary={setSummaryItemId} />
-            <div className="flex justify-center pt-4">
-              <Pagination 
-                page={page} 
-                totalPages={totalPages} 
-                onPageChange={setPage} 
-                isLoading={isLoading} 
-              />
-            </div>
-          </>
-        ) : (
-          <div className="glass border border-[var(--color-border-dashed)] rounded-xl md:rounded-[28px] p-20 text-center animate-pulse">
-             <p className="text-[var(--color-text-secondary)] italic">{t('contentManagement.table.noItems')}</p>
-          </div>
-        )}
+        {content}
       </div>
 
       <SummaryModal 
