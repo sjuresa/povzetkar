@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- (POV-246) **Review loop guards can no longer be bypassed through the review file**: the automated cross-agent review loop now reads the findings table and the finding blocks strictly on every turn and at loop start — so a Reviewer can no longer approve an open finding written as `` `open` `` or `Open`, or hidden by an empty table; an Author can no longer lower a finding's severity to approve without the required review, or mark its own findings `verified`/`closed_rejected`. Who may set which status is now written in the protocol (`cross-agent-review.md` §5), enforced, and stated in the turn prompts. Interactive Watch Mode is unchanged (backlog) — see the [walkthrough](docs/versions/v0.22.0/POV-246-walkthrough.md).
+
 ### Documentation
 
 - (POV-240) **Version 0.22.0 started**: version hub with the carry-forward review of the four v0.21.0 themes; seven task candidates in YouTrack (dependency alerts, review-tooling guards, lint debt, UI defects, RAG embeddings and semantic search, backlog cleanup) — see the [v0.22.0 hub](docs/versions/v0.22.0/version.md). Checklist 1.1 now puts the start commit directly on the version branch before its first push, so the version branch's first push does not re-publish the `sha-` image tag of the release production runs.

@@ -83,11 +83,17 @@ def _review_md(
             summary_rows = "" if round_num == 1 else "| F1 | medium | technical | verified | Fixed |"
         else:
             summary_rows = "| F1 | medium | technical | open | Example finding |"
+    # One canonical block per Summary row (POV-246: the loop reads Summary and block headers strictly)
     findings_body = ""
-    if summary_rows.strip():
-        first_cells = [c.strip() for c in summary_rows.splitlines()[0].strip().strip("|").split("|")]
-        f1_status = first_cells[3] if len(first_cells) >= 4 else "open"
-        findings_body = f"### F1 — Example finding\n- **Status:** `{f1_status}`\n"
+    for row in summary_rows.splitlines():
+        cells = [c.strip() for c in row.strip().strip("|").split("|")]
+        if len(cells) < 5:
+            continue
+        fid, f_severity, f_type, f_status = cells[:4]
+        findings_body += (
+            f"### {fid} — {cells[4]}\n\n"
+            f"- **Severity:** {f_severity}\n- **Type:** {f_type}\n- **Status:** {f_status}\n\n"
+        )
     return (
         "---\n"
         f"task: {task}\n"
@@ -1729,6 +1735,148 @@ class LoopOrchestrationTests(unittest.TestCase):
                 )
             self.assertEqual(code2, 0)
 
+    def _run_plan_loop(self, repo: Path, review_file: Path, reviewer: FakeAdapter, author: FakeAdapter) -> int:
+        with redirect_stdout(io.StringIO()):
+            return review_loop.run_orchestrator(
+                repo_root=repo,
+                review_file=review_file,
+                author_name="agy",
+                reviewer_name="claude",
+                gate="plan",
+                task="POV-238",
+                target="agent_logs/plan.md",
+                base_ref="main",
+                max_rounds=3,
+                adapters={"claude": reviewer, "agy": author},
+            )
+
+    def test_pov246_malformed_file_before_turn_exits_3_without_turn_or_lifecycle_marker(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            review_file = repo / "agent_logs" / "reviews" / "POV-238-plan.md"
+            review_file.parent.mkdir(parents=True, exist_ok=True)
+            review_file.write_text(
+                _review_md(summary_rows="| F1 | medium | decision | `po_decided` | Choice |"),
+                encoding="utf-8",
+            )
+            reviewer = FakeAdapter("claude", lambda _: self._tr())
+            author = FakeAdapter("agy", lambda _: self._tr())
+            err = io.StringIO()
+            with redirect_stderr(err):
+                code = self._run_plan_loop(repo, review_file, reviewer, author)
+
+            self.assertEqual(code, 3)
+            self.assertEqual(reviewer.calls, [])
+            self.assertEqual(author.calls, [])
+            self.assertIn("malformed before the author turn", err.getvalue())
+            log = review_file.with_suffix(".log").read_text(encoding="utf-8")
+            self.assertIn("[ERROR] review file malformed before the author turn", log)
+            self.assertNotIn("REJECTED_STATE", log)
+            self.assertNotIn("=== LOOP START", log)
+            self.assertNotIn("=== LOOP ABORTED", log)
+
+    def test_pov246_dry_run_reports_malformed_file_and_writes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            review_file = repo / "agent_logs" / "reviews" / "POV-238-plan.md"
+            review_file.parent.mkdir(parents=True, exist_ok=True)
+            review_file.write_text(
+                _review_md(summary_rows="| F1 | medium | decision | `po_decided` | Choice |"),
+                encoding="utf-8",
+            )
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = review_loop.run_orchestrator(
+                    repo_root=repo,
+                    review_file=review_file,
+                    author_name="agy",
+                    reviewer_name="claude",
+                    gate="plan",
+                    task="POV-238",
+                    target="agent_logs/plan.md",
+                    base_ref="main",
+                    dry_run=True,
+                )
+
+            self.assertEqual(code, 3)
+            self.assertIn("malformed before the author turn", err.getvalue())
+            self.assertNotIn("DRY RUN", out.getvalue())
+            self.assertFalse(review_file.with_suffix(".log").exists())
+
+    def test_pov246_prompts_state_the_findings_grammar(self) -> None:
+        common = {"review_rel": "r.md", "task": "POV-238", "gate": "plan", "target": "agent_logs/plan.md"}
+        reviewer = review_loop.build_reviewer_prompt(
+            **common,
+            base_ref="main",
+            author_name="agy",
+            reviewer_name="claude",
+            max_rounds=3,
+            next_round=1,
+            start_iso="2026-01-01T00:00+01:00",
+            diff_rel=None,
+            repo_ranges=[],
+        )
+        author = review_loop.build_author_prompt(
+            **common, current_round=1, start_iso="2026-01-01T00:00+01:00", author_name="agy"
+        )
+        for prompt in (reviewer, author):
+            self.assertIn("| ID | Severity | Type | Status | Summary |", prompt)
+            self.assertIn("even with 0 findings", prompt)
+            self.assertIn("no backticks", prompt)
+        self.assertIn("closed_rejected, disputed, reopened, verified", reviewer)
+        self.assertIn("fixed, needs_po, rejected", author)
+
+    def test_pov246_malformed_po_edit_after_pause_then_manual_approval_exits_0(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _init_temp_repo(Path(tmp) / "repo")
+            review_file = repo / "agent_logs" / "reviews" / "POV-238-plan.md"
+
+            def rev_r1(call: dict[str, object]) -> review_loop.TurnResult:
+                review_file.write_text(
+                    _review_md(summary_rows="| F1 | medium | decision | open | Choice |"),
+                    encoding="utf-8",
+                )
+                return self._tr()
+
+            def auth_po(call: dict[str, object]) -> review_loop.TurnResult:
+                review_file.write_text(
+                    _review_md(
+                        status="awaiting_po",
+                        next_actor="po",
+                        summary_rows="| F1 | medium | decision | needs_po | Choice |",
+                    ),
+                    encoding="utf-8",
+                )
+                return self._tr()
+
+            code1 = self._run_plan_loop(repo, review_file, FakeAdapter("claude", rev_r1), FakeAdapter("agy", auth_po))
+            self.assertEqual(code1, 10)
+
+            # The PO's manual edit leaves a backticked status behind
+            review_file.write_text(
+                _review_md(summary_rows="| F1 | medium | decision | `po_decided` | Choice |"),
+                encoding="utf-8",
+            )
+            author = FakeAdapter("agy", lambda _: self._tr())
+            with redirect_stderr(io.StringIO()):
+                code2 = self._run_plan_loop(repo, review_file, FakeAdapter("claude", lambda _: self._tr()), author)
+            self.assertEqual(code2, 3)
+            self.assertEqual(author.calls, [])
+
+            # The PO fixes the file and approves manually: the pre-turn rejection left no lifecycle marker
+            review_file.write_text(
+                _review_md(
+                    status="approved",
+                    next_actor="none",
+                    summary_rows="| F1 | medium | decision | po_decided | Choice |",
+                ),
+                encoding="utf-8",
+            )
+            code3 = self._run_plan_loop(
+                repo, review_file, FakeAdapter("claude", lambda _: self._tr()), FakeAdapter("agy", lambda _: self._tr())
+            )
+            self.assertEqual(code3, 0)
+
     def test_f16_rerun_refuses_rejected_non_approved_state(self) -> None:
         # (a) Author illegally raises max_rounds -> exit 3 -> re-run must still refuse exit 3
         with tempfile.TemporaryDirectory() as tmp:
@@ -1944,7 +2092,13 @@ class LoopOrchestrationTests(unittest.TestCase):
             # Invocation 1: Round 1 pauses on awaiting_po with tiny scientific-notation float cost 5e-05
             def rev_r1(call: dict[str, object]) -> review_loop.TurnResult:
                 review_file.write_text(
-                    _review_md(round_num=1, max_rounds=2, status="awaiting_author", next_actor="author"),
+                    _review_md(
+                        round_num=1,
+                        max_rounds=2,
+                        status="awaiting_author",
+                        next_actor="author",
+                        summary_rows="| F1 | medium | decision | open | Choice |",
+                    ),
                     encoding="utf-8",
                 )
                 return self._tr(sid="claude-tiny", cost=5e-05)
