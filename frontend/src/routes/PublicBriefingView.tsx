@@ -14,6 +14,7 @@ import { Helmet } from 'react-helmet-async';
 import { PublicHeader } from '../components/layout/PublicHeader';
 import type { BriefingDetailDTO } from '../api/generated/model';
 import { REHYPE_PLUGINS } from '../utils/markdown';
+import { formatDate } from '../util/format';
 
 interface PublicBriefingViewProps {
   briefing: BriefingDetailDTO;
@@ -85,7 +86,7 @@ export function PublicBriefingView({ briefing }: Readonly<PublicBriefingViewProp
                      {item.contentItem?.thumbnailUrl ? (
                          <img 
                            src={item.contentItem.thumbnailUrl} 
-                           alt={item.contentItem.title || 'Source thumbnail'} 
+                           alt={item.contentItem.title || t('common.sourceThumbnail')} 
                            className="w-full aspect-video rounded-xl object-cover bg-[var(--color-surface-deep)]" 
                          />
                      ) : (
@@ -109,7 +110,7 @@ export function PublicBriefingView({ briefing }: Readonly<PublicBriefingViewProp
                              <span className="text-[10px] font-black text-[var(--color-action-primary)] uppercase tracking-tight">{item.contentItem?.authorName}</span>
                              <span className="text-[10px] text-[var(--color-text-secondary)] opacity-40">•</span>
                              <span className="text-[10px] text-[var(--color-text-secondary)] font-bold">
-                               {item.contentItem?.publishedAt && format(new Date(item.contentItem.publishedAt), 'MMM d, yyyy')}
+                               {item.contentItem?.publishedAt && formatDate(item.contentItem.publishedAt, i18n.language)}
                              </span>
                          </div>
                      </div>
@@ -150,7 +151,7 @@ export function PublicBriefingView({ briefing }: Readonly<PublicBriefingViewProp
                         {item.contentItem?.publishedAt && (
                           <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-tight text-[var(--color-text-secondary)]">
                             <Calendar className="w-3 h-3 text-[var(--color-status-success)]/70"  strokeWidth={1.5}/>
-                            <span>{format(new Date(item.contentItem.publishedAt), 'MMM d, yyyy')}</span>
+                            <span>{formatDate(item.contentItem.publishedAt, i18n.language)}</span>
                           </div>
                         )}
                      </div>
@@ -174,7 +175,7 @@ export function PublicBriefingView({ briefing }: Readonly<PublicBriefingViewProp
       <footer className="max-w-screen-2xl mx-auto px-4 sm:px-16 pt-24 pb-12 text-center space-y-4 border-t border-[var(--color-border-subtle)]/30">
         <p className="text-sm font-black text-[var(--color-text-primary)] tracking-[0.3em] uppercase opacity-80">Povzetkar AI</p>
         <p className="text-[10px] text-[var(--color-text-secondary)] font-medium uppercase tracking-[0.2em] opacity-40">
-          {t('common.generated_by')} — AI-Powered Intelligence Aggregator
+          {t('common.generated_by')} — {t('common.tagline')}
         </p>
         <p className="text-[10px] text-[var(--color-text-secondary)]/30 uppercase tracking-[0.1em]">&copy; {new Date().getFullYear()} sjuresa/povzetkar</p>
       </footer>

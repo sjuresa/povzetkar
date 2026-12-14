@@ -8,9 +8,10 @@ import { Search, Globe } from 'lucide-react';
 import { YoutubeIcon } from '../components/ui/YoutubeIcon';
 import { useDebounce } from '../hooks/useDebounce';
 import { cn } from '../util/cn';
+import { formatNumber } from '../util/format';
 
 export function SourcesLibraryPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [page, setPage] = useState(0);
   const [size] = useState(12);
   const [search, setSearch] = useState('');
@@ -105,7 +106,7 @@ export function SourcesLibraryPage() {
                   {source.platform}
                 </div>
                 <div className="flex items-center gap-1 text-xs text-[var(--color-text-secondary)]">
-                  <span className="font-bold text-[var(--color-text-primary)]">{source.subscriberCount?.toLocaleString() ?? 0}</span>
+                  <span className="font-bold text-[var(--color-text-primary)]">{formatNumber(source.subscriberCount ?? 0, i18n.language)}</span>
                   <span>{t('sources.library.subscribers')}</span>
                 </div>
               </div>

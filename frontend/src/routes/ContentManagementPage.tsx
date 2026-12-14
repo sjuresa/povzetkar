@@ -8,9 +8,10 @@ import { Skeleton } from '../components/ui/Skeleton';
 import { Pagination } from '../components/ui/Pagination';
 import { useTranslation } from 'react-i18next';
 import { SummaryModal } from '../components/admin/SummaryModal';
+import { formatNumber } from '../util/format';
 
 export function ContentManagementPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [page, setPage] = useState(0);
   const [size] = useState(20);
   const [summaryItemId, setSummaryItemId] = useState<number | null>(null);
@@ -81,8 +82,8 @@ export function ContentManagementPage() {
         
         <div className="flex items-center space-x-2 glass border border-[var(--color-border-subtle)] rounded-xl md:rounded-[28px] px-5 py-3 shadow-lg shadow-black/5">
           <div className="text-right">
-            <div className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">Global Items</div>
-            <div className="text-xl font-mono text-[var(--color-action-primary)] font-bold">{totalCount.toLocaleString()}</div>
+            <div className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">{t('contentManagement.globalItems')}</div>
+            <div className="text-xl font-mono text-[var(--color-action-primary)] font-bold">{formatNumber(totalCount, i18n.language)}</div>
           </div>
           <div className="w-10 h-10 rounded-xl bg-[var(--color-bg-primary)] border border-[var(--color-border-primary)] flex items-center justify-center text-[var(--color-action-primary)] ml-3">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

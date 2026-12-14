@@ -2,6 +2,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TopicForm } from './TopicForm';
 import { usePostApiV1Topics, usePatchApiV1TopicsId, useGetApiV1TopicsDefaultPromptTemplate } from '../../api/generated/topics/topics';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { toast } from 'sonner';
 import type { Topic } from '../../api/generated/model';
 import type { SelectedSource } from '../../components/topics/selectedSource';
 
@@ -17,6 +19,15 @@ vi.mock('@tanstack/react-query', () => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+// Overrides the global react-i18next mock (setup.ts), which drops the interpolation options: here `t` keeps
+// `message`, so the test can see which text reaches the toast. A string second argument (defaultValue) is ignored.
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: string | { message?: string }) =>
+      typeof options === 'object' && options.message !== undefined ? `${key}: ${options.message}` : key,
+  }),
+}));
 
 const markStepComplete = vi.fn();
 vi.mock('../../store/onboardingStore', () => ({
@@ -102,7 +113,7 @@ describe('TopicForm', () => {
 
     expect(screen.getAllByText('New Channel')).toHaveLength(1);
 
-    fireEvent.click(screen.getByTitle('Remove source'));
+    fireEvent.click(screen.getByTitle('topics.form.removeSource'));
     expect(screen.queryByText('New Channel')).not.toBeInTheDocument();
   });
 
@@ -124,6 +135,29 @@ describe('TopicForm', () => {
 
     await waitFor(() => expect(createTopic).toHaveBeenCalled());
     expect(screen.getByText('New Channel')).toBeInTheDocument();
+  });
+
+  it('shows the translated message when the name is too short', async () => {
+    render(<TopicForm onSuccess={vi.fn()} onCancel={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText('topics.form.name_placeholder'), { target: { value: 'ab' } });
+
+    submit();
+
+    expect(await screen.findByText('topics.form.error_name_min')).toBeInTheDocument();
+    expect(createTopic).not.toHaveBeenCalled();
+  });
+
+  it('reports the backend error detail when saving fails', async () => {
+    createTopic.mockRejectedValue(new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, {
+      status: 409, statusText: 'Conflict', headers: {}, config: { headers: new AxiosHeaders() },
+      data: { error: { detail: 'Name is taken' } },
+    }));
+    render(<TopicForm onSuccess={vi.fn()} onCancel={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText('topics.form.name_placeholder'), { target: { value: 'Science' } });
+
+    submit();
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('topics.form.save_failed: Name is taken'));
   });
 
   it('updates an existing topic through the patch mutation with its new sources', async () => {

@@ -5,19 +5,19 @@ import {
   ExternalLink as LinkIcon
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
 import { PublicHeader } from '../components/layout/PublicHeader';
 import type { PublicSummary } from '../api/generated/model';
 import { REHYPE_PLUGINS } from '../utils/markdown';
+import { formatDate } from '../util/format';
 
 interface PublicSummaryViewProps {
   summary: PublicSummary;
 }
 
 export function PublicSummaryView({ summary }: Readonly<PublicSummaryViewProps>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   return (
     <div className="min-h-screen bg-[var(--color-background-base)] text-[var(--color-text-primary)] pb-20 transition-colors">
@@ -46,7 +46,7 @@ export function PublicSummaryView({ summary }: Readonly<PublicSummaryViewProps>)
                         {summary.publishedAt && (
                           <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-tight text-[var(--color-text-secondary)]">
                             <Calendar className="w-3 h-3 text-[var(--color-status-success)]/70"  strokeWidth={1.5}/>
-                            <span>{format(new Date(summary.publishedAt), 'MMM d, yyyy')}</span>
+                            <span>{formatDate(summary.publishedAt, i18n.language)}</span>
                           </div>
                         )}
                     </div>
@@ -90,7 +90,7 @@ export function PublicSummaryView({ summary }: Readonly<PublicSummaryViewProps>)
       <footer className="max-w-screen-2xl mx-auto px-4 sm:px-16 pt-24 pb-12 text-center space-y-4 border-t border-[var(--color-border-subtle)]/30">
         <p className="text-sm font-black text-[var(--color-text-primary)] tracking-[0.3em] uppercase opacity-80">Povzetkar AI</p>
         <p className="text-[10px] text-[var(--color-text-secondary)] font-medium uppercase tracking-[0.2em] opacity-40">
-          {t('common.generated_by')} — AI-Powered Intelligence Aggregator
+          {t('common.generated_by')} — {t('common.tagline')}
         </p>
         <p className="text-[10px] text-[var(--color-text-secondary)]/30 uppercase tracking-[0.1em]">&copy; {new Date().getFullYear()} sjuresa/povzetkar</p>
       </footer>

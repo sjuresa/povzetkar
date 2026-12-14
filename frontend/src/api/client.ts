@@ -2,6 +2,7 @@ import axios from 'axios';
 import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 
 import logger from '../util/logger';
+import type { ApiErrorDTO } from './generated/model/apiErrorDTO';
 import { useAuthStore } from '../store/authStore';
 import axiosRetry, { isNetworkOrIdempotentRequestError } from 'axios-retry';
 
@@ -41,11 +42,7 @@ export interface ApiEnvelope<T = unknown> {
     version?: number | string;
     [key: string]: unknown;
   };
-  error: {
-    code: string;
-    message: string;
-    details?: unknown;
-  } | null;
+  error: ApiErrorDTO | null;
 }
 
 /**
@@ -112,8 +109,8 @@ client.interceptors.response.use(
 
     const data = response.data as ApiEnvelope<unknown>;
     if (data?.error) {
-      const error = new Error(data.error.message);
-      (error as Error & { code?: string }).code = data.error.code;
+      const error = new Error(data.error.detail ?? data.error.title);
+      (error as Error & { code?: string }).code = data.error.errorCode;
       return Promise.reject(error);
     }
     
@@ -177,8 +174,11 @@ client.interceptors.response.use(
           logger.error('[API] Service Unavailable', { status: response.status });
           break;
         default: {
-          const errorMessage = (response.data as ApiEnvelope | undefined)?.error?.message || error.message;
-          logger.error(`[API] Error ${response.status}: ${errorMessage}`, { status: response.status, code: (response.data as ApiEnvelope | undefined)?.error?.code });
+          const apiError = (response.data as ApiEnvelope | undefined)?.error;
+          logger.error(`[API] Error ${response.status}: ${apiError?.detail || error.message}`, {
+            status: response.status,
+            errorCode: apiError?.errorCode,
+          });
         }
       }
     } else if (axios.isCancel(error)) {

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useGetApiV1AdminJobsIdAudit } from '../../api/generated/admin/admin';
 import type { JobExecutionAudit } from '../../api/generated/model';
 import { Skeleton } from '../ui/Skeleton';
+import { formatTime } from '../../util/format';
 
 interface JobAuditModalProps {
   readonly jobId: string | null;
@@ -17,7 +18,7 @@ const STATUS_BADGE: Record<string, string> = {
 const STATUS_BADGE_DEFAULT = 'bg-[var(--color-surface-deep)] text-[var(--color-text-secondary)] border border-[var(--color-border-subtle)]';
 
 export function JobAuditModal({ jobId, onClose }: JobAuditModalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const { data: response, isLoading } = useGetApiV1AdminJobsIdAudit(
     jobId ?? '',
@@ -84,7 +85,7 @@ export function JobAuditModal({ jobId, onClose }: JobAuditModalProps) {
                     )}
                   </div>
                   <span className="text-[10px] font-mono text-[var(--color-text-secondary)] shrink-0">
-                    {entry.createdAt ? new Date(entry.createdAt).toLocaleTimeString() : ''}
+                    {entry.createdAt ? formatTime(entry.createdAt, i18n.language) : ''}
                   </span>
                 </div>
               ))}

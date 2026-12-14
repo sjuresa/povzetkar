@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import i18next from 'i18next';
 import en from '../../public/locales/en.json';
 import sl from '../../public/locales/sl.json';
 
@@ -39,6 +40,50 @@ describe('i18n JSON structure', () => {
     });
 
     expect(slNorm).toEqual(enNorm);
+  });
+
+  it('every static key used in the code exists in both locales', () => {
+    const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../api/generated/**'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    });
+    // t('a.b'), i18n.t('a.b') and <Trans i18nKey="a.b">; keys built at runtime are not covered
+    const patterns = [/(?<![\w.])(?:i18n\.)?t\(\s*(['"])([^'"]+)\1/g, /i18nKey=\{?\s*(['"])([^'"]+)\1/g];
+    const used = new Set(
+      Object.values(sources).flatMap((code) => patterns.flatMap((re) => [...code.matchAll(re)].map((m) => m[2])))
+    );
+    const missing = (keys: string[]) => {
+      const known = new Set(normalise(keys));
+      return [...used].filter((key) => !known.has(key.replace(pluralSuffix, '')));
+    };
+
+    expect(used.size).toBeGreaterThan(250);
+    expect({ en: missing(enKeys), sl: missing(slKeys) }).toEqual({ en: [], sl: [] });
+  });
+
+  it('counts the analysed sources in all four Slovenian plural forms', async () => {
+    const i18n = i18next.createInstance();
+    await i18n.init({ lng: 'sl', resources: { sl: { translation: sl } } });
+
+    expect([1, 2, 3, 5].map((count) => i18n.t('briefingDetail.sourcesCount', { count }))).toEqual([
+      '1 analiziran vir',
+      '2 analizirana vira',
+      '3 analizirani viri',
+      '5 analiziranih virov',
+    ]);
+  });
+
+  it('counts the audit entries in all four Slovenian plural forms', async () => {
+    const i18n = i18next.createInstance();
+    await i18n.init({ lng: 'sl', resources: { sl: { translation: sl } } });
+
+    expect([1, 2, 3, 5].map((count) => i18n.t('audit.entries', { count, formatted: String(count) }))).toEqual([
+      '1 zapis',
+      '2 zapisa',
+      '3 zapisi',
+      '5 zapisov',
+    ]);
   });
 
   it('all keys should return strings, not objects', () => {

@@ -40,7 +40,7 @@ describe('OnboardingStepModal', () => {
   it('calls onClose when close button is clicked', () => {
     const onClose = vi.fn();
     render(<OnboardingStepModal step="source" onClose={onClose} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

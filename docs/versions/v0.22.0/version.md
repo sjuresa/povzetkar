@@ -14,6 +14,7 @@
 | POV-246 — Review-tooling guards: open findings can be approved; the author can skip the required review | [walkthrough](POV-246-walkthrough.md) |
 | POV-241 — Close all frontend Dependabot alerts and bump the Trivy binary | [walkthrough](POV-241-walkthrough.md) |
 | POV-247 — Frontend lint debt cleanup: restore a green ESLint baseline | [walkthrough](POV-247-walkthrough.md) |
+| POV-245 — Visible UI defects: missing keys, briefing 404, error envelope, English texts in the Slovenian UI | [walkthrough](POV-245-walkthrough.md) |
 
 ## Carry-Forward Review
 

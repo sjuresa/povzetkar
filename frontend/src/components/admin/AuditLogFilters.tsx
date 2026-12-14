@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface AuditLogFiltersProps {
   readonly onFilterChange: (filters: {
@@ -10,6 +11,7 @@ interface AuditLogFiltersProps {
 }
 
 export function AuditLogFilters({ onFilterChange }: AuditLogFiltersProps) {
+  const { t } = useTranslation();
   const [userId, setUserId] = useState<string>('');
   const [method, setMethod] = useState<string>('');
   const [status, setStatus] = useState<string>('');
@@ -44,8 +46,8 @@ export function AuditLogFilters({ onFilterChange }: AuditLogFiltersProps) {
              </svg>
           </div>
           <div>
-            <h3 className="font-bold text-[var(--color-text-primary)] tracking-tight">System Audit Filter</h3>
-            <p className="text-xs text-[var(--color-text-secondary)]">Search thru technical API request logs</p>
+            <h3 className="font-bold text-[var(--color-text-primary)] tracking-tight">{t('audit.filters.title')}</h3>
+            <p className="text-xs text-[var(--color-text-secondary)]">{t('audit.filters.subtitle')}</p>
           </div>
         </div>
         
@@ -54,12 +56,12 @@ export function AuditLogFilters({ onFilterChange }: AuditLogFiltersProps) {
              onClick={() => setExpanded(!expanded)}
              className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
            >
-             {expanded ? 'Collapse' : 'Refine Search'}
+             {expanded ? t('audit.filters.collapse') : t('audit.filters.refine')}
            </button>
            <button 
              onClick={handleClear}
              className="p-2 text-[var(--color-text-secondary)] hover:text-[var(--color-status-error)] transition-colors"
-             title="Clear Filters"
+             title={t('common.clearFilters')}
            >
              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
@@ -70,24 +72,24 @@ export function AuditLogFilters({ onFilterChange }: AuditLogFiltersProps) {
 
       <div className={`grid gap-4 md:grid-cols-4 lg:grid-cols-5 mt-6 animate-in slide-in-from-top-4 duration-300 ${!expanded ? 'hidden md:grid' : ''}`}>
         <div className="space-y-1.5">
-          <label className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest px-1">User ID</label>
+          <label className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest px-1">{t('audit.filters.userId')}</label>
           <input 
             type="number" 
             value={userId}
             onChange={(e) => setUserId(e.target.value)}
-            placeholder="e.g. 1"
+            placeholder={t('audit.filters.example', { value: 1 })}
             className="w-full bg-[var(--color-surface-elevated)] border border-[var(--color-border-subtle)] rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-[var(--color-ring-focus)]/20 focus:border-[var(--color-action-primary)] transition-all outline-none text-[var(--color-text-primary)]"
           />
         </div>
         
         <div className="space-y-1.5">
-          <label className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest px-1">HTTP Method</label>
+          <label className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest px-1">{t('audit.filters.httpMethod')}</label>
           <select 
             value={method}
             onChange={(e) => setMethod(e.target.value)}
             className="w-full bg-[var(--color-surface-elevated)] border border-[var(--color-border-subtle)] rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-[var(--color-ring-focus)]/20 focus:border-[var(--color-action-primary)] transition-all outline-none text-[var(--color-text-primary)]"
           >
-            <option value="">Any Method</option>
+            <option value="">{t('audit.filters.anyMethod')}</option>
             <option value="GET">GET</option>
             <option value="POST">POST</option>
             <option value="PUT">PUT</option>
@@ -97,23 +99,23 @@ export function AuditLogFilters({ onFilterChange }: AuditLogFiltersProps) {
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest px-1">Status Code</label>
+          <label className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest px-1">{t('audit.filters.statusCode')}</label>
           <input 
             type="number" 
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            placeholder="e.g. 200"
+            placeholder={t('audit.filters.example', { value: 200 })}
             className="w-full bg-[var(--color-surface-elevated)] border border-[var(--color-border-subtle)] rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-[var(--color-ring-focus)]/20 focus:border-[var(--color-action-primary)] transition-all outline-none text-[var(--color-text-primary)]"
           />
         </div>
 
         <div className="space-y-1.5 md:col-span-1 lg:col-span-2">
-          <label className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest px-1">Correlation ID</label>
+          <label className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest px-1">{t('audit.filters.correlationId')}</label>
           <input 
             type="text" 
             value={correlationId}
             onChange={(e) => setCorrelationId(e.target.value)}
-            placeholder="Trace ID (Partial ok)"
+            placeholder={t('audit.filters.tracePlaceholder')}
             className="w-full bg-[var(--color-surface-elevated)] border border-[var(--color-border-subtle)] rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-[var(--color-ring-focus)]/20 focus:border-[var(--color-action-primary)] transition-all outline-none text-[var(--color-text-primary)]"
           />
         </div>
@@ -123,7 +125,7 @@ export function AuditLogFilters({ onFilterChange }: AuditLogFiltersProps) {
             onClick={applyFilters}
             className="w-full h-[38px] bg-[var(--color-action-primary)] hover:bg-[var(--color-action-hover)] text-[var(--color-action-primary-text)] rounded-xl text-xs font-bold uppercase tracking-widest shadow-lg shadow-[var(--color-action-primary)]/20 active:scale-95 transition-all focus:ring-2 focus:ring-[var(--color-ring-focus)]/50 outline-none"
           >
-            Apply Filter
+            {t('audit.filters.apply')}
           </button>
         </div>
       </div>
