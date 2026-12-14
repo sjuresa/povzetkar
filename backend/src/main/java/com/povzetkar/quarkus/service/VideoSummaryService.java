@@ -115,7 +115,7 @@ public class VideoSummaryService {
             // Success: reset the consecutive-failure counter feeding the circuit breaker.
             client.resetFailures();
 
-            logApiCallDuration(startTime, description, videoTitle, videoId);
+            logApiCallDuration(startTime, description, videoTitle, videoId, response.modelVersion().orElse("unknown"));
             String rawText = response.text();
             
             logger.info(
@@ -178,9 +178,10 @@ public class VideoSummaryService {
     }
 
     /**
-     * Logs the duration of a successful API call.
+     * Logs the duration of a successful API call and the model version that answered it — Google routes a retired
+     * model to another one without an error, so the configured name alone does not tell (POV-248).
      */
-    private void logApiCallDuration(long startTime, String description, String videoTitle, String videoId) {
+    private void logApiCallDuration(long startTime, String description, String videoTitle, String videoId, String modelVersion) {
         long endTime = System.nanoTime();
         double durationSeconds = (endTime - startTime) / 1_000_000_000.0;
         logger.info(
@@ -190,6 +191,7 @@ public class VideoSummaryService {
             LogKeys.VIDEO_ID, videoId,
             LogKeys.VIDEO_TITLE, videoTitle,
             LogKeys.DURATION_S, String.format("%.2f", durationSeconds),
+            LogKeys.MODEL_VERSION, modelVersion,
             LogKeys.MESSAGE, "API call finished successfully"
         );
     }

@@ -9,6 +9,13 @@ It serves as the definitive runbook and "portal" for any developer or AI Agent t
 ## 🚀 Recent Highlights (v0.22.0)
 
 > [!WARNING]
+> **A retired model is routed silently (POV-248)**:
+> Google shut down `gemini-2.5-flash` and kept answering requests for it with `gemini-3.5-flash-lite`, without an
+> error; summaries halved in length and the app did not log which model answered. Log the answering `modelVersion`,
+> pin the API version (`HttpOptions.apiVersion`; the SDK default moved with 2.0.0) and change model and prompt
+> together. Details: [infrastructure-ops.md — External AI Models Change Without an Error](lessons/infrastructure-ops.md#external-ai-models-change-without-an-error-pov-248).
+
+> [!WARNING]
 > **A clean scanner is not a fixed dependency (POV-241)**:
 > `npm audit` and Trivy reported nothing for `undici` 7.30.1 while the maintainer had published several high-severity
 > advisories ten days earlier. Before removing an override or a pin that once fixed a CVE, check the upstream project's

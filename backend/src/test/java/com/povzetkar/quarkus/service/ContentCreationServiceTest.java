@@ -161,7 +161,39 @@ class ContentCreationServiceTest {
         assertThat(content.parts()).isPresent();
         String text = content.parts().get().getFirst().text().get();
 
-        assertThat(text).doesNotContain(": null");
-        assertThat(text).contains("summarizing the video url:  (https://yt.com/dummy)");
+        assertThat(text).doesNotContain("\"null\"");
+        assertThat(text).contains("summarizing the video url of the YouTube video \"\" (https://yt.com/dummy)");
+    }
+
+    @Test
+    @DisplayName("prompt keeps the four section headings and wraps the transcript (POV-248)")
+    void promptKeepsSectionHeadingsAndWrapsTranscript() {
+        YouTubeVideo video = new YouTubeVideo("vid", "Test Title", "https://yt.com/vid", "Author X", "Channel", Instant.now(), Duration.ofMinutes(90));
+        video.transcript = "(00:00) Test Transcript Content";
+
+        Content content = contentCreationService.createContentForVideo(video, context);
+
+        String text = content.parts().get().getFirst().text().get();
+        assertThat(text).contains(
+                "### Main Topics Discussed",
+                "### Practical Workflows or Use Cases",
+                "### Mentioned Downsides or Criticisms",
+                "### Key Predictions and Open Questions");
+        assertThat(text).containsPattern("<transcript>\\s*\\(00:00\\) Test Transcript Content\\s*</transcript>");
+        assertThat(text).doesNotContain("{{");
+    }
+
+    @Test
+    @DisplayName("prompt for a short video has no unresolved placeholder and sends the video URL (POV-248)")
+    void promptForShortVideoHasNoPlaceholderAndSendsUrl() {
+        YouTubeVideo video = new YouTubeVideo("vid", "Short", "https://yt.com/short", "Author X", "Channel", Instant.now(), Duration.ofMinutes(2));
+
+        Content content = contentCreationService.createContentForVideo(video, context);
+
+        List<Part> parts = content.parts().get();
+        assertThat(parts.getFirst().text().get())
+                .contains("summarizing the video url of the YouTube video \"Short\" (https://yt.com/short)")
+                .doesNotContain("{{");
+        assertThat(parts.get(1).fileData().get().fileUri()).hasValue("https://yt.com/short");
     }
 }

@@ -135,3 +135,27 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 - Dates, times and numbers go through `util/format.ts` with `i18n.language`; `toLocale*()` without a language follows
   the browser.
 - New user-facing text needs a key in both locales; nothing enforces it yet (backlog).
+
+### POV-248 — Upgrade google-genai, replace the retired gemini-2.5-flash, Dependabot for Maven
+
+**Why it deviated:** the facts are in the [walkthrough](POV-248-walkthrough.md) §2 and §4.
+
+- The issue planned "bump the SDK, set a model"; the scope grew by the summary prompt because the model comparison
+  showed the quality drop came from the prompt as much as from the model. Measuring on real transcripts in the
+  Brainstorm — not choosing by the model's name — decided both.
+
+**Technical findings:**
+
+- A retired Gemini model is routed to another one without an error; only the output changed. The response carries
+  `modelVersion`; the app now logs it.
+- Gemini 3.6+ ignores `temperature`, `top_p` and `top_k`; the thinking level is the only output setting, and `low`
+  did not shorten the ~1–2 min latency of `gemini-3.8-flash`, which comes from the service, not from thinking.
+- Gemini rate limits are per project, not per API key (backlog: GenAI rate limiting).
+- The IDE's Java compiler can write into `backend/target`; a Maven run without `clean` then reports "Unresolved
+  compilation problem" instead of a compile error.
+
+**Feed-forward:**
+
+- POV-242: build embeddings on `google-genai` 2.9.0 with the pinned `v1`; summaries from 2–14 Dec are the short
+  lite ones. Check `gemini-embedding-2` on `v1` the same way the short-video path was probed.
+- After every deploy that touches Gemini, compare `model_version` in the log with `gemini.model.name`.

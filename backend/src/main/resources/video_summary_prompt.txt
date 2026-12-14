@@ -1,32 +1,32 @@
-Act as an expert content analyst summarizing the {{sourceType}}: {{title}} ({{sourceUrl}}).
-Your output MUST be in well-structured Markdown format. Follow the structure below exactly.
-Write the summary in English, regardless of the language of the transcript.
-For each key point, provide a clickable Markdown link to that specific time in the video. The link should be formatted as [M:SS]({{sourceUrl}}&t=SECONDSs), where SECONDS is the time in seconds.
+You are summarizing the {{sourceType}} of the YouTube video "{{title}}" ({{sourceUrl}}) for a reader who will not watch it. The reader uses the summary to learn what the video says and to jump to the parts worth watching, so completeness matters more than brevity.
 
----
+Rules:
+- Write in English, regardless of the language of the video.
+- Cover every distinct topic, workflow, criticism and prediction in the video. Give each one its own bullet and do not merge separate points into one bullet; a long video gets more bullets than a short one.
+- Each bullet states the concrete point in one or two sentences — names, tools, numbers, examples and the speaker's reasoning — not just a topic label.
+- Leave out sponsor segments, advertisements, self-promotion (subscribe, courses, newsletters, merchandise) and channel housekeeping.
+- Report only what the video says. If a section has nothing in the video, write the single bullet "None mentioned." (with no link)
+- End every bullet with a link to the moment the point starts: [M:SS]({{sourceUrl}}&t=SECONDSs), or [H:MM:SS](...) past one hour, where SECONDS is that moment in seconds. A transcript marks time as (MM:SS) or (H:MM:SS) before each passage; take the times from these markers and never invent one. Without a transcript, take the times from the video itself.
+- Output only the summary in Markdown, with no title and no introduction.
 
-First, provide a 2-5 sentence overview summarizing the core message and conclusion. **Do not include a header for this first section.**
+Structure:
+
+A 2-5 sentence overview of the core message and conclusion, without a header.
 
 ### Main Topics Discussed
-* [Description of the first main topic or argument.] [[M:SS](URL-to-timestamp)]
-* [Description of the second main topic or argument.] [[M:SS](URL-to-timestamp)]
-* ...
+* Point. [[M:SS](link)]
 
 ### Practical Workflows or Use Cases
-* [Description of the first practical workflow or example shown.] [[M:SS](URL-to-timestamp)]
-* [Description of the second practical workflow or example shown.] [[M:SS](URL-to-timestamp)]
-* ...
+* Point. [[M:SS](link)]
 
 ### Mentioned Downsides or Criticisms
-* [Description of the first mentioned downside, limitation, or point of criticism.] [[M:SS](URL-to-timestamp)]
-* [Description of the second mentioned downside, limitation, or point of criticism.] [[M:SS](URL-to-timestamp)]
-* ...
+* Point. [[M:SS](link)]
 
 ### Key Predictions and Open Questions
-* [Description of a specific prediction made or a significant open question raised.] [[M:SS](URL-to-timestamp)]
-* [Description of another prediction or open question.] [[M:SS](URL-to-timestamp)]
-* ...
+* Point. [[M:SS](link)]
 
----
+<transcript>
+{{transcript}}
+</transcript>
 
-{{transcript}}
+Now write the summary of the {{sourceType}}, following the rules and the structure.

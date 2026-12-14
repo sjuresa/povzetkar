@@ -18,10 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- (POV-248) **Fuller video summaries again, on an explicitly chosen model**: Google shut down `gemini-2.5-flash` on 1 December 2026 and has since routed the app's requests to `gemini-3.5-flash-lite` without an error, which halved the summaries from 2 December. Summaries now use `gemini-3.8-flash` with a video summary prompt revised for current models — every distinct point gets its own bullet, sponsor segments are left out, an empty section says "None mentioned." and timestamps come from the transcript; the four sections and the timestamp links stay as they were. A summary now takes 40 seconds to under two minutes instead of 5–11 seconds. The Gemini SDK moves from `google-genai` 1.34.0 to 2.9.0 with the API version pinned to `v1`, every successful call logs the model that actually answered (`model_version`), and Dependabot now also proposes Maven dependency updates (from the release on `main`). Summaries made since 2 December stay as they are — see the [walkthrough](docs/versions/v0.22.0/POV-248-walkthrough.md).
 - (POV-247) **Frontend lint is clean and enforced**: the frontend passes ESLint with no error and no warning under the unchanged rules, and CI now fails a change that adds one (`npm run lint -- --max-warnings 0`, also part of the frontend verification). The clean-up changes no visible behaviour; it fixes a hook that was called after an early return in the orchestration dialog (harmless as the dialog is used today) — see the [walkthrough](docs/versions/v0.22.0/POV-247-walkthrough.md).
 
 ### Documentation
 
+- (POV-248) **Maven dependency updates in the supply-chain audit**: checklist 3.1a gets a Maven bullet — bumps proposed by the `maven` Dependabot PR become a task of their own before the finalisation, and the PR is closed naming the commits taken and the issue of any deferred bump.
 - (POV-240) **Version 0.22.0 started**: version hub with the carry-forward review of the four v0.21.0 themes; seven task candidates in YouTrack (dependency alerts, review-tooling guards, lint debt, UI defects, RAG embeddings and semantic search, backlog cleanup) — see the [v0.22.0 hub](docs/versions/v0.22.0/version.md). Checklist 1.1 now puts the start commit directly on the version branch before its first push, so the version branch's first push does not re-publish the `sha-` image tag of the release production runs.
 
 ## [0.21.0] - 2026-12-05
