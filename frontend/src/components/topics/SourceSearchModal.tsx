@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { useGetApiV1Sources } from '../../api/generated/content-sources/content-sources';
 import { Search, X, Loader2, Plus, ChevronRight, ChevronLeft, AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,7 @@ interface SourceSearchModalProps {
   excludeIds?: number[];
 }
 
-export function SourceSearchModal({ isOpen, onClose, onSelect, excludeIds = [] }: SourceSearchModalProps) {
+export function SourceSearchModal({ isOpen, onClose, onSelect, excludeIds = [] }: Readonly<SourceSearchModalProps>) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -53,6 +53,79 @@ export function SourceSearchModal({ isOpen, onClose, onSelect, excludeIds = [] }
   const totalPages = Math.ceil(totalCount / 5);
 
   const filteredSources = sources;
+
+  let results: ReactNode;
+  if (isLoading) {
+    results = (
+      <div className="flex flex-col items-center justify-center py-12 text-[var(--color-text-secondary)]">
+        <Loader2 className="w-8 h-8 animate-spin mb-3 text-[var(--color-action-primary)]"  strokeWidth={1.5}/>
+        <span className="text-xs font-bold uppercase tracking-widest">{t('topics.form.search_modal.searching')}</span>
+      </div>
+    );
+  } else if (filteredSources.length > 0) {
+    results = (
+      <>
+        {filteredSources.map((source) => (
+          <button
+            key={source.id}
+            onClick={() => {
+              onSelect(fromExistingSource(source));
+              handleClose();
+            }}
+            className="w-full group flex items-center justify-between p-4 bg-[var(--color-background-alt)] hover:bg-[var(--color-surface-hover)] rounded-xl md:rounded-[28px] border border-transparent hover:border-[var(--color-action-primary)]/30 transition-all text-left"
+          >
+            <div className="flex items-center min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border-subtle)] flex items-center justify-center mr-3 shrink-0 shadow-sm group-hover:scale-110 transition-transform">
+                <span className="text-[10px] font-black italic text-[var(--color-action-primary)]">
+                  {source.platform?.[0]}
+                </span>
+              </div>
+              <div className="truncate">
+                <h4 className="text-sm font-bold text-[var(--color-text-primary)] truncate">
+                  {source.name || source.sourceIdentifier}
+                </h4>
+                <p className="text-[10px] text-[var(--color-text-secondary)] font-medium truncate uppercase tracking-tight">
+                  {source.platform} • {source.sourceIdentifier}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:translate-x-1 group-hover:text-[var(--color-action-primary)] transition-all"  strokeWidth={1.5}/>
+          </button>
+        ))}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-4 pt-4">
+            <button
+              disabled={page === 0}
+              onClick={() => setPage(p => p - 1)}
+              className="p-1.5 disabled:opacity-30 rounded-xl hover:bg-[var(--color-surface-hover)] transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4 text-[var(--color-text-primary)]"  strokeWidth={1.5}/>
+            </button>
+            <span className="text-xs font-bold text-[var(--color-text-secondary)]">
+              {t('topics.form.search_modal.page_info', { current: page + 1, total: totalPages })}
+            </span>
+            <button
+              disabled={page >= totalPages - 1}
+              onClick={() => setPage(p => p + 1)}
+              className="p-1.5 disabled:opacity-30 rounded-xl hover:bg-[var(--color-surface-hover)] transition-colors"
+            >
+              <ChevronRight className="w-4 h-4 text-[var(--color-text-primary)]"  strokeWidth={1.5}/>
+            </button>
+          </div>
+        )}
+      </>
+    );
+  } else {
+    results = (
+      <div className="text-center py-12 bg-[var(--color-background-alt)] rounded-xl md:rounded-[28px] border border-dashed border-[var(--color-border-subtle)]">
+        <AlertCircle className="w-8 h-8 text-[var(--color-text-secondary)] opacity-50 mx-auto mb-2"  strokeWidth={1.5}/>
+        <p className="text-sm font-bold text-[var(--color-text-secondary)] italic">{t('topics.form.search_modal.no_results')}</p>
+        <p className="text-[10px] text-[var(--color-text-secondary)] opacity-80 font-medium mt-1">{t('topics.form.search_modal.no_results_tip')}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
@@ -98,71 +171,7 @@ export function SourceSearchModal({ isOpen, onClose, onSelect, excludeIds = [] }
 
               {/* Results */}
               <div className="space-y-2">
-                {isLoading ? (
-                  <div className="flex flex-col items-center justify-center py-12 text-[var(--color-text-secondary)]">
-                    <Loader2 className="w-8 h-8 animate-spin mb-3 text-[var(--color-action-primary)]"  strokeWidth={1.5}/>
-                    <span className="text-xs font-bold uppercase tracking-widest">{t('topics.form.search_modal.searching')}</span>
-                  </div>
-                ) : filteredSources.length > 0 ? (
-                  <>
-                    {filteredSources.map((source) => (
-                      <button
-                        key={source.id}
-                        onClick={() => {
-                          onSelect(fromExistingSource(source));
-                          handleClose();
-                        }}
-                        className="w-full group flex items-center justify-between p-4 bg-[var(--color-background-alt)] hover:bg-[var(--color-surface-hover)] rounded-xl md:rounded-[28px] border border-transparent hover:border-[var(--color-action-primary)]/30 transition-all text-left"
-                      >
-                        <div className="flex items-center min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-[var(--color-bg-secondary)] border border-[var(--color-border-subtle)] flex items-center justify-center mr-3 shrink-0 shadow-sm group-hover:scale-110 transition-transform">
-                            <span className="text-[10px] font-black italic text-[var(--color-action-primary)]">
-                              {source.platform?.[0]}
-                            </span>
-                          </div>
-                          <div className="truncate">
-                            <h4 className="text-sm font-bold text-[var(--color-text-primary)] truncate">
-                              {source.name || source.sourceIdentifier}
-                            </h4>
-                            <p className="text-[10px] text-[var(--color-text-secondary)] font-medium truncate uppercase tracking-tight">
-                              {source.platform} • {source.sourceIdentifier}
-                            </p>
-                          </div>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-[var(--color-text-secondary)] group-hover:translate-x-1 group-hover:text-[var(--color-action-primary)] transition-all"  strokeWidth={1.5}/>
-                      </button>
-                    ))}
-
-                    {/* Pagination */}
-                    {totalPages > 1 && (
-                      <div className="flex items-center justify-center gap-4 pt-4">
-                        <button
-                          disabled={page === 0}
-                          onClick={() => setPage(p => p - 1)}
-                          className="p-1.5 disabled:opacity-30 rounded-xl hover:bg-[var(--color-surface-hover)] transition-colors"
-                        >
-                          <ChevronLeft className="w-4 h-4 text-[var(--color-text-primary)]"  strokeWidth={1.5}/>
-                        </button>
-                        <span className="text-xs font-bold text-[var(--color-text-secondary)]">
-                          {t('topics.form.search_modal.page_info', { current: page + 1, total: totalPages })}
-                        </span>
-                        <button
-                          disabled={page >= totalPages - 1}
-                          onClick={() => setPage(p => p + 1)}
-                          className="p-1.5 disabled:opacity-30 rounded-xl hover:bg-[var(--color-surface-hover)] transition-colors"
-                        >
-                          <ChevronRight className="w-4 h-4 text-[var(--color-text-primary)]"  strokeWidth={1.5}/>
-                        </button>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="text-center py-12 bg-[var(--color-background-alt)] rounded-xl md:rounded-[28px] border border-dashed border-[var(--color-border-subtle)]">
-                    <AlertCircle className="w-8 h-8 text-[var(--color-text-secondary)] opacity-50 mx-auto mb-2"  strokeWidth={1.5}/>
-                    <p className="text-sm font-bold text-[var(--color-text-secondary)] italic">{t('topics.form.search_modal.no_results')}</p>
-                    <p className="text-[10px] text-[var(--color-text-secondary)] opacity-80 font-medium mt-1">{t('topics.form.search_modal.no_results_tip')}</p>
-                  </div>
-                )}
+                {results}
               </div>
             </div>
           )}

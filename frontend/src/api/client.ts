@@ -267,7 +267,7 @@ export const customInstance = <T>(
     method,
     headers: finalHeaders,
     data: requestData,
-    params: params as Record<string, unknown>,
+    params,
     signal: signal || undefined,
   }).then((response) => response as unknown as T);
 };

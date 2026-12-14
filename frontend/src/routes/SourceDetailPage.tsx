@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useParams, Link } from '@tanstack/react-router';
 import { isAxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
@@ -135,6 +135,91 @@ export function SourceDetailPage() {
     );
   }
 
+  let tableRows: ReactNode;
+  if (isItemsLoading && items.length === 0) {
+    tableRows = (
+      Array.from({ length: 5 }).map((_, i) => (
+        <tr key={i}>
+          <td colSpan={5} className="px-6 py-4"><Skeleton className="h-12 w-full" /></td>
+        </tr>
+      ))
+    );
+  } else if (items.length === 0) {
+    tableRows = (
+      <tr>
+        <td colSpan={5} className="px-6 py-12 text-center text-[var(--color-text-secondary)] italic">
+          No items found for this source yet.
+        </td>
+      </tr>
+    );
+  } else {
+    tableRows = (
+      items.map((item) => (
+        <tr key={item.id} className="hover:bg-[var(--color-surface-hover)] transition-all group">
+          <td className="px-6 py-4">
+            <div className="flex flex-col">
+              <span className="text-sm font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-action-primary)] transition-colors line-clamp-1">
+                {item.title || 'Untitled Item'}
+              </span>
+            </div>
+          </td>
+          <td className="px-6 py-4">
+            <div className="flex items-center">
+              <select 
+                value={item.processingStatus}
+                disabled={isUpdatingStatus}
+                onChange={(e) => handleStatusChange(item.id!, e.target.value as ProcessingStatus)}
+                className={cn(
+                  "text-[10px] font-bold px-2 py-1 rounded-xl border bg-transparent cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-ring-focus)]/30",
+                  getStatusSelectClasses(item.processingStatus)
+                )}
+              >
+                {Object.values(ProcessingStatus).map(status => (
+                  <option key={status} value={status} className="bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)]">
+                    {status}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </td>
+          <td className="px-6 py-4">
+            <div className="flex items-center text-xs text-[var(--color-text-secondary)] font-mono">
+              {formatDuration(item.durationSeconds)}
+            </div>
+          </td>
+          <td className="px-6 py-4">
+            <div className="flex items-center text-xs text-[var(--color-text-secondary)] font-mono">
+              <Clock size={12} className="mr-1.5"  strokeWidth={1.5}/>
+              {item.publishedAt ? format(new Date(item.publishedAt), 'MMM d, HH:mm') : 'Unknown'}
+            </div>
+          </td>
+          <td className="px-6 py-4 text-right">
+            <div className="flex items-center justify-end space-x-2">
+              {item.processingStatus === 'COMPLETED' && (
+                <button 
+                  onClick={() => setSummaryItemId(item.id as number)}
+                  className="inline-flex items-center p-2 text-[var(--color-action-primary)] hover:text-[var(--color-action-hover)] transition-colors"
+                  title="View Summary"
+                >
+                  <FileText size={16}  strokeWidth={1.5}/>
+                </button>
+              )}
+              <a 
+                href={item.sourceUrl} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="inline-flex items-center p-2 text-[var(--color-text-secondary)] hover:text-[var(--color-action-primary)] transition-colors"
+                title="View Original"
+              >
+                <ExternalLink size={16}  strokeWidth={1.5}/>
+              </a>
+            </div>
+          </td>
+        </tr>
+      ))
+    );
+  }
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-12">
       {/* Header & Back Link */}
@@ -151,7 +236,7 @@ export function SourceDetailPage() {
           <div className="flex items-center space-x-4">
             <div className={cn(
               "w-16 h-16 rounded-xl md:rounded-[28px] flex items-center justify-center shadow-xl",
-              source.platform === 'YOUTUBE' ? "bg-[var(--color-bg-primary)] border border-[var(--color-border-primary)] text-[var(--color-action-primary)]" : "bg-[var(--color-bg-primary)] border border-[var(--color-border-primary)] text-[var(--color-action-primary)]"
+              "bg-[var(--color-bg-primary)] border border-[var(--color-border-primary)] text-[var(--color-action-primary)]"
             )}>
               {source.platform === 'YOUTUBE' ? <YoutubeIcon size={32}  strokeWidth={1.5}/> : <Globe size={32}  strokeWidth={1.5}/>}
             </div>
@@ -237,83 +322,7 @@ export function SourceDetailPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--color-border-subtle)]/30">
-                {isItemsLoading && items.length === 0 ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <tr key={i}>
-                      <td colSpan={5} className="px-6 py-4"><Skeleton className="h-12 w-full" /></td>
-                    </tr>
-                  ))
-                ) : items.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-[var(--color-text-secondary)] italic">
-                      No items found for this source yet.
-                    </td>
-                  </tr>
-                ) : (
-                  items.map((item) => (
-                    <tr key={item.id} className="hover:bg-[var(--color-surface-hover)] transition-all group">
-                      <td className="px-6 py-4">
-                        <div className="flex flex-col">
-                          <span className="text-sm font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-action-primary)] transition-colors line-clamp-1">
-                            {item.title || 'Untitled Item'}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center">
-                          <select 
-                            value={item.processingStatus}
-                            disabled={isUpdatingStatus}
-                            onChange={(e) => handleStatusChange(item.id!, e.target.value as ProcessingStatus)}
-                            className={cn(
-                              "text-[10px] font-bold px-2 py-1 rounded-xl border bg-transparent cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-ring-focus)]/30",
-                              getStatusSelectClasses(item.processingStatus)
-                            )}
-                          >
-                            {Object.values(ProcessingStatus).map(status => (
-                              <option key={status} value={status} className="bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)]">
-                                {status}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center text-xs text-[var(--color-text-secondary)] font-mono">
-                          {formatDuration(item.durationSeconds)}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center text-xs text-[var(--color-text-secondary)] font-mono">
-                          <Clock size={12} className="mr-1.5"  strokeWidth={1.5}/>
-                          {item.publishedAt ? format(new Date(item.publishedAt), 'MMM d, HH:mm') : 'Unknown'}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end space-x-2">
-                          {item.processingStatus === 'COMPLETED' && (
-                            <button 
-                              onClick={() => setSummaryItemId(item.id as number)}
-                              className="inline-flex items-center p-2 text-[var(--color-action-primary)] hover:text-[var(--color-action-hover)] transition-colors"
-                              title="View Summary"
-                            >
-                              <FileText size={16}  strokeWidth={1.5}/>
-                            </button>
-                          )}
-                          <a 
-                            href={item.sourceUrl} 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center p-2 text-[var(--color-text-secondary)] hover:text-[var(--color-action-primary)] transition-colors"
-                            title="View Original"
-                          >
-                            <ExternalLink size={16}  strokeWidth={1.5}/>
-                          </a>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
+                {tableRows}
               </tbody>
             </table>
           </div>

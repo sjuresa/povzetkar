@@ -310,7 +310,7 @@ export function AppShell({ children }: AppShellProps) {
         position="top-right" 
         expand={true} 
         closeButton 
-        theme={theme as 'light' | 'dark'}
+        theme={theme}
         toastOptions={{
           style: {
             background: 'var(--color-bg-secondary)',

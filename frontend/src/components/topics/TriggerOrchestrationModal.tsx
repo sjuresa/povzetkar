@@ -13,7 +13,7 @@ interface TriggerOrchestrationModalProps {
   onSuccess?: () => void;
 }
 
-export function TriggerOrchestrationModal({ isOpen, onClose, topic, onSuccess }: TriggerOrchestrationModalProps) {
+export function TriggerOrchestrationModal({ isOpen, onClose, topic, onSuccess }: Readonly<TriggerOrchestrationModalProps>) {
   const { t } = useTranslation();
   const [startDate, setStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState<string>(new Date().toISOString().split('T')[0]);
@@ -24,6 +24,15 @@ export function TriggerOrchestrationModal({ isOpen, onClose, topic, onSuccess }:
   const { theme } = useThemeStore();
 
   const triggerOrchestration = usePostApiV1OrchestratorRun();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -47,14 +56,6 @@ export function TriggerOrchestrationModal({ isOpen, onClose, topic, onSuccess }:
       console.error('Failed to trigger orchestration:', error);
     }
   };
-
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [onClose]);
 
   const isTriggering = triggerOrchestration.isPending;
 
