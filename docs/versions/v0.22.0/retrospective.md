@@ -70,3 +70,23 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 - Interactive Watch Mode still validates no transition — prefer the automated loop until the backlog entry is done.
 - Making a format check strict calls for telling the producer the format in the same change: the second review found
   that the prompts only pointed to the protocol.
+
+### POV-241 — Close all frontend Dependabot alerts and bump the Trivy binary
+
+**Why it deviated:** the facts are in the [walkthrough](POV-241-walkthrough.md) §2 and §4.
+
+- A trial of the updates in a throwaway copy before the plan turned three assumptions into facts (the newest `orval`
+  did not type-check, one type error from `i18next` 27, the override suffices). It is cheap for dependency work.
+- "The newer `orval` brings a fixed `undici`" was accepted on scanner output alone and was wrong.
+
+**Technical findings:**
+
+- Upstream advisories can precede the advisory database by days; `npm audit` and Trivy stay green meanwhile.
+- `npm` overrides can be scoped to a version range of the parent (`name@~0.16.0`), so one branch is lifted without
+  pushing the other one down a major.
+
+**Feed-forward:**
+
+- POV-247: the newer `typescript-eslint` and `sonarjs` moved the `eslint` baseline — take the count from the
+  [walkthrough](POV-241-walkthrough.md) §1.
+- POV-245: more hardcoded English strings are noted in the backlog (pagination, "Total Users").

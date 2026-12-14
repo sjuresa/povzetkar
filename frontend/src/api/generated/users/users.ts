@@ -37,6 +37,26 @@ import { customInstance } from '../../client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -148,6 +168,10 @@ export type GetApiV1UsersQueryResult = NonNullable<Awaited<ReturnType<typeof get
 export type GetApiV1UsersQueryError = void
 
 
+/**
+ * Returns a paginated list of users for administration.
+ * @summary List all users
+ */
 export function useGetApiV1Users<TData = Awaited<ReturnType<typeof getApiV1Users>>, TError = void>(
  params: undefined |  GetApiV1UsersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Users>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -158,6 +182,10 @@ export function useGetApiV1Users<TData = Awaited<ReturnType<typeof getApiV1Users
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns a paginated list of users for administration.
+ * @summary List all users
+ */
 export function useGetApiV1Users<TData = Awaited<ReturnType<typeof getApiV1Users>>, TError = void>(
  params?: GetApiV1UsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Users>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -168,14 +196,18 @@ export function useGetApiV1Users<TData = Awaited<ReturnType<typeof getApiV1Users
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns a paginated list of users for administration.
+ * @summary List all users
+ */
 export function useGetApiV1Users<TData = Awaited<ReturnType<typeof getApiV1Users>>, TError = void>(
  params?: GetApiV1UsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Users>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Returns a paginated list of users for administration.
  * @summary List all users
  */
-
 export function useGetApiV1Users<TData = Awaited<ReturnType<typeof getApiV1Users>>, TError = void>(
  params?: GetApiV1UsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Users>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -273,6 +305,10 @@ export type GetApiV1UsersMeQueryResult = NonNullable<Awaited<ReturnType<typeof g
 export type GetApiV1UsersMeQueryError = void
 
 
+/**
+ * Returns the profile and permissions for the authenticated user.
+ * @summary Get current user profile
+ */
 export function useGetApiV1UsersMe<TData = Awaited<ReturnType<typeof getApiV1UsersMe>>, TError = void>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1UsersMe>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -283,6 +319,10 @@ export function useGetApiV1UsersMe<TData = Awaited<ReturnType<typeof getApiV1Use
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the profile and permissions for the authenticated user.
+ * @summary Get current user profile
+ */
 export function useGetApiV1UsersMe<TData = Awaited<ReturnType<typeof getApiV1UsersMe>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1UsersMe>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -293,14 +333,18 @@ export function useGetApiV1UsersMe<TData = Awaited<ReturnType<typeof getApiV1Use
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the profile and permissions for the authenticated user.
+ * @summary Get current user profile
+ */
 export function useGetApiV1UsersMe<TData = Awaited<ReturnType<typeof getApiV1UsersMe>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1UsersMe>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Returns the profile and permissions for the authenticated user.
  * @summary Get current user profile
  */
-
 export function useGetApiV1UsersMe<TData = Awaited<ReturnType<typeof getApiV1UsersMe>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1UsersMe>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -361,25 +405,11 @@ export const getPatchApiV1UsersMeOnboardingUrl = () => {
  */
 export const patchApiV1UsersMeOnboarding = async (onboardingPatch: OnboardingPatch, options?: Parameters<typeof customInstance>[1]): Promise<patchApiV1UsersMeOnboardingResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<patchApiV1UsersMeOnboardingResponse>(getPatchApiV1UsersMeOnboardingUrl(),
+  return customInstance<patchApiV1UsersMeOnboardingResponse>(getPatchApiV1UsersMeOnboardingUrl(),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(onboardingPatch)
   }
 );}
@@ -423,6 +453,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PatchApiV1UsersMeOnboardingMutationVariables = {data: OnboardingPatch}
 
     /**
+ * Marks steps complete and sets the dismissed/collapsed flags; steps cannot be reset.
  * @summary Update the onboarding guide state
  */
 export const usePatchApiV1UsersMeOnboarding = <TError = void,
@@ -515,6 +546,10 @@ export type GetApiV1UsersMeOnboardingQueryResult = NonNullable<Awaited<ReturnTyp
 export type GetApiV1UsersMeOnboardingQueryError = void
 
 
+/**
+ * Returns the current user's onboarding guide state; available only for enabled accounts.
+ * @summary Get the onboarding guide state
+ */
 export function useGetApiV1UsersMeOnboarding<TData = Awaited<ReturnType<typeof getApiV1UsersMeOnboarding>>, TError = void>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1UsersMeOnboarding>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -525,6 +560,10 @@ export function useGetApiV1UsersMeOnboarding<TData = Awaited<ReturnType<typeof g
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the current user's onboarding guide state; available only for enabled accounts.
+ * @summary Get the onboarding guide state
+ */
 export function useGetApiV1UsersMeOnboarding<TData = Awaited<ReturnType<typeof getApiV1UsersMeOnboarding>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1UsersMeOnboarding>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -535,14 +574,18 @@ export function useGetApiV1UsersMeOnboarding<TData = Awaited<ReturnType<typeof g
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns the current user's onboarding guide state; available only for enabled accounts.
+ * @summary Get the onboarding guide state
+ */
 export function useGetApiV1UsersMeOnboarding<TData = Awaited<ReturnType<typeof getApiV1UsersMeOnboarding>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1UsersMeOnboarding>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Returns the current user's onboarding guide state; available only for enabled accounts.
  * @summary Get the onboarding guide state
  */
-
 export function useGetApiV1UsersMeOnboarding<TData = Awaited<ReturnType<typeof getApiV1UsersMeOnboarding>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1UsersMeOnboarding>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -646,6 +689,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1UsersIdApproveMutationVariables = {id: number}
 
     /**
+ * Transitions account from PENDING_APPROVAL to ENABLED.
  * @summary Approve a pending user
  */
 export const usePostApiV1UsersIdApprove = <TError = void,
@@ -744,6 +788,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1UsersIdDisableMutationVariables = {id: number}
 
     /**
+ * Transitions account from ENABLED to DISABLED.
  * @summary Disable an enabled user
  */
 export const usePostApiV1UsersIdDisable = <TError = void,
@@ -842,6 +887,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1UsersIdEnableMutationVariables = {id: number}
 
     /**
+ * Transitions account from DISABLED or REJECTED to ENABLED.
  * @summary Enable a disabled or rejected user
  */
 export const usePostApiV1UsersIdEnable = <TError = void,
@@ -940,6 +986,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1UsersIdRejectMutationVariables = {id: number}
 
     /**
+ * Transitions account from PENDING_APPROVAL to REJECTED.
  * @summary Reject a pending user
  */
 export const usePostApiV1UsersIdReject = <TError = void,

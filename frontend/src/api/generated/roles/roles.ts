@@ -141,6 +141,10 @@ export type GetApiV1RolesQueryResult = NonNullable<Awaited<ReturnType<typeof get
 export type GetApiV1RolesQueryError = void
 
 
+/**
+ * Retrieves a paginated list of available roles.
+ * @summary Get all roles
+ */
 export function useGetApiV1Roles<TData = Awaited<ReturnType<typeof getApiV1Roles>>, TError = void>(
  params: undefined |  GetApiV1RolesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Roles>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -151,6 +155,10 @@ export function useGetApiV1Roles<TData = Awaited<ReturnType<typeof getApiV1Roles
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of available roles.
+ * @summary Get all roles
+ */
 export function useGetApiV1Roles<TData = Awaited<ReturnType<typeof getApiV1Roles>>, TError = void>(
  params?: GetApiV1RolesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Roles>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -161,14 +169,18 @@ export function useGetApiV1Roles<TData = Awaited<ReturnType<typeof getApiV1Roles
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of available roles.
+ * @summary Get all roles
+ */
 export function useGetApiV1Roles<TData = Awaited<ReturnType<typeof getApiV1Roles>>, TError = void>(
  params?: GetApiV1RolesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Roles>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves a paginated list of available roles.
  * @summary Get all roles
  */
-
 export function useGetApiV1Roles<TData = Awaited<ReturnType<typeof getApiV1Roles>>, TError = void>(
  params?: GetApiV1RolesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Roles>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient

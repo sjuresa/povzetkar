@@ -248,11 +248,11 @@ Static Application Security Testing (SAST) is performed via the `spotbugs-maven-
 Third-party dependencies are scanned for known vulnerabilities (CVEs) in CI (filesystem scan and image scan, `CRITICAL,HIGH`, `.trivyignore`). CI is the pre-deploy scan and the publisher: only after a green `build` job (tests, both scans) does the `publish` job push the scanned image to `ghcr.io/sjuresa/povzetkar` — a red scan (a new finding, an expired `.trivyignore` entry) publishes nothing — and production deploys that image by pull (see `docs/protocols/verification.md`, *Pre-deploy Verification*; ADR-0013). CI pins every action by commit SHA (rule in the header of `.github/workflows/ci.yml`; Dependabot proposes bumps, checklist 3.1a) and the Trivy binary by version. Run the scans locally only by exception — a commit without a CI run, or the per-version `.trivyignore` audit (checklist 3.1a, then without `--ignorefile`) — without installing Trivy (from Git Bash, `MSYS_NO_PATHCONV=1`; never in parallel with the test suite), using the same pinned Trivy version as CI (image referenced by digest — a tag can be repointed):
 
 ```bash
-docker run --rm -v "<repo>:/src:ro" --tmpfs /src/.git -v "<home>/.m2:/root/.m2:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa fs --offline-scan \
+docker run --rm -v "<repo>:/src:ro" --tmpfs /src/.git -v "<home>/.m2:/root/.m2:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 fs --offline-scan \
   --include-dev-deps --skip-dirs transcript-proxy/.venv --skip-dirs backend/target --skip-dirs frontend/coverage --skip-dirs frontend/dist \
   --severity CRITICAL,HIGH --ignorefile /src/.trivyignore --exit-code 1 --timeout 30m /src
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
-  -v "<repo>/.trivyignore:/cfg/.trivyignore:ro" aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa image \
+  -v "<repo>/.trivyignore:/cfg/.trivyignore:ro" aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image \
   --severity CRITICAL,HIGH --ignorefile /cfg/.trivyignore --exit-code 1 --timeout 30m <image>
 ```
 
@@ -283,7 +283,7 @@ npm run gen:api                                # orval, output.clean: true remov
 
 - Any backend build writes the spec (`package`, `verify`; a `test` run only when a `@QuarkusTest` starts — when in doubt, use the `package` command above). The test-only resources are hidden from it (`@Operation(hidden = true)`), so a spec written while test classes are on the classpath yields the same client. It differs from a production build's spec only in the auto-generated `servers` list (the test profile binds to `localhost`), which the client does not use (`baseUrl: ''`).
 - The generated file header carries no spec version (`override.header` in `frontend/orval.config.ts`): a version bump needs no regeneration.
-- orval is pinned exactly (`8.41.0`, no `^`) and raised only deliberately, together with a regeneration; `prettier: false` keeps the output independent of a globally installed prettier. orval 8.41.0 no longer writes its version into the file header (8.5.3 did), so a bump changes only what the generator actually emits differently.
+- orval is pinned exactly (`8.51.0`, no `^`; 8.52.0 and 8.53.0 emit an unused type in `events.ts` that fails `tsc -b`) and raised only deliberately, together with a regeneration; `prettier: false` keeps the output independent of a globally installed prettier. since 8.41.0 (at the latest) orval does not write its version into the file header (8.5.3 did), so a bump changes only what the generator actually emits differently.
 - CI step **"API client drift check"** runs after the step **"Backend build, tests and SpotBugs"** (`./mvnw verify`) and uses its spec — no extra build: it runs `npm run gen:api` and fails if `git status --porcelain -- frontend/src/api/generated` is not empty.
 
 ### 8.4 Infra Config Validation

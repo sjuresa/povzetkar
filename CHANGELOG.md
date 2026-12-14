@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- (POV-241) **Frontend dependency alerts closed**: all 12 open Dependabot alerts are fixed in the lockfile (one high, `zod`; they close on GitHub when the release reaches `main`). The translation stack moves to its current major versions (`i18next` 27, `react-i18next` 18, `i18next-http-backend` 4) with no visible change, every other minor and patch update is taken, `orval` goes to 8.51.0 with a regenerated API client, and `undici` under it is raised past upstream advisories that the scanners do not report yet. CI scans with Trivy 0.77.0 — see the [walkthrough](docs/versions/v0.22.0/POV-241-walkthrough.md).
+
 ### Fixed
 
 - (POV-246) **Review loop guards can no longer be bypassed through the review file**: the automated cross-agent review loop now reads the findings table and the finding blocks strictly on every turn and at loop start — so a Reviewer can no longer approve an open finding written as `` `open` `` or `Open`, or hidden by an empty table; an Author can no longer lower a finding's severity to approve without the required review, or mark its own findings `verified`/`closed_rejected`. Who may set which status is now written in the protocol (`cross-agent-review.md` §5), enforced, and stated in the turn prompts. Interactive Watch Mode is unchanged (backlog) — see the [walkthrough](docs/versions/v0.22.0/POV-246-walkthrough.md).

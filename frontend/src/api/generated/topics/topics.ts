@@ -39,6 +39,26 @@ import { customInstance } from '../../client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -150,6 +170,10 @@ export type GetApiV1TopicsQueryResult = NonNullable<Awaited<ReturnType<typeof ge
 export type GetApiV1TopicsQueryError = void
 
 
+/**
+ * Retrieves a paginated list of topics for the current user.
+ * @summary Get all topics
+ */
 export function useGetApiV1Topics<TData = Awaited<ReturnType<typeof getApiV1Topics>>, TError = void>(
  params: undefined |  GetApiV1TopicsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Topics>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -160,6 +184,10 @@ export function useGetApiV1Topics<TData = Awaited<ReturnType<typeof getApiV1Topi
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of topics for the current user.
+ * @summary Get all topics
+ */
 export function useGetApiV1Topics<TData = Awaited<ReturnType<typeof getApiV1Topics>>, TError = void>(
  params?: GetApiV1TopicsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Topics>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -170,14 +198,18 @@ export function useGetApiV1Topics<TData = Awaited<ReturnType<typeof getApiV1Topi
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of topics for the current user.
+ * @summary Get all topics
+ */
 export function useGetApiV1Topics<TData = Awaited<ReturnType<typeof getApiV1Topics>>, TError = void>(
  params?: GetApiV1TopicsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Topics>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves a paginated list of topics for the current user.
  * @summary Get all topics
  */
-
 export function useGetApiV1Topics<TData = Awaited<ReturnType<typeof getApiV1Topics>>, TError = void>(
  params?: GetApiV1TopicsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Topics>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -237,25 +269,11 @@ export const getPostApiV1TopicsUrl = () => {
  */
 export const postApiV1Topics = async (topicCreate: TopicCreate, options?: Parameters<typeof customInstance>[1]): Promise<postApiV1TopicsResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<postApiV1TopicsResponse>(getPostApiV1TopicsUrl(),
+  return customInstance<postApiV1TopicsResponse>(getPostApiV1TopicsUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(topicCreate)
   }
 );}
@@ -298,9 +316,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1TopicsMutationError = void
     export type PostApiV1TopicsMutationVariables = {data: TopicCreate}
 
-    /**
- * @summary Create Topic
- */
+    /** @summary Create Topic */
 export const usePostApiV1Topics = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1Topics>>, TError,PostApiV1TopicsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -391,6 +407,10 @@ export type GetApiV1TopicsDefaultPromptTemplateQueryResult = NonNullable<Awaited
 export type GetApiV1TopicsDefaultPromptTemplateQueryError = void
 
 
+/**
+ * Retrieves the global default prompt template used for topics.
+ * @summary Get default prompt template
+ */
 export function useGetApiV1TopicsDefaultPromptTemplate<TData = Awaited<ReturnType<typeof getApiV1TopicsDefaultPromptTemplate>>, TError = void>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1TopicsDefaultPromptTemplate>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -401,6 +421,10 @@ export function useGetApiV1TopicsDefaultPromptTemplate<TData = Awaited<ReturnTyp
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves the global default prompt template used for topics.
+ * @summary Get default prompt template
+ */
 export function useGetApiV1TopicsDefaultPromptTemplate<TData = Awaited<ReturnType<typeof getApiV1TopicsDefaultPromptTemplate>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1TopicsDefaultPromptTemplate>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -411,14 +435,18 @@ export function useGetApiV1TopicsDefaultPromptTemplate<TData = Awaited<ReturnTyp
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves the global default prompt template used for topics.
+ * @summary Get default prompt template
+ */
 export function useGetApiV1TopicsDefaultPromptTemplate<TData = Awaited<ReturnType<typeof getApiV1TopicsDefaultPromptTemplate>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1TopicsDefaultPromptTemplate>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves the global default prompt template used for topics.
  * @summary Get default prompt template
  */
-
 export function useGetApiV1TopicsDefaultPromptTemplate<TData = Awaited<ReturnType<typeof getApiV1TopicsDefaultPromptTemplate>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1TopicsDefaultPromptTemplate>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -474,25 +502,11 @@ export const getPatchApiV1TopicsIdUrl = (id: number,) => {
 export const patchApiV1TopicsId = async (id: number,
     topicPatch: TopicPatch, options?: Parameters<typeof customInstance>[1]): Promise<patchApiV1TopicsIdResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<patchApiV1TopicsIdResponse>(getPatchApiV1TopicsIdUrl(id),
+  return customInstance<patchApiV1TopicsIdResponse>(getPatchApiV1TopicsIdUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(topicPatch)
   }
 );}
@@ -535,9 +549,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PatchApiV1TopicsIdMutationError = void
     export type PatchApiV1TopicsIdMutationVariables = {id: number;data: TopicPatch}
 
-    /**
- * @summary Patch Topic
- */
+    /** @summary Patch Topic */
 export const usePatchApiV1TopicsId = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchApiV1TopicsId>>, TError,PatchApiV1TopicsIdMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -633,6 +645,10 @@ export type GetApiV1TopicsIdQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type GetApiV1TopicsIdQueryError = void
 
 
+/**
+ * Retrieves a specific topic by its ID.
+ * @summary Get topic by ID
+ */
 export function useGetApiV1TopicsId<TData = Awaited<ReturnType<typeof getApiV1TopicsId>>, TError = void>(
  id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1TopicsId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -643,6 +659,10 @@ export function useGetApiV1TopicsId<TData = Awaited<ReturnType<typeof getApiV1To
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a specific topic by its ID.
+ * @summary Get topic by ID
+ */
 export function useGetApiV1TopicsId<TData = Awaited<ReturnType<typeof getApiV1TopicsId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1TopicsId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -653,14 +673,18 @@ export function useGetApiV1TopicsId<TData = Awaited<ReturnType<typeof getApiV1To
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a specific topic by its ID.
+ * @summary Get topic by ID
+ */
 export function useGetApiV1TopicsId<TData = Awaited<ReturnType<typeof getApiV1TopicsId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1TopicsId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves a specific topic by its ID.
  * @summary Get topic by ID
  */
-
 export function useGetApiV1TopicsId<TData = Awaited<ReturnType<typeof getApiV1TopicsId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1TopicsId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -764,6 +788,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiV1TopicsIdMutationVariables = {id: number}
 
     /**
+ * Deletes a specific topic.
  * @summary Delete topic
  */
 export const useDeleteApiV1TopicsId = <TError = void,
@@ -872,6 +897,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1TopicsIdCommandsGenerateBriefingMutationVariables = {id: number}
 
     /**
+ * Manually triggers a briefing generation for the topic.
  * @summary Trigger Topic run
  */
 export const usePostApiV1TopicsIdCommandsGenerateBriefing = <TError = void,
@@ -975,6 +1001,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1TopicsIdCommandsGenerateSummariesMutationVariables = {id: number}
 
     /**
+ * Triggers a background job to fetch and summarize content for a specific topic today without creating a briefing.
  * @summary Trigger topic-only summarization
  */
 export const usePostApiV1TopicsIdCommandsGenerateSummaries = <TError = void,

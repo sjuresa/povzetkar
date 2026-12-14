@@ -32,8 +32,9 @@ IDs are stable: an entry is restated, never renumbered.
 *   **P-5 (Frontend Initial Load):** The landing-page **initial-load JavaScript payload** should stay at or below
     **~250 KB gzip**, and the landing-page Lighthouse **performance score** at or above **90** (local production build
     via `vite preview`). *Status: Met at the last measurement — baseline (POV-202, 2026-07-05): 167 KB gzip,
-    Lighthouse 93 (FCP 1.8 s, LCP 2.8 s), after route-level code splitting reduced it from 370 KB / 85. Not
-    CI-enforced; the bundle-size and Lighthouse gates are in `docs/backlog/improvements.md`.*
+    Lighthouse 93 (FCP 1.8 s, LCP 2.8 s), after route-level code splitting reduced it from 370 KB / 85. The payload
+    measured again in POV-241 (2026-12-14, entry script of the production build): 190 KB gzip, 184 KB before that
+    task's dependency updates; Lighthouse was not re-run. Not CI-enforced; the bundle-size and Lighthouse gates are in `docs/backlog/improvements.md`.*
 
 ## 3. Scalability
 

@@ -8,9 +8,9 @@ import type { JobStatus } from './jobStatus';
 import type { JobType } from './jobType';
 
 export type GetApiV1AdminJobsParams = {
-jobType?: JobType;
-page?: number;
-size?: number;
-sort?: string[];
-status?: JobStatus;
+  jobType?: JobType;
+  page?: number;
+  size?: number;
+  sort?: string[];
+  status?: JobStatus;
 };
