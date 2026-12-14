@@ -6,6 +6,16 @@ It serves as the definitive runbook and "portal" for any developer or AI Agent t
 
 ---
 
+## 🚀 Recent Highlights (v0.22.0)
+
+> [!WARNING]
+> **A clean scanner is not a fixed dependency (POV-241)**:
+> `npm audit` and Trivy reported nothing for `undici` 7.30.1 while the maintainer had published several high-severity
+> advisories ten days earlier. Before removing an override or a pin that once fixed a CVE, check the upstream project's
+> releases and security advisories, not only the scanners.
+
+---
+
 ## 🚀 Recent Highlights (v0.21.0)
 
 > [!WARNING]
