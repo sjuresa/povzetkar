@@ -39,6 +39,6 @@ describe('format', () => {
   });
 
   it('accepts the ISO string the API sends', () => {
-    expect(formatDate('2026-12-04T12:00:00Z', 'en')).toBe('Dec 4, 2026');
+    expect(formatDate('2026-12-04T12:00:00', 'en')).toBe('Dec 4, 2026'); // no offset: the viewer's time, in any zone
   });
 });

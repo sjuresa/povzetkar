@@ -10,7 +10,7 @@ vi.mock('../components/layout/PublicHeader', () => ({ PublicHeader: () => null }
 
 describe('PublicSummaryView', () => {
   it('writes the publication date in the app language', () => {
-    render(<PublicSummaryView summary={{ title: 'T', publishedAt: '2026-12-04T12:00:00Z' }} />);
+    render(<PublicSummaryView summary={{ title: 'T', publishedAt: '2026-12-04T12:00:00' }} />);
 
     expect(screen.getByText('4. dec. 2026')).toBeInTheDocument();
   });

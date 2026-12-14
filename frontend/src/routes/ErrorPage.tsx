@@ -8,7 +8,8 @@ import { useTranslation } from 'react-i18next';
  * when rendered as a fallback.
  */
 export function ErrorPage() {
-  const { t } = useTranslation();
+  // The last-resort screen: render the built-in texts at once rather than suspend on a locale still loading
+  const { t } = useTranslation(undefined, { useSuspense: false });
   return (
     <div className="min-h-screen bg-[var(--color-background-base)] text-[var(--color-text-primary)] flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-1000">
       <div className="max-w-[70ch] space-y-12">
