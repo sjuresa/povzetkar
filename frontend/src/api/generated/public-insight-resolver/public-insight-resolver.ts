@@ -120,6 +120,10 @@ export type GetApiV1PublicResolveUuidQueryResult = NonNullable<Awaited<ReturnTyp
 export type GetApiV1PublicResolveUuidQueryError = void
 
 
+/**
+ * Retrieves either a Briefing or a Summary based on the public UUID token.
+ * @summary Resolve shared content by UUID
+ */
 export function useGetApiV1PublicResolveUuid<TData = Awaited<ReturnType<typeof getApiV1PublicResolveUuid>>, TError = void>(
  uuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicResolveUuid>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -130,6 +134,10 @@ export function useGetApiV1PublicResolveUuid<TData = Awaited<ReturnType<typeof g
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves either a Briefing or a Summary based on the public UUID token.
+ * @summary Resolve shared content by UUID
+ */
 export function useGetApiV1PublicResolveUuid<TData = Awaited<ReturnType<typeof getApiV1PublicResolveUuid>>, TError = void>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicResolveUuid>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -140,14 +148,18 @@ export function useGetApiV1PublicResolveUuid<TData = Awaited<ReturnType<typeof g
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves either a Briefing or a Summary based on the public UUID token.
+ * @summary Resolve shared content by UUID
+ */
 export function useGetApiV1PublicResolveUuid<TData = Awaited<ReturnType<typeof getApiV1PublicResolveUuid>>, TError = void>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicResolveUuid>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves either a Briefing or a Summary based on the public UUID token.
  * @summary Resolve shared content by UUID
  */
-
 export function useGetApiV1PublicResolveUuid<TData = Awaited<ReturnType<typeof getApiV1PublicResolveUuid>>, TError = void>(
  uuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicResolveUuid>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient

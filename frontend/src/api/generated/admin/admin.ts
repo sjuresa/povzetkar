@@ -41,6 +41,26 @@ import { customInstance } from '../../client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -144,6 +164,10 @@ export type GetApiV1AdminAuditLogQueryResult = NonNullable<Awaited<ReturnType<ty
 export type GetApiV1AdminAuditLogQueryError = void
 
 
+/**
+ * Returns a paginated list of API request audit log entries, sorted by most recent first.
+ * @summary List audit log entries
+ */
 export function useGetApiV1AdminAuditLog<TData = Awaited<ReturnType<typeof getApiV1AdminAuditLog>>, TError = void>(
  params: undefined |  GetApiV1AdminAuditLogParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminAuditLog>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -154,6 +178,10 @@ export function useGetApiV1AdminAuditLog<TData = Awaited<ReturnType<typeof getAp
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns a paginated list of API request audit log entries, sorted by most recent first.
+ * @summary List audit log entries
+ */
 export function useGetApiV1AdminAuditLog<TData = Awaited<ReturnType<typeof getApiV1AdminAuditLog>>, TError = void>(
  params?: GetApiV1AdminAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminAuditLog>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -164,14 +192,18 @@ export function useGetApiV1AdminAuditLog<TData = Awaited<ReturnType<typeof getAp
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns a paginated list of API request audit log entries, sorted by most recent first.
+ * @summary List audit log entries
+ */
 export function useGetApiV1AdminAuditLog<TData = Awaited<ReturnType<typeof getApiV1AdminAuditLog>>, TError = void>(
  params?: GetApiV1AdminAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminAuditLog>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Returns a paginated list of API request audit log entries, sorted by most recent first.
  * @summary List audit log entries
  */
-
 export function useGetApiV1AdminAuditLog<TData = Awaited<ReturnType<typeof getApiV1AdminAuditLog>>, TError = void>(
  params?: GetApiV1AdminAuditLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminAuditLog>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -284,6 +316,10 @@ export type GetApiV1AdminJobsQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type GetApiV1AdminJobsQueryError = void
 
 
+/**
+ * Returns a paginated list of background job history.
+ * @summary List background jobs
+ */
 export function useGetApiV1AdminJobs<TData = Awaited<ReturnType<typeof getApiV1AdminJobs>>, TError = void>(
  params: undefined |  GetApiV1AdminJobsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -294,6 +330,10 @@ export function useGetApiV1AdminJobs<TData = Awaited<ReturnType<typeof getApiV1A
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns a paginated list of background job history.
+ * @summary List background jobs
+ */
 export function useGetApiV1AdminJobs<TData = Awaited<ReturnType<typeof getApiV1AdminJobs>>, TError = void>(
  params?: GetApiV1AdminJobsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -304,14 +344,18 @@ export function useGetApiV1AdminJobs<TData = Awaited<ReturnType<typeof getApiV1A
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns a paginated list of background job history.
+ * @summary List background jobs
+ */
 export function useGetApiV1AdminJobs<TData = Awaited<ReturnType<typeof getApiV1AdminJobs>>, TError = void>(
  params?: GetApiV1AdminJobsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Returns a paginated list of background job history.
  * @summary List background jobs
  */
-
 export function useGetApiV1AdminJobs<TData = Awaited<ReturnType<typeof getApiV1AdminJobs>>, TError = void>(
  params?: GetApiV1AdminJobsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -372,25 +416,11 @@ export const getPostApiV1AdminJobsTriggerUrl = () => {
  */
 export const postApiV1AdminJobsTrigger = async (jobTriggerRequest: JobTriggerRequest, options?: Parameters<typeof customInstance>[1]): Promise<postApiV1AdminJobsTriggerResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<postApiV1AdminJobsTriggerResponse>(getPostApiV1AdminJobsTriggerUrl(),
+  return customInstance<postApiV1AdminJobsTriggerResponse>(getPostApiV1AdminJobsTriggerUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(jobTriggerRequest)
   }
 );}
@@ -434,6 +464,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1AdminJobsTriggerMutationVariables = {data: JobTriggerRequest}
 
     /**
+ * Asynchronously starts a background job of the specified type.
  * @summary Trigger a background job
  */
 export const usePostApiV1AdminJobsTrigger = <TError = void,
@@ -530,6 +561,7 @@ export type GetApiV1AdminJobsIdQueryResult = NonNullable<Awaited<ReturnType<type
 export type GetApiV1AdminJobsIdQueryError = void
 
 
+/** @summary Get job details */
 export function useGetApiV1AdminJobsId<TData = Awaited<ReturnType<typeof getApiV1AdminJobsId>>, TError = void>(
  id: Uuid, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobsId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -540,6 +572,7 @@ export function useGetApiV1AdminJobsId<TData = Awaited<ReturnType<typeof getApiV
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get job details */
 export function useGetApiV1AdminJobsId<TData = Awaited<ReturnType<typeof getApiV1AdminJobsId>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobsId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -550,14 +583,12 @@ export function useGetApiV1AdminJobsId<TData = Awaited<ReturnType<typeof getApiV
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get job details */
 export function useGetApiV1AdminJobsId<TData = Awaited<ReturnType<typeof getApiV1AdminJobsId>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobsId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get job details
- */
-
+/** @summary Get job details */
 export function useGetApiV1AdminJobsId<TData = Awaited<ReturnType<typeof getApiV1AdminJobsId>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobsId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -655,6 +686,10 @@ export type GetApiV1AdminJobsIdAuditQueryResult = NonNullable<Awaited<ReturnType
 export type GetApiV1AdminJobsIdAuditQueryError = void
 
 
+/**
+ * Get full chronological execution history for any job and its sub-items.
+ * @summary Get job audit history (Admin)
+ */
 export function useGetApiV1AdminJobsIdAudit<TData = Awaited<ReturnType<typeof getApiV1AdminJobsIdAudit>>, TError = void>(
  id: Uuid, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobsIdAudit>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -665,6 +700,10 @@ export function useGetApiV1AdminJobsIdAudit<TData = Awaited<ReturnType<typeof ge
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Get full chronological execution history for any job and its sub-items.
+ * @summary Get job audit history (Admin)
+ */
 export function useGetApiV1AdminJobsIdAudit<TData = Awaited<ReturnType<typeof getApiV1AdminJobsIdAudit>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobsIdAudit>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -675,14 +714,18 @@ export function useGetApiV1AdminJobsIdAudit<TData = Awaited<ReturnType<typeof ge
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Get full chronological execution history for any job and its sub-items.
+ * @summary Get job audit history (Admin)
+ */
 export function useGetApiV1AdminJobsIdAudit<TData = Awaited<ReturnType<typeof getApiV1AdminJobsIdAudit>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobsIdAudit>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Get full chronological execution history for any job and its sub-items.
  * @summary Get job audit history (Admin)
  */
-
 export function useGetApiV1AdminJobsIdAudit<TData = Awaited<ReturnType<typeof getApiV1AdminJobsIdAudit>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminJobsIdAudit>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -796,6 +839,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1AdminJobsIdRestartMutationVariables = {id: Uuid}
 
     /**
+ * Creates a new job using the original job's configuration. Only allowed for FAILED jobs.
  * @summary Restart a failed job
  */
 export const usePostApiV1AdminJobsIdRestart = <TError = void,
@@ -888,6 +932,10 @@ export type GetApiV1AdminMetricsQueryResult = NonNullable<Awaited<ReturnType<typ
 export type GetApiV1AdminMetricsQueryError = void
 
 
+/**
+ * Returns live aggregate counts for system health monitoring.
+ * @summary Get system metrics
+ */
 export function useGetApiV1AdminMetrics<TData = Awaited<ReturnType<typeof getApiV1AdminMetrics>>, TError = void>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminMetrics>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -898,6 +946,10 @@ export function useGetApiV1AdminMetrics<TData = Awaited<ReturnType<typeof getApi
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns live aggregate counts for system health monitoring.
+ * @summary Get system metrics
+ */
 export function useGetApiV1AdminMetrics<TData = Awaited<ReturnType<typeof getApiV1AdminMetrics>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminMetrics>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -908,14 +960,18 @@ export function useGetApiV1AdminMetrics<TData = Awaited<ReturnType<typeof getApi
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns live aggregate counts for system health monitoring.
+ * @summary Get system metrics
+ */
 export function useGetApiV1AdminMetrics<TData = Awaited<ReturnType<typeof getApiV1AdminMetrics>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminMetrics>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Returns live aggregate counts for system health monitoring.
  * @summary Get system metrics
  */
-
 export function useGetApiV1AdminMetrics<TData = Awaited<ReturnType<typeof getApiV1AdminMetrics>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1AdminMetrics>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient

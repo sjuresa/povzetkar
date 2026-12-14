@@ -132,6 +132,10 @@ export type GetApiV1JobsIdQueryResult = NonNullable<Awaited<ReturnType<typeof ge
 export type GetApiV1JobsIdQueryError = void
 
 
+/**
+ * Get job details for jobs initiated by the current user.
+ * @summary Get user job details
+ */
 export function useGetApiV1JobsId<TData = Awaited<ReturnType<typeof getApiV1JobsId>>, TError = void>(
  id: Uuid, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1JobsId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -142,6 +146,10 @@ export function useGetApiV1JobsId<TData = Awaited<ReturnType<typeof getApiV1Jobs
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Get job details for jobs initiated by the current user.
+ * @summary Get user job details
+ */
 export function useGetApiV1JobsId<TData = Awaited<ReturnType<typeof getApiV1JobsId>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1JobsId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -152,14 +160,18 @@ export function useGetApiV1JobsId<TData = Awaited<ReturnType<typeof getApiV1Jobs
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Get job details for jobs initiated by the current user.
+ * @summary Get user job details
+ */
 export function useGetApiV1JobsId<TData = Awaited<ReturnType<typeof getApiV1JobsId>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1JobsId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Get job details for jobs initiated by the current user.
  * @summary Get user job details
  */
-
 export function useGetApiV1JobsId<TData = Awaited<ReturnType<typeof getApiV1JobsId>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1JobsId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -257,6 +269,10 @@ export type GetApiV1JobsIdAuditQueryResult = NonNullable<Awaited<ReturnType<type
 export type GetApiV1JobsIdAuditQueryError = void
 
 
+/**
+ * Get chronological execution history for the specified job and its sub-items.
+ * @summary Get job audit history
+ */
 export function useGetApiV1JobsIdAudit<TData = Awaited<ReturnType<typeof getApiV1JobsIdAudit>>, TError = void>(
  id: Uuid, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1JobsIdAudit>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -267,6 +283,10 @@ export function useGetApiV1JobsIdAudit<TData = Awaited<ReturnType<typeof getApiV
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Get chronological execution history for the specified job and its sub-items.
+ * @summary Get job audit history
+ */
 export function useGetApiV1JobsIdAudit<TData = Awaited<ReturnType<typeof getApiV1JobsIdAudit>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1JobsIdAudit>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -277,14 +297,18 @@ export function useGetApiV1JobsIdAudit<TData = Awaited<ReturnType<typeof getApiV
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Get chronological execution history for the specified job and its sub-items.
+ * @summary Get job audit history
+ */
 export function useGetApiV1JobsIdAudit<TData = Awaited<ReturnType<typeof getApiV1JobsIdAudit>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1JobsIdAudit>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Get chronological execution history for the specified job and its sub-items.
  * @summary Get job audit history
  */
-
 export function useGetApiV1JobsIdAudit<TData = Awaited<ReturnType<typeof getApiV1JobsIdAudit>>, TError = void>(
  id: Uuid, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1JobsIdAudit>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient

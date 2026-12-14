@@ -125,6 +125,10 @@ export type GetApiV1DashboardQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type GetApiV1DashboardQueryError = void
 
 
+/**
+ * Aggregated convenience endpoint for the frontend dashboard to prevent N+1 requests.
+ * @summary Get Dashboard Data
+ */
 export function useGetApiV1Dashboard<TData = Awaited<ReturnType<typeof getApiV1Dashboard>>, TError = void>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Dashboard>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -135,6 +139,10 @@ export function useGetApiV1Dashboard<TData = Awaited<ReturnType<typeof getApiV1D
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Aggregated convenience endpoint for the frontend dashboard to prevent N+1 requests.
+ * @summary Get Dashboard Data
+ */
 export function useGetApiV1Dashboard<TData = Awaited<ReturnType<typeof getApiV1Dashboard>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Dashboard>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -145,14 +153,18 @@ export function useGetApiV1Dashboard<TData = Awaited<ReturnType<typeof getApiV1D
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Aggregated convenience endpoint for the frontend dashboard to prevent N+1 requests.
+ * @summary Get Dashboard Data
+ */
 export function useGetApiV1Dashboard<TData = Awaited<ReturnType<typeof getApiV1Dashboard>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Dashboard>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Aggregated convenience endpoint for the frontend dashboard to prevent N+1 requests.
  * @summary Get Dashboard Data
  */
-
 export function useGetApiV1Dashboard<TData = Awaited<ReturnType<typeof getApiV1Dashboard>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Dashboard>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient

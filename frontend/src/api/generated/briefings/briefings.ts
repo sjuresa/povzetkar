@@ -146,6 +146,10 @@ export type GetApiV1BriefingsQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type GetApiV1BriefingsQueryError = void
 
 
+/**
+ * Retrieves a paginated list of briefings for the current user.
+ * @summary Get all briefings
+ */
 export function useGetApiV1Briefings<TData = Awaited<ReturnType<typeof getApiV1Briefings>>, TError = void>(
  params: undefined |  GetApiV1BriefingsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Briefings>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -156,6 +160,10 @@ export function useGetApiV1Briefings<TData = Awaited<ReturnType<typeof getApiV1B
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of briefings for the current user.
+ * @summary Get all briefings
+ */
 export function useGetApiV1Briefings<TData = Awaited<ReturnType<typeof getApiV1Briefings>>, TError = void>(
  params?: GetApiV1BriefingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Briefings>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -166,14 +174,18 @@ export function useGetApiV1Briefings<TData = Awaited<ReturnType<typeof getApiV1B
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of briefings for the current user.
+ * @summary Get all briefings
+ */
 export function useGetApiV1Briefings<TData = Awaited<ReturnType<typeof getApiV1Briefings>>, TError = void>(
  params?: GetApiV1BriefingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Briefings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves a paginated list of briefings for the current user.
  * @summary Get all briefings
  */
-
 export function useGetApiV1Briefings<TData = Awaited<ReturnType<typeof getApiV1Briefings>>, TError = void>(
  params?: GetApiV1BriefingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Briefings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -276,6 +288,10 @@ export type GetApiV1BriefingsIdQueryResult = NonNullable<Awaited<ReturnType<type
 export type GetApiV1BriefingsIdQueryError = void
 
 
+/**
+ * Retrieves a specific briefing by its ID.
+ * @summary Get briefing by ID
+ */
 export function useGetApiV1BriefingsId<TData = Awaited<ReturnType<typeof getApiV1BriefingsId>>, TError = void>(
  id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1BriefingsId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -286,6 +302,10 @@ export function useGetApiV1BriefingsId<TData = Awaited<ReturnType<typeof getApiV
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a specific briefing by its ID.
+ * @summary Get briefing by ID
+ */
 export function useGetApiV1BriefingsId<TData = Awaited<ReturnType<typeof getApiV1BriefingsId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1BriefingsId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -296,14 +316,18 @@ export function useGetApiV1BriefingsId<TData = Awaited<ReturnType<typeof getApiV
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a specific briefing by its ID.
+ * @summary Get briefing by ID
+ */
 export function useGetApiV1BriefingsId<TData = Awaited<ReturnType<typeof getApiV1BriefingsId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1BriefingsId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves a specific briefing by its ID.
  * @summary Get briefing by ID
  */
-
 export function useGetApiV1BriefingsId<TData = Awaited<ReturnType<typeof getApiV1BriefingsId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1BriefingsId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -412,6 +436,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1BriefingsIdShareMutationVariables = {id: number}
 
     /**
+ * Generates a public UUID for the briefing to enable unauthenticated access.
  * @summary Enable sharing for a briefing
  */
 export const usePostApiV1BriefingsIdShare = <TError = void,
@@ -515,6 +540,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1BriefingsIdUnshareMutationVariables = {id: number}
 
     /**
+ * Removes the public UUID for the briefing to disable unauthenticated access.
  * @summary Disable sharing for a briefing
  */
 export const usePostApiV1BriefingsIdUnshare = <TError = void,

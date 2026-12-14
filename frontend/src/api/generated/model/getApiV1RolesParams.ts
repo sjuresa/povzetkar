@@ -6,7 +6,7 @@
  */
 
 export type GetApiV1RolesParams = {
-page?: number;
-size?: number;
-sort?: string[];
+  page?: number;
+  size?: number;
+  sort?: string[];
 };

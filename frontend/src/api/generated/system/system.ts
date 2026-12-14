@@ -113,6 +113,10 @@ export type GetApiV1SystemMetadataQueryResult = NonNullable<Awaited<ReturnType<t
 export type GetApiV1SystemMetadataQueryError = unknown
 
 
+/**
+ * Returns current version, status and release info.
+ * @summary Get system metadata
+ */
 export function useGetApiV1SystemMetadata<TData = Awaited<ReturnType<typeof getApiV1SystemMetadata>>, TError = unknown>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SystemMetadata>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -123,6 +127,10 @@ export function useGetApiV1SystemMetadata<TData = Awaited<ReturnType<typeof getA
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns current version, status and release info.
+ * @summary Get system metadata
+ */
 export function useGetApiV1SystemMetadata<TData = Awaited<ReturnType<typeof getApiV1SystemMetadata>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SystemMetadata>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -133,14 +141,18 @@ export function useGetApiV1SystemMetadata<TData = Awaited<ReturnType<typeof getA
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns current version, status and release info.
+ * @summary Get system metadata
+ */
 export function useGetApiV1SystemMetadata<TData = Awaited<ReturnType<typeof getApiV1SystemMetadata>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SystemMetadata>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Returns current version, status and release info.
  * @summary Get system metadata
  */
-
 export function useGetApiV1SystemMetadata<TData = Awaited<ReturnType<typeof getApiV1SystemMetadata>>, TError = unknown>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SystemMetadata>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient

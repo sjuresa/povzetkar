@@ -6,6 +6,6 @@
  */
 
 export type GetApiV1SourcesIdItemsParams = {
-page?: number;
-size?: number;
+  page?: number;
+  size?: number;
 };

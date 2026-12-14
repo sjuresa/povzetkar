@@ -7,9 +7,9 @@
 import type { AccountStatus } from './accountStatus';
 
 export type GetApiV1UsersParams = {
-accountStatus?: AccountStatus;
-email?: string;
-page?: number;
-size?: number;
-sort?: string[];
+  accountStatus?: AccountStatus;
+  email?: string;
+  page?: number;
+  size?: number;
+  sort?: string[];
 };
