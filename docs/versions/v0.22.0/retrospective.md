@@ -90,3 +90,25 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 - POV-247: the newer `typescript-eslint` and `sonarjs` moved the `eslint` baseline — take the count from the
   [walkthrough](POV-241-walkthrough.md) §1.
 - POV-245: more hardcoded English strings are noted in the backlog (pagination, "Total Users").
+
+### POV-247 — Frontend lint debt cleanup: restore a green ESLint baseline
+
+**Why it deviated:** the facts are in the [walkthrough](POV-247-walkthrough.md) §2 and §4.
+
+- A rule-satisfying refactor can change behaviour at the edges: moving a hook above an early return also moves its
+  side effect, so the effect needs the same condition inside.
+
+**Technical findings:**
+
+- `sonarjs/function-return-type` flags a function with returns of different types even when it is annotated
+  `: ReactNode`; one returned conditional expression passes. In components, set a `ReactNode` variable before the
+  `return` instead of writing a render helper with several returns.
+- `eslint --fix` for `no-unnecessary-type-assertion` can leave unused type imports and `(x).y` behind; lint and type
+  check again after it.
+
+**Feed-forward:**
+
+- CI fails on any lint error or warning from now on; run `npm run lint -- --max-warnings 0` in `frontend/` before the
+  pre-commit review (`verification.md`).
+- The ESLint 10 group (backlog "Frontend major upgrades" (c)) can start from a clean baseline: every finding after
+  the upgrade is the upgrade's own.
