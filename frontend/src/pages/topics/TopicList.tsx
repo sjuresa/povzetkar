@@ -15,6 +15,8 @@ import type { Topic } from '../../api/generated/model';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { TriggerOrchestrationModal } from '../../components/topics/TriggerOrchestrationModal';
+import { formatNumericDate } from '../../util/format';
+import { apiErrorReason } from '../../util/apiError';
 
 interface TopicListProps {
   onEdit?: (topic: Topic) => void;
@@ -29,7 +31,7 @@ export const TopicList: React.FC<TopicListProps> = ({
   showActiveOnly = false,
   readonly = false,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [triggerTopic, setTriggerTopic] = React.useState<Topic | null>(null);
 
@@ -47,8 +49,7 @@ export const TopicList: React.FC<TopicListProps> = ({
       toast.success(t('topics.list.delete_success'));
       void queryClient.invalidateQueries({ queryKey: ['/api/v1/topics'] });
     } catch (err: unknown) {
-      const errorObj = err as { message?: string };
-      toast.error(t('topics.list.delete_failed', { message: errorObj.message }));
+      toast.error(t('topics.list.delete_failed', { message: apiErrorReason(err) ?? t('common.unknownError') }));
     }
   };
 
@@ -161,7 +162,7 @@ export const TopicList: React.FC<TopicListProps> = ({
             <div className="flex flex-col space-y-3">
               <div className="flex items-center text-[var(--color-text-secondary)] font-bold text-xs uppercase tracking-tight">
                 <Clock className="w-4 h-4 mr-3 text-[var(--color-text-secondary)] opacity-60"  strokeWidth={1.5}/>
-                {topic.lastRunDate ? new Date(topic.lastRunDate).toLocaleDateString() : t('topics.list.never_run')}
+                {topic.lastRunDate ? formatNumericDate(topic.lastRunDate, i18n.language) : t('topics.list.never_run')}
               </div>
               <div className="flex items-center text-[var(--color-text-secondary)] font-bold text-xs uppercase tracking-tight">
                 <CheckCircle2 className="w-4 h-4 mr-3 text-[var(--color-text-secondary)] opacity-60"  strokeWidth={1.5}/>
@@ -185,7 +186,7 @@ export const TopicList: React.FC<TopicListProps> = ({
               )}
             </div>
             <div className="flex flex-col items-end opacity-40">
-              <span className="text-[10px] font-black uppercase text-[var(--color-text-secondary)] tracking-tighter mb-0.5">Version</span>
+              <span className="text-[10px] font-black uppercase text-[var(--color-text-secondary)] tracking-tighter mb-0.5">{t('topics.list.version')}</span>
               <span className="text-xs text-[var(--color-text-primary)] font-mono font-bold">
                 {topic.version}
               </span>

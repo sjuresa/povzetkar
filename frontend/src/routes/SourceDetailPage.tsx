@@ -21,11 +21,11 @@ import {
 } from 'lucide-react';
 import { cn } from '../util/cn';
 import { notFoundIsAnAnswer } from '../util/queryOptions';
-import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { SummaryModal } from '../components/admin/SummaryModal';
 import { YoutubeIcon } from '../components/ui/YoutubeIcon';
+import { formatNumber, formatShortDateTime } from '../util/format';
 
 /**
  * Helper to format duration in seconds to MM:SS or HH:MM:SS
@@ -62,7 +62,7 @@ const getStatusSelectClasses = (status?: ProcessingStatus) => {
  */
 
 export function SourceDetailPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { sourceId } = useParams({ strict: false });
   const id = typeof sourceId === 'string' ? parseInt(sourceId, 10) : 0;
   // The generated guard only skips null/undefined; NaN (non-numeric route param) and ids ≤ 0 must not reach the API
@@ -86,10 +86,10 @@ export function SourceDetailPage() {
   const handleStatusChange = (itemId: number, newStatus: ProcessingStatus) => {
     updateStatus({ id: itemId, data: { status: newStatus } }, {
       onSuccess: () => {
-        toast.success('Status updated');
+        toast.success(t('sources.detail.statusUpdated'));
         void queryClient.invalidateQueries({ queryKey: getGetApiV1SourcesIdItemsQueryKey(id) });
       },
-      onError: () => toast.error('Failed to update status'),
+      onError: () => toast.error(t('sources.detail.statusUpdateFailed')),
     });
   };
 
@@ -139,7 +139,7 @@ export function SourceDetailPage() {
     tableRows = (
       <tr>
         <td colSpan={5} className="px-6 py-12 text-center text-[var(--color-text-secondary)] italic">
-          No items found for this source yet.
+          {t('sources.detail.noItems')}
         </td>
       </tr>
     );
@@ -150,7 +150,7 @@ export function SourceDetailPage() {
           <td className="px-6 py-4">
             <div className="flex flex-col">
               <span className="text-sm font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-action-primary)] transition-colors line-clamp-1">
-                {item.title || 'Untitled Item'}
+                {item.title || t('common.untitled')}
               </span>
             </div>
           </td>
@@ -181,7 +181,7 @@ export function SourceDetailPage() {
           <td className="px-6 py-4">
             <div className="flex items-center text-xs text-[var(--color-text-secondary)] font-mono">
               <Clock size={12} className="mr-1.5"  strokeWidth={1.5}/>
-              {item.publishedAt ? format(new Date(item.publishedAt), 'MMM d, HH:mm') : 'Unknown'}
+              {item.publishedAt ? formatShortDateTime(item.publishedAt, i18n.language) : t('common.unknown')}
             </div>
           </td>
           <td className="px-6 py-4 text-right">
@@ -190,7 +190,7 @@ export function SourceDetailPage() {
                 <button 
                   onClick={() => setSummaryItemId(item.id as number)}
                   className="inline-flex items-center p-2 text-[var(--color-action-primary)] hover:text-[var(--color-action-hover)] transition-colors"
-                  title="View Summary"
+                  title={t('sources.detail.viewSummary')}
                 >
                   <FileText size={16}  strokeWidth={1.5}/>
                 </button>
@@ -200,7 +200,7 @@ export function SourceDetailPage() {
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="inline-flex items-center p-2 text-[var(--color-text-secondary)] hover:text-[var(--color-action-primary)] transition-colors"
-                title="View Original"
+                title={t('sources.detail.viewOriginal')}
               >
                 <ExternalLink size={16}  strokeWidth={1.5}/>
               </a>
@@ -246,7 +246,7 @@ export function SourceDetailPage() {
                   rel="noopener noreferrer"
                   className="text-xs text-[var(--color-action-primary)] hover:underline flex items-center"
                 >
-                  Visit Source <ExternalLink size={12} className="ml-1"  strokeWidth={1.5}/>
+                  {t('sources.detail.visitSource')} <ExternalLink size={12} className="ml-1"  strokeWidth={1.5}/>
                 </a>
               </div>
             </div>
@@ -254,8 +254,8 @@ export function SourceDetailPage() {
 
           <div className="flex items-center space-x-4">
             <div className="glass border border-[var(--color-border-subtle)] rounded-xl md:rounded-[28px] px-6 py-3 text-center">
-              <div className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest mb-1">Items Cached</div>
-              <div className="text-2xl font-mono font-extrabold text-[var(--color-text-primary)]">{totalCount.toLocaleString()}</div>
+              <div className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest mb-1">{t('sources.detail.itemsCached')}</div>
+              <div className="text-2xl font-mono font-extrabold text-[var(--color-text-primary)]">{formatNumber(totalCount, i18n.language)}</div>
             </div>
           </div>
         </div>
@@ -266,15 +266,15 @@ export function SourceDetailPage() {
         <div className="max-w-3xl">
           <h3 className="text-lg font-bold text-[var(--color-text-primary)] mb-4 flex items-center">
             <FileText size={18} className="mr-2 text-[var(--color-action-primary)]"  strokeWidth={1.5}/>
-            Description
+            {t('sources.detail.description')}
           </h3>
           <p className="text-[var(--color-text-secondary)] leading-relaxed italic">
-            {source.description || 'No detailed description available for this source.'}
+            {source.description || t('sources.detail.noDescription')}
           </p>
           
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mt-10">
             <div>
-              <div className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest mb-2">Platform</div>
+              <div className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest mb-2">{t('sources.detail.platform')}</div>
               <div className="flex items-center space-x-2">
                 <div className={cn(
                   "px-2 py-1 rounded text-[10px] font-bold",
@@ -285,9 +285,9 @@ export function SourceDetailPage() {
               </div>
             </div>
             <div>
-              <div className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest mb-2">Followers</div>
+              <div className="text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest mb-2">{t('sources.detail.followers')}</div>
               <div className="text-sm font-bold text-[var(--color-text-primary)]">
-                {source.subscriberCount?.toLocaleString() || '0'}
+                {formatNumber(source.subscriberCount ?? 0, i18n.language)}
               </div>
             </div>
           </div>
@@ -297,7 +297,7 @@ export function SourceDetailPage() {
       {/* Items Section */}
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <h3 className="text-2xl font-bold text-[var(--color-text-primary)] tracking-tight">Recent Content Items</h3>
+          <h3 className="text-2xl font-bold text-[var(--color-text-primary)] tracking-tight">{t('sources.detail.recentItems')}</h3>
         </div>
 
         <div className="glass border border-[var(--color-border-subtle)] rounded-xl md:rounded-[28px] overflow-hidden shadow-2xl shadow-black/20">
@@ -305,11 +305,11 @@ export function SourceDetailPage() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[var(--color-surface-deep)]/50 border-b border-[var(--color-border-subtle)]">
-                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">Item / Title</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">Status</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">Duration</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">Published</th>
-                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest text-right">Actions</th>
+                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">{t('sources.detail.column.item')}</th>
+                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">{t('sources.detail.column.status')}</th>
+                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">{t('sources.detail.column.duration')}</th>
+                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">{t('sources.detail.column.published')}</th>
+                  <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest text-right">{t('sources.detail.column.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--color-border-subtle)]/30">

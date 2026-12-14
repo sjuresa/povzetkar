@@ -45,7 +45,7 @@ export function RecentBriefingList({ briefings }: Readonly<RecentBriefingListPro
                 <div className="flex items-center space-x-2 text-xs text-[var(--color-text-secondary)]">
                   <span className="text-interactive">{briefing.topicName}</span>
                   <span>•</span>
-                  <span>{briefing.briefingDate ? new Date(briefing.briefingDate).toLocaleDateString(i18n.language) : 'Recently'}</span>
+                  <span>{briefing.briefingDate ? new Date(briefing.briefingDate).toLocaleDateString(i18n.language) : t('dashboard.recently')}</span>
                 </div>
               </div>
             </div>

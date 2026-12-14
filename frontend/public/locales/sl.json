@@ -37,7 +37,15 @@
     "delete": "Izbriši",
     "generated_by": "Ustvaril Povzetkar",
     "close": "Zapri",
-    "summary": "Povzetek"
+    "summary": "Povzetek",
+    "unknown": "Neznano",
+    "untitled": "Element brez naslova",
+    "user": "Uporabnik",
+    "clearFilters": "Počisti filtre",
+    "thumbnail": "Sličica",
+    "sourceThumbnail": "Sličica vira",
+    "tagline": "AI zbiralnik informacij",
+    "unknownError": "Neznana napaka"
   },
   "profile": {
     "title": "Tvoj profil",
@@ -48,7 +56,12 @@
     "provider": "Ponudnik avtentikacije",
     "roles": "Vloge",
     "permissions": "Pravice",
-    "no_permissions": "Nimaš dodeljenih posebnih pravic."
+    "no_permissions": "Nimaš dodeljenih posebnih pravic.",
+    "loading": "Nalaganje profila ...",
+    "sessionIncomplete": "Nepopolna seja",
+    "sessionIncompleteDesc": "Tvojih uporabniških podatkov ni bilo mogoče pridobiti. Poskusi se prijaviti znova.",
+    "reauthenticate": "Ponovno se prijavi",
+    "standardProvider": "Standardna"
   },
   "dashboard": {
     "title": "Nadzorna plošča",
@@ -76,7 +89,8 @@
       "action": "Dodaj prvo temo",
       "help": "Potrebuješ pomoč?",
       "guide": "Vodnik za hiter začetek prihaja kmalu"
-    }
+    },
+    "recently": "Nedavno"
   },
   "sources": {
     "library": {
@@ -94,7 +108,26 @@
     },
     "detail": {
       "not_found": "Vir ni najden",
-      "back_to_library": "Nazaj v knjižnico"
+      "back_to_library": "Nazaj v knjižnico",
+      "statusUpdated": "Status posodobljen",
+      "statusUpdateFailed": "Statusa ni bilo mogoče posodobiti",
+      "noItems": "Za ta vir še ni elementov.",
+      "viewSummary": "Poglej povzetek",
+      "viewOriginal": "Odpri izvirnik",
+      "visitSource": "Obišči vir",
+      "itemsCached": "Shranjeni elementi",
+      "description": "Opis",
+      "noDescription": "Za ta vir ni podrobnega opisa.",
+      "platform": "Platforma",
+      "followers": "Sledilci",
+      "recentItems": "Zadnji elementi",
+      "column": {
+        "item": "Element / naslov",
+        "status": "Status",
+        "duration": "Trajanje",
+        "published": "Objavljeno",
+        "actions": "Akcije"
+      }
     }
   },
   "topics": {
@@ -135,7 +168,8 @@
       "sources_count_one": "{{count}} vir",
       "sources_count_two": "{{count}} vira",
       "sources_count_few": "{{count}} viri",
-      "sources_count_other": "{{count}} virov"
+      "sources_count_other": "{{count}} virov",
+      "version": "Različica"
     },
     "status": {
       "active": "Aktivno",
@@ -143,6 +177,7 @@
     },
     "form": {
       "name_label": "Ime teme",
+      "error_name_min": "Ime mora imeti vsaj 3 znake",
       "name_placeholder": "npr. Dnevne AI novice",
       "enabled_label": "Omogočeno",
       "prompt_label": "Predloga navodila",
@@ -173,7 +208,8 @@
         "cancel_button": "Prekliči",
         "error_identifier_required": "Identifikator je obvezen",
         "validation_error_not_found": "YouTube kanala ni mogoče najti. Preveri handle, URL ali ID.",
-        "validation_warning_api": "Preverjanje kanala trenutno ni na voljo. Poskusi znova pozneje."
+        "validation_warning_api": "Preverjanje kanala trenutno ni na voljo. Poskusi znova pozneje.",
+        "found": "Najden:"
       },
       "search_modal": {
         "title": "Dodaj vir vsebine",
@@ -202,7 +238,8 @@
         "preview_only_tip": "Samo pridobi elemente, ne generiraj povzetkov",
         "submit_button": "Zaženi orkestracijo",
         "triggering": "Sprožanje..."
-      }
+      },
+      "removeSource": "Odstrani vir"
     }
   },
   "admin": {
@@ -317,7 +354,8 @@
         "action_failed": "Dejanje {{action}} ni uspelo. Poskusi znova.",
         "cannot_self_disable": "Lastnega računa ne moreš onemogočiti.",
         "last_admin_required": "Zadnjega skrbnika v sistemu ni mogoče onemogočiti."
-      }
+      },
+      "total": "Vsi uporabniki"
     }
   },
   "contentManagement": {
@@ -338,7 +376,8 @@
       "viewSummary": "Poglej povzetek",
       "generateSummary": "Generiraj povzetek",
       "generating": "Generiram...",
-      "noItems": "Ni najdenih elementov za trenutne filtre."
+      "noItems": "Ni najdenih elementov za trenutne filtre.",
+      "general": "Splošno"
     },
     "modal": {
       "title": "AI povzetek vsebine",
@@ -348,8 +387,10 @@
       "duration": "Trajanje",
       "notAvailable": "Povzetek ni na voljo",
       "notAvailableSub": "Zahtevanega povzetka ni bilo mogoče pridobiti.",
-      "close": "Zapri bralnik"
-    }
+      "close": "Zapri bralnik",
+      "noAnalysis": "Za ta element ni analize."
+    },
+    "globalItems": "Vsi elementi"
   },
   "landing": {
     "meta": {
@@ -510,15 +551,15 @@
     ],
     "roadmap_phases": [
       {
-        "title": "v1.0: RAG & Conversational Interface",
+        "title": "v1.0: RAG in pogovorni vmesnik",
         "desc": "Dostava osrednje funkcionalnosti \"interaktivnega poročila\" (RAG pipeline) ter zaključek serije **Utrjevanja produkcije** s samodejnimi varnostnimi kopijami baz in postopki okrevanja."
       },
       {
-        "title": "v1.1: Expansion & Advanced Analytics",
+        "title": "v1.1: Širitev in napredna analitika",
         "desc": "Razširitev platforminih sposobnosti zbiranja in sestavljanja informacij z dodajanjem novih podatkovnih virov in analitičnih funkcij."
       },
       {
-        "title": "v1.2: Content Creation & Refinement",
+        "title": "v1.2: Ustvarjanje in izpopolnjevanje vsebin",
         "desc": ""
       }
     ],
@@ -570,7 +611,10 @@
     "executiveSummary": "Bistvo dneva",
     "fullBriefing": "Podrobni povzetki",
     "sourceItems": "Izvorni material",
-    "sourcesCount": "{{count}} analiziranih virov",
+    "sourcesCount_one": "{{count}} analiziran vir",
+    "sourcesCount_two": "{{count}} analizirana vira",
+    "sourcesCount_few": "{{count}} analizirani viri",
+    "sourcesCount_other": "{{count}} analiziranih virov",
     "openOriginal": "Odpri izvornik",
     "seeSummary": "Poglej povzetek",
     "notFound": "Pregled ni najden",
@@ -603,6 +647,11 @@
         "exportDataError": "Napaka pri pripravi podatkov za izvoz",
         "markdownSuccess": "Markdown uspešno izvožen",
         "htmlSuccess": "HTML uspešno izvožen (pripravljeno za tisk)"
+      },
+      "document": {
+        "topic": "Tema",
+        "date": "Datum",
+        "videoHighlight": "Bistvo"
       }
     },
     "unknownAuthor": "Neznan avtor"
@@ -689,5 +738,79 @@
     "approved": {
       "toast": "Tvoj račun je odobren — dobrodošel v Povzetkarju!"
     }
+  },
+  "pagination": {
+    "showingPage": "Stran",
+    "of": "od",
+    "previous": "Prejšnja",
+    "next": "Naslednja"
+  },
+  "errors": {
+    "page": {
+      "title": "Nekaj se je zalomilo",
+      "message": "Pri nalaganju strani je šlo nekaj narobe. Ekipa je obveščena.",
+      "toDashboard": "Pojdi na Nadzorno ploščo",
+      "refresh": "Poskusi osvežiti"
+    },
+    "boundary": {
+      "title": "Nekaj je šlo narobe",
+      "message": "Prišlo je do nepričakovane napake in aplikacija ne more nadaljevati.",
+      "home": "Na začetno stran"
+    }
+  },
+  "shell": {
+    "brandLabel": "Povzetkar – Nadzorna plošča",
+    "live": "V živo",
+    "stream": "Sprotni tok: {{status}}",
+    "connection": {
+      "connected": "povezan",
+      "connecting": "povezovanje",
+      "disconnected": "brez povezave"
+    }
+  },
+  "audit": {
+    "title": "Revizijske sledi",
+    "subtitle": "Spremljaj vse dohodne API zahtevke in sistemske dogodke. S filtri zoži tehnične težave ali sledi dejavnosti uporabnikov.",
+    "databaseState": "Stanje baze",
+    "entries_one": "{{formatted}} zapis",
+    "entries_two": "{{formatted}} zapisa",
+    "entries_few": "{{formatted}} zapisi",
+    "entries_other": "{{formatted}} zapisov",
+    "filters": {
+      "title": "Filtri revizijskih sledi",
+      "subtitle": "Iskanje po tehničnih dnevnikih API zahtevkov",
+      "collapse": "Skrči",
+      "refine": "Izpopolni iskanje",
+      "userId": "ID uporabnika",
+      "httpMethod": "HTTP metoda",
+      "anyMethod": "Katera koli metoda",
+      "statusCode": "Statusna koda",
+      "correlationId": "Korelacijski ID",
+      "tracePlaceholder": "ID sledi (lahko delni)",
+      "example": "npr. {{value}}",
+      "apply": "Uporabi filter"
+    },
+    "column": {
+      "time": "Čas",
+      "method": "Metoda",
+      "path": "Pot",
+      "status": "Status",
+      "userId": "ID uporabnika",
+      "duration": "Trajanje"
+    },
+    "anonymous": "Anonimno",
+    "empty": "Ni zapisov, ki bi ustrezali pogojem."
+  },
+  "events": {
+    "jobStarted": "Opravilo se je začelo: {{job}}",
+    "jobStartedDesc": "Obdelava podatkov{{details}} ...",
+    "jobCompleted": "Opravilo zaključeno: {{job}}",
+    "jobCompletedDesc": "Uspešno obdelano{{details}}.",
+    "jobFailed": "Opravilo ni uspelo: {{job}}",
+    "jobFailedDesc": "Pri obdelavi je prišlo do napake{{details}}.",
+    "orchestrationComplete": "Orkestracija zaključena",
+    "orchestrationFinished": "Orkestracija je končana",
+    "orchestrationPreview": "Predogled orkestracije",
+    "previewFinished": "Predogled je končan"
   }
 }

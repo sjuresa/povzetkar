@@ -6,6 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import type { TopicCreate, Topic, TopicPatch } from '../../api/generated/model';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { apiErrorReason } from '../../util/apiError';
 import { usePostApiV1Topics, usePatchApiV1TopicsId, useGetApiV1TopicsDefaultPromptTemplate } from '../../api/generated/topics/topics';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,8 +16,9 @@ import { SourceSearchModal } from '../../components/topics/SourceSearchModal';
 import { fromExistingSource, isAlreadySelected, toTopicSources, type SelectedSource } from '../../components/topics/selectedSource';
 import { useOnboardingStore, type OnboardingStep } from '../../store/onboardingStore';
 
-const topicSchema = z.object({
-  name: z.string().min(3, 'Name must be at least 3 characters'),
+// Built per render so the validation message follows the app language
+const buildTopicSchema = (t: TFunction) => z.object({
+  name: z.string().min(3, t('topics.form.error_name_min')),
   enabled: z.boolean(),
   promptTemplate: z.string(),
   sourceIds: z.array(z.number()),
@@ -23,7 +26,7 @@ const topicSchema = z.object({
   useDefaultTemplate: z.boolean().optional(),
 });
 
-type TopicFormData = z.infer<typeof topicSchema>;
+type TopicFormData = z.infer<ReturnType<typeof buildTopicSchema>>;
 
 interface DefaultTemplateResponse {
   template: string;
@@ -64,7 +67,7 @@ export const TopicForm: React.FC<TopicFormProps> = ({ initialData, onSuccess, on
     watch,
     setValue,
   } = useForm<TopicFormData>({
-    resolver: zodResolver(topicSchema),
+    resolver: zodResolver(buildTopicSchema(t)),
     defaultValues: {
       name: initialData?.name || '',
       enabled: initialData?.enabled ?? true,
@@ -134,8 +137,7 @@ export const TopicForm: React.FC<TopicFormProps> = ({ initialData, onSuccess, on
       void queryClient.invalidateQueries({ queryKey: ['/api/v1/sources'] });
       onSuccess();
     } catch (error: unknown) {
-      const err = error as { response?: { data?: { error?: { message?: string } } }; message?: string };
-      const message = err.response?.data?.error?.message || err.message;
+      const message = apiErrorReason(error) ?? t('common.unknownError');
       toast.error(t('topics.form.save_failed', { message }));
     }
   };
@@ -254,7 +256,7 @@ export const TopicForm: React.FC<TopicFormProps> = ({ initialData, onSuccess, on
                       type="button"
                       onClick={() => handleRemoveSource(source.key)}
                       className="p-2 text-[var(--color-text-secondary)] hover:text-[var(--color-status-error)] hover:bg-[var(--color-bg-primary)] rounded-xl transition-all shrink-0"
-                      title="Remove source"
+                      title={t('topics.form.removeSource')}
                     >
                       <X className="w-4 h-4"  strokeWidth={1.5}/>
                     </button>

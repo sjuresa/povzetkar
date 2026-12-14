@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import type { ContentItem } from '../../api/generated/model/contentItem';
 import { ProcessingStatus } from '../../api/generated/model/processingStatus';
@@ -10,6 +9,7 @@ import {
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, X, FileText, Sparkles, Play, Globe } from 'lucide-react';
+import { formatShortDateTime } from '../../util/format';
 
 interface ContentItemTableProps {
   items: ContentItem[];
@@ -47,7 +47,7 @@ const updateItemInList = (oldData: ContentItemsCache | undefined, id: number, up
 };
 
 export function ContentItemTable({ items, onViewSummary }: Readonly<ContentItemTableProps>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const { mutate: updateStatus, isPending } = usePostApiV1ContentItemsIdCommandsStatus();
   const { mutate: generateSummary, isPending: isGenerating } = usePostApiV1ContentItemsIdCommandsGenerateSummary();
@@ -109,7 +109,7 @@ export function ContentItemTable({ items, onViewSummary }: Readonly<ContentItemT
                     {item.title}
                   </a>
                   <div className="flex items-center space-x-2 text-[10px] text-[var(--color-text-secondary)] font-bold uppercase tracking-tight">
-                     <span>{item.publishedAt ? format(new Date(item.publishedAt), 'MMM dd, HH:mm') : 'Unknown'}</span>
+                     <span>{item.publishedAt ? formatShortDateTime(item.publishedAt, i18n.language) : t('common.unknown')}</span>
                      <span>•</span>
                      <span>ID: {item.id}</span>
                   </div>
@@ -121,7 +121,7 @@ export function ContentItemTable({ items, onViewSummary }: Readonly<ContentItemT
 
             <div className="flex flex-wrap items-center gap-2 pt-2">
                <span className="text-[10px] font-black uppercase px-2 py-1 rounded-lg bg-[var(--color-bg-primary)] border border-[var(--color-border-primary)] text-[var(--color-action-primary)]">
-                 {item.topicName || 'General'}
+                 {item.topicName || t('contentManagement.table.general')}
                </span>
                <span className={`px-2 py-1 rounded-full text-[10px] font-black uppercase border ${getStatusColor(item.processingStatus)}`}>
                  {item.processingStatus}
@@ -194,7 +194,7 @@ export function ContentItemTable({ items, onViewSummary }: Readonly<ContentItemT
                         {item.title}
                       </a>
                       <div className="flex items-center space-x-2 text-[10px] text-[var(--color-text-secondary)]">
-                         <span>{item.publishedAt ? format(new Date(item.publishedAt), 'MMM dd, HH:mm') : 'Unknown'}</span>
+                         <span>{item.publishedAt ? formatShortDateTime(item.publishedAt, i18n.language) : t('common.unknown')}</span>
                          {item.durationSeconds && (
                            <>
                              <span>•</span>
@@ -206,7 +206,7 @@ export function ContentItemTable({ items, onViewSummary }: Readonly<ContentItemT
                   </td>
                   <td className="px-6 py-4">
                     <span className="text-xs font-semibold px-2 py-1 rounded-xl bg-[var(--color-bg-primary)] border border-[var(--color-border-primary)] text-[var(--color-action-primary)] border-[var(--color-action-primary)]/10">
-                      {item.topicName || 'General'}
+                      {item.topicName || t('contentManagement.table.general')}
                     </span>
                   </td>
                   <td className="px-6 py-4">

@@ -1,8 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useJobEvents } from './useJobEvents';
 import { useEventStore } from '../store/eventStore';
 import { toast } from 'sonner';
+import i18n from 'i18next';
+import en from '../../public/locales/en.json';
+import sl from '../../public/locales/sl.json';
 
 // Mock dependencies
 vi.mock('../store/eventStore', () => ({
@@ -44,6 +47,10 @@ let mockEventSourceInstance: MockEventSource | null = null;
 globalThis.EventSource = MockEventSource as unknown as typeof EventSource;
 
 describe('useJobEvents', () => {
+  beforeAll(async () => {
+    await i18n.init({ lng: 'en', resources: { en: { translation: en }, sl: { translation: sl } } });
+  });
+
   const updateJobStatus = vi.fn();
   const setLastEvent = vi.fn();
   const setConnectionStatus = vi.fn();
@@ -75,7 +82,7 @@ describe('useJobEvents', () => {
     mockEventSourceInstance!.emit('JOB_STATUS_CHANGED', eventPayload);
 
     expect(updateJobStatus).toHaveBeenCalledWith(jobData);
-    expect(toast.info).toHaveBeenCalledWith('Job Started: generate topic briefing', expect.objectContaining({
+    expect(toast.info).toHaveBeenCalledWith('Job Started: Topic Briefing', expect.objectContaining({
       description: expect.stringContaining('Processing information'),
     }));
     
@@ -96,6 +103,22 @@ describe('useJobEvents', () => {
     unmount();
     expect(closeSpy).toHaveBeenCalled();
     expect(setConnectionStatus).toHaveBeenCalledWith('disconnected');
+  });
+
+  it('writes toasts in the language chosen after the stream opened, without reconnecting', async () => {
+    const { rerender } = renderHook(() => useJobEvents());
+    const stream = mockEventSourceInstance;
+
+    await i18n.changeLanguage('sl');
+    rerender(); // as the app does on a language change: an effect depending on anything language-bound would rerun
+    stream!.emit('JOB_STATUS_CHANGED', { data: { jobId: '1', status: 'RUNNING', jobType: 'GENERATE_TOPIC_BRIEFING' } });
+    await i18n.changeLanguage('en');
+
+    expect(toast.info).toHaveBeenCalledWith('Opravilo se je začelo: Dnevni pregled teme', {
+      description: 'Obdelava podatkov ...',
+    });
+    expect(mockEventSourceInstance).toBe(stream);
+    expect(stream!.close).not.toHaveBeenCalled();
   });
 
   it('should NOT reconnect when unrelated store state changes', () => {

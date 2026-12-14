@@ -22,6 +22,7 @@ import { useOnboardingStore } from '../store/onboardingStore';
 import { YoutubeIcon } from '../components/ui/YoutubeIcon';
 import { REHYPE_PLUGINS } from '../utils/markdown';
 import { notFoundIsAnAnswer } from '../util/queryOptions';
+import { formatDate } from '../util/format';
 
 /**
  * BriefingDetailPage renders the full content of a single briefing.
@@ -176,7 +177,7 @@ export function BriefingDetailPage() {
                   {item.contentItem?.thumbnailUrl ? (
                     <img
                       src={item.contentItem.thumbnailUrl}
-                      alt={item.contentItem?.title || 'Thumbnail'}
+                      alt={item.contentItem?.title || t('common.thumbnail')}
                       className="w-full aspect-video rounded-xl object-cover bg-[var(--color-surface-deep)]"
                     />
                   ) : (
@@ -199,7 +200,7 @@ export function BriefingDetailPage() {
                       <span className="text-[10px] font-bold text-[var(--color-action-primary)] uppercase tracking-tight">{item.contentItem?.authorName}</span>
                       <span className="text-[10px] text-[var(--color-text-secondary)] opacity-40">•</span>
                       <span className="text-[10px] text-[var(--color-text-secondary)] opacity-60">
-                        {item.contentItem?.publishedAt && format(new Date(item.contentItem.publishedAt), 'MMM d, yyyy')}
+                        {item.contentItem?.publishedAt && formatDate(item.contentItem.publishedAt, i18n.language)}
                       </span>
                       {item.contentItem?.formattedDuration && (
                         <>
@@ -265,7 +266,7 @@ export function BriefingDetailPage() {
                                   {item.contentItem?.publishedAt && (
                                     <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-tight text-[var(--color-text-secondary)]">
                                       <Calendar className="w-3 h-3 text-[var(--color-status-success)]/70"  strokeWidth={1.5}/>
-                                      <span>{format(new Date(item.contentItem.publishedAt), 'MMM d, yyyy')}</span>
+                                      <span>{formatDate(item.contentItem.publishedAt, i18n.language)}</span>
                                       <span className="opacity-30 mx-0.5">•</span>
                                       <Clock className="w-3 h-3 text-[var(--color-action-primary)]/70"  strokeWidth={1.5}/>
                                       <span>{format(new Date(item.contentItem.publishedAt), 'HH:mm')}</span>
@@ -332,7 +333,7 @@ export function BriefingDetailPage() {
           Povzetkar AI
         </p>
         <p className="text-[10px] text-[var(--color-text-secondary)] font-medium uppercase tracking-[0.2em] opacity-40">
-          {t('common.generated_by')} — AI-Powered Intelligence Aggregator
+          {t('common.generated_by')} — {t('common.tagline')}
         </p>
         <p className="text-[10px] text-[var(--color-text-secondary)]/30 uppercase tracking-[0.1em]">
           &copy; {new Date().getFullYear()} sjuresa/povzetkar

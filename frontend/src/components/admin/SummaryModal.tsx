@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useGetApiV1ContentItemsIdSummary } from '../../api/generated/content-items/content-items';
 import ReactMarkdown from 'react-markdown';
-import { format } from 'date-fns';
 import { Skeleton } from '../ui/Skeleton';
 import {
   X,
@@ -16,6 +15,7 @@ import { YoutubeIcon } from '../ui/YoutubeIcon';
 
 import { useTranslation } from 'react-i18next';
 import { ExportMenu } from '../briefing/ExportMenu';
+import { formatDateTime } from '../../util/format';
 
 interface SummaryModalProps {
   readonly itemId: number | null;
@@ -23,7 +23,7 @@ interface SummaryModalProps {
 }
 
 export function SummaryModal({ itemId, onClose }: SummaryModalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { data: response, isLoading: isSummaryLoading, error: summaryError } = useGetApiV1ContentItemsIdSummary(
     itemId!,
     { query: { enabled: !!itemId } }
@@ -77,7 +77,7 @@ export function SummaryModal({ itemId, onClose }: SummaryModalProps) {
                    </div>
                    <div className="flex items-center gap-1.5 text-[11px] text-[var(--color-text-secondary)] font-medium">
                       <Calendar size={12} className="text-[var(--color-status-success)]"  strokeWidth={1.5}/>
-                      <span>{summary?.publishedAt ? format(new Date(summary.publishedAt), 'MMM d, yyyy HH:mm') : t('common.loading')}</span>
+                      <span>{summary?.publishedAt ? formatDateTime(summary.publishedAt, i18n.language) : t('common.loading')}</span>
                    </div>
                    {summary?.formattedDuration && (
                      <div className="flex items-center gap-1.5 text-[11px] text-[var(--color-text-secondary)] font-medium">
@@ -159,7 +159,7 @@ export function SummaryModal({ itemId, onClose }: SummaryModalProps) {
           {!isSummaryLoading && !summaryError && !summary && (
             <div className="flex flex-col items-center justify-center h-full py-32 text-[var(--color-text-secondary)] space-y-4">
               <FileText size={48} className="opacity-20"  strokeWidth={1.5}/>
-              <p className="italic text-lg">No analysis found for this item.</p>
+              <p className="italic text-lg">{t('contentManagement.modal.noAnalysis')}</p>
             </div>
           )}
         </div>

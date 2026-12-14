@@ -19,7 +19,7 @@ export function ProfilePage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] space-y-4">
         <RefreshCw className="w-8 h-8 text-[var(--color-action-primary)] animate-spin"  strokeWidth={1.5}/>
-        <p className="text-[var(--color-text-secondary)] font-medium animate-pulse">Loading profile...</p>
+        <p className="text-[var(--color-text-secondary)] font-medium animate-pulse">{t('profile.loading')}</p>
       </div>
     );
   }
@@ -30,13 +30,13 @@ export function ProfilePage() {
         <div className="w-16 h-16 rounded-full bg-[var(--color-status-error)]/10 flex items-center justify-center text-[var(--color-status-error)]">
           <AlertCircle size={32}  strokeWidth={1.5}/>
         </div>
-        <h2 className="text-2xl font-bold text-[var(--color-text-primary)]">Session Incomplete</h2>
-        <p className="text-[var(--color-text-secondary)]">We couldn't retrieve your user details. Please try logging in again.</p>
+        <h2 className="text-2xl font-bold text-[var(--color-text-primary)]">{t('profile.sessionIncomplete')}</h2>
+        <p className="text-[var(--color-text-secondary)]">{t('profile.sessionIncompleteDesc')}</p>
         <button 
           onClick={() => window.location.href = '/auth/login'}
           className="px-6 py-2 rounded-xl bg-[var(--color-action-primary)] text-white font-bold hover:bg-[var(--color-action-primary)] transition-colors"
         >
-          Re-authenticate
+          {t('profile.reauthenticate')}
         </button>
       </div>
     );
@@ -84,7 +84,7 @@ export function ProfilePage() {
                     <Fingerprint className="w-3 h-3"  strokeWidth={1.5}/> {t('profile.provider')}
                   </label>
                   <p className="text-lg font-medium text-[var(--color-text-secondary)] capitalize">
-                    {user.authProvider || 'Standard'}
+                    {user.authProvider || t('profile.standardProvider')}
                   </p>
                 </div>
 

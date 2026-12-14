@@ -193,7 +193,7 @@ export function QuickSourceIntake({ onSuccess, onCancel }: Readonly<QuickSourceI
           
           {validationStatus === 'valid' && validatedName && (
             <p className="mt-1 text-[11px] text-[var(--color-status-success)] font-medium animate-in fade-in slide-in-from-top-1">
-              Found: <span className="font-bold">{validatedName}</span>
+              {t('topics.form.quick_add.found')} <span className="font-bold">{validatedName}</span>
             </p>
           )}
 

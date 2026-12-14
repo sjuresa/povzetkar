@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import i18next from 'i18next';
 import en from '../../public/locales/en.json';
 import sl from '../../public/locales/sl.json';
 
@@ -59,6 +60,30 @@ describe('i18n JSON structure', () => {
 
     expect(used.size).toBeGreaterThan(250);
     expect({ en: missing(enKeys), sl: missing(slKeys) }).toEqual({ en: [], sl: [] });
+  });
+
+  it('counts the analysed sources in all four Slovenian plural forms', async () => {
+    const i18n = i18next.createInstance();
+    await i18n.init({ lng: 'sl', resources: { sl: { translation: sl } } });
+
+    expect([1, 2, 3, 5].map((count) => i18n.t('briefingDetail.sourcesCount', { count }))).toEqual([
+      '1 analiziran vir',
+      '2 analizirana vira',
+      '3 analizirani viri',
+      '5 analiziranih virov',
+    ]);
+  });
+
+  it('counts the audit entries in all four Slovenian plural forms', async () => {
+    const i18n = i18next.createInstance();
+    await i18n.init({ lng: 'sl', resources: { sl: { translation: sl } } });
+
+    expect([1, 2, 3, 5].map((count) => i18n.t('audit.entries', { count, formatted: String(count) }))).toEqual([
+      '1 zapis',
+      '2 zapisa',
+      '3 zapisi',
+      '5 zapisov',
+    ]);
   });
 
   it('all keys should return strings, not objects', () => {

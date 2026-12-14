@@ -10,13 +10,14 @@ import { useDebounce } from '../hooks/useDebounce';
 import { useTranslation } from 'react-i18next';
 
 import { ExportMenu } from '../components/briefing/ExportMenu';
+import { formatNumber, formatNumericDate } from '../util/format';
 
 /**
  * BriefingLibraryPage displays a searchable, filterable, paginated archive of all briefings.
  * Part of POV-161 implementation.
  */
 export function BriefingLibraryPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [page, setPage] = useState(0);
   const [size] = useState(20);
   const [search, setSearch] = useState('');
@@ -85,7 +86,7 @@ export function BriefingLibraryPage() {
               {t('briefingLibrary.stats.totalBriefings')}
             </div>
             <div className="text-sm font-mono text-[var(--color-action-primary)] font-bold">
-              {totalCount.toLocaleString()} {t('briefingLibrary.stats.totalBriefingsDesc')}
+              {formatNumber(totalCount, i18n.language)} {t('briefingLibrary.stats.totalBriefingsDesc')}
             </div>
           </div>
           <div className="w-8 h-8 rounded-xl bg-[var(--color-bg-primary)] border border-[var(--color-border-primary)] flex items-center justify-center text-[var(--color-action-primary)] ml-2">
@@ -249,7 +250,7 @@ export function BriefingLibraryPage() {
                       >
                         <td className="px-6 py-4 whitespace-nowrap">
                           <span className="text-xs font-mono text-[var(--color-text-secondary)]">
-                            {briefing.briefingDate ? new Date(briefing.briefingDate + 'T00:00:00').toLocaleDateString() : '—'}
+                            {briefing.briefingDate ? formatNumericDate(briefing.briefingDate + 'T00:00:00', i18n.language) : '—'}
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">

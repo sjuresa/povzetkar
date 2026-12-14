@@ -8,13 +8,14 @@ import type { AdminJobsFilters as AdminJobsFiltersType } from '../components/adm
 import { AdminJobsTable } from '../components/admin/AdminJobsTable';
 import { Skeleton } from '../components/ui/Skeleton';
 import { Pagination } from '../components/ui/Pagination';
+import { formatNumber } from '../util/format';
 
 function isPaginatedResponse(data: unknown): data is BackgroundJobPaginatedResponse {
   return data !== null && typeof data === 'object' && 'items' in data;
 }
 
 export function AdminJobsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [page, setPage] = useState(0);
   const size = 25;
   const [filters, setFilters] = useState<AdminJobsFiltersType>({});
@@ -71,7 +72,7 @@ export function AdminJobsPage() {
         <div className="flex items-center space-x-2 glass border border-[var(--color-border-subtle)] rounded-xl md:rounded-[28px] px-4 py-2 hover:bg-[var(--color-surface-hover)] transition-colors group">
           <div className="text-right">
             <div className="text-[10px] text-interactive text-[var(--color-text-secondary)] uppercase tracking-widest">{t('admin.jobs.total_jobs_label')}</div>
-            <div className="text-sm font-mono text-[var(--color-action-primary)] text-interactive">{totalCount.toLocaleString()}</div>
+            <div className="text-sm font-mono text-[var(--color-action-primary)] text-interactive">{formatNumber(totalCount, i18n.language)}</div>
           </div>
           <div className="w-8 h-8 rounded-xl bg-[var(--color-action-primary)]/[0.05] flex items-center justify-center text-[var(--color-action-primary)] ml-2 group-hover:scale-110 transition-transform">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
