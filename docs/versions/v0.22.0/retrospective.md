@@ -112,3 +112,26 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
   pre-commit review (`verification.md`).
 - The ESLint 10 group (backlog "Frontend major upgrades" (c)) can start from a clean baseline: every finding after
   the upgrade is the upgrade's own.
+
+### POV-245 — Visible UI defects and English texts in the Slovenian UI
+
+**Why it deviated:** the facts are in the [walkthrough](POV-245-walkthrough.md) §2 and §4.
+
+- The scope grew five times in the Brainstorm, each time on a question of the PO about what a user still sees. The
+  issue listed reported defects; "what does a Slovenian user still see in English" is the question that bounds the
+  task, and measuring it in code (strings, dates, numbers, exports) before proposing a scope would have asked it once.
+
+**Technical findings:**
+
+- A key-existence test does not find missing plural forms: `sourcesCount` had one Slovenian form, visible only on a
+  screenshot with a count of one.
+- Text outside components (event handlers, class components, export templates) uses `i18n.t` from `i18next` at call
+  time; a `t` from the hook in an effect's dependencies would reopen the live connection on a language change.
+- Vitest started from a shell folder with a lower-case drive letter loads no test file ("no tests"), so a red run can
+  look like one without having run.
+
+**Feed-forward:**
+
+- Dates, times and numbers go through `util/format.ts` with `i18n.language`; `toLocale*()` without a language follows
+  the browser.
+- New user-facing text needs a key in both locales; nothing enforces it yet (backlog).
