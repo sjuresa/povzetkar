@@ -1240,6 +1240,17 @@ class AgyAdapter(CLIAdapter):
             tmp_path.unlink(missing_ok=True)
 
 
+def _findings_grammar_line(settable: frozenset[str]) -> str:
+    """One prompt line with the strict findings grammar (protocol §8), so a turn does not fail on formatting."""
+    return (
+        "STRICT FINDINGS GRAMMAR (a violation aborts the loop): `## Summary` holds only the table with the header "
+        "`| ID | Severity | Type | Status | Summary |` and a 5-column separator row, even with 0 findings "
+        "(no prose such as 'No findings'); every row has a matching `### F<N>` block under `## Findings` with "
+        "`- **Severity:**`, `- **Type:**` and `- **Status:**` lines; values are lowercase with no backticks. "
+        f"On an existing finding you may change Status only to: {', '.join(sorted(settable))}."
+    )
+
+
 def build_reviewer_prompt(
     *,
     review_rel: str,
@@ -1303,6 +1314,7 @@ def build_reviewer_prompt(
             "(new findings only for high/medium defects or fix regressions), sync the Summary table, append one `## Round Log` bullet, "
             "and update frontmatter `status`/`next_actor`/`updated_at`."
         )
+    lines.append(_findings_grammar_line(rp.REVIEWER_SET_STATUSES))
     return "\n".join(lines)
 
 
@@ -1329,6 +1341,7 @@ def build_author_prompt(
         lines.append(
             "After applying code/doc fixes in pre-commit, re-run affected verification tests before handing back to the Reviewer."
         )
+    lines.append(_findings_grammar_line(rp.AUTHOR_SET_STATUSES))
     return "\n".join(lines)
 
 
@@ -1597,6 +1610,21 @@ def run_orchestrator(
         if prev_fm.status == "awaiting_po":
             _print_po_escalation(review_file, resume_hint or f"python scripts/qa/review-loop.py --file {review_file}")
             return 10
+
+    # Strict findings check of an existing file before any CLI turn (POV-246), dry run included. The only state no
+    # turn validated is a manual edit between runs (e.g. PO rulings after awaiting_po). No lifecycle marker and no
+    # rejected-state record: the state was not produced by an agent, and a marker would refuse a later legitimate
+    # manual `status: approved`.
+    if prev_fm is not None:
+        try:
+            rp.parse_findings(review_file.read_text(encoding="utf-8"))
+        except rp.FindingsFormatError as exc:
+            next_role = "reviewer" if prev_fm.status == "awaiting_reviewer" else "author"
+            msg = f"review file malformed before the {next_role} turn (likely a manual edit): {exc}"
+            if not dry_run:
+                _append_log(log_file, [f"[ERROR] {msg}"])
+            print(f"ERROR: {msg}", file=sys.stderr)
+            return 3
 
     if dry_run:
         review_rel = _rel_if_inside(review_file, repo_root) or str(review_file)

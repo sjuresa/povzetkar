@@ -39,3 +39,34 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
   the background-job pattern as input. POV-243: the keyword search (`pg_trgm` entry, TC-LIB-002) is the baseline.
 - POV-241: `zod` is the only high alert; the i18next v27 defaults can be restored in one `init()` line, but
   `strictInterpolationChecks` may make `tsc` report errors — measure first.
+
+### POV-246 — Review-tooling guards: open findings can be approved; the author can skip the required review
+
+**Why it deviated:** the facts are in the [walkthrough](POV-246-walkthrough.md) §2 and §4.
+
+- The issue text named two bypasses; probing the same code before defining the task found a third (the Author
+  resolving its own findings at the cap) and, while planning, a latent one (the block parser read the last `Status`
+  line of a block). Reproducing a reported bug in its neighbourhood, not only the cited line, decided the scope.
+- Two facts given to the PO in the Brainstorm were wrong — the number of review files and two protocol section
+  numbers. Both came from a count or a reference not re-read against the file; the plan review caught the second.
+- The plan review changed one approved decision in substance (the loop-start check once per run, not before every
+  turn): the first placement would have blocked the PO's own manual approval. The reason was a `.log` lifecycle rule
+  the plan had not traced.
+
+**Technical findings:**
+
+- `review_protocol.read_log_state` turns `LOOP START` and `LOOP ABORTED` into lifecycles that refuse a later manual
+  `status: approved`; any new early exit in `review-loop.py` that is not an agent failure must write only `[ERROR]`.
+- A guard that compares raw strings fails open on every spelling it did not expect; reading strictly and failing on
+  anything unknown is what closed the bypasses, not adding more spellings.
+- Test fixtures that build review files by hand drifted from the template (backticked statuses, no Severity/Type
+  lines, a Type changing between turns); a strict reader turns such drift into failures, so the shared builder is the
+  place to keep them canonical.
+
+**Feed-forward:**
+
+- Review files must use the exact template values; an agent that writes `` `open` `` or `Open` now gets its turn
+  rejected (exit 3). The §5 table says who may set which status.
+- Interactive Watch Mode still validates no transition — prefer the automated loop until the backlog entry is done.
+- Making a format check strict calls for telling the producer the format in the same change: the second review found
+  that the prompts only pointed to the protocol.

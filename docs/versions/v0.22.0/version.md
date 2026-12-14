@@ -11,6 +11,7 @@
 | Task | Walkthrough |
 | --- | --- |
 | POV-240 — v0.22.0 Version Initialisation | [walkthrough](POV-240-walkthrough.md) |
+| POV-246 — Review-tooling guards: open findings can be approved; the author can skip the required review | [walkthrough](POV-246-walkthrough.md) |
 
 ## Carry-Forward Review
 

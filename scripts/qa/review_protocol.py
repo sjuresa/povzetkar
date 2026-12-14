@@ -52,8 +52,37 @@ _UPDATED_AT_RE = re.compile(
 )
 _INLINE_COMMENT_RE = re.compile(r"[ \t]+#.*$")
 _BLOCK_SCALARS = frozenset({"|", ">", "|-", ">-", "|+", ">+"})
-_FINDING_HEADING_RE = re.compile(r"^###[ \t]+(F\d+)\b")
-_FINDING_STATUS_RE = re.compile(r"^-[ \t]+\*\*Status:\*\*[ \t]+`?([^\s`]+)`?")
+SEVERITIES = frozenset({"high", "medium", "low"})
+FINDING_TYPES = frozenset({"technical", "decision"})
+FINDING_STATUSES = frozenset(
+    {
+        "open",
+        "fixed",
+        "rejected",
+        "needs_po",
+        "po_decided",
+        "verified",
+        "closed_rejected",
+        "reopened",
+        "disputed",
+    }
+)
+# Status values each role may set on an existing finding (cross-agent-review.md §5). The Reviewer sets `open`
+# only on a new finding; the PO's values (`po_decided`, `closed_rejected`) are written between loop runs.
+AUTHOR_SET_STATUSES = frozenset({"fixed", "rejected", "needs_po"})
+REVIEWER_SET_STATUSES = frozenset({"verified", "reopened", "closed_rejected", "disputed"})
+
+_FINDING_ID_RE = re.compile(r"^F\d+$")
+_SUMMARY_HEADER = ["ID", "Severity", "Type", "Status", "Summary"]
+_SEPARATOR_CELL_RE = re.compile(r"^:?-+:?$")
+_FINDING_BLOCK_HEADING_RE = re.compile(r"^###[ \t]+(F\d+)(?:[ \t]+|$)")
+_FINDING_FIELD_RE = re.compile(r"^-[ \t]+\*\*(Severity|Type|Status):\*\*[ \t]+(.*)$")
+_FENCE_RE = re.compile(r"^(`{3,}|~{3,})(.*)$")
+_FIELD_ALLOWED: dict[str, frozenset[str]] = {
+    "Severity": SEVERITIES,
+    "Type": FINDING_TYPES,
+    "Status": FINDING_STATUSES,
+}
 _REJECTED_STATE_LOG_RE = re.compile(r"^# REJECTED_STATE exit=(\d+) sha256=([0-9a-f]+)$")
 
 
@@ -67,6 +96,20 @@ class IncompleteFrontmatterError(FrontmatterError):
 
 class TransitionError(ValueError):
     """Raised when a review file makes an illegal protocol state transition."""
+
+
+class FindingsFormatError(TransitionError):
+    """Raised when a review file's ## Summary table or finding blocks violate the strict grammar."""
+
+
+@dataclass(frozen=True)
+class Finding:
+    """One finding as read strictly from ## Summary and its ### F<N> block header."""
+
+    id: str
+    severity: str
+    type: str
+    status: str
 
 
 @dataclass(frozen=True)
@@ -398,32 +441,213 @@ def check_log_rejection(
     return None
 
 
-def parse_finding_block_statuses(text: str) -> dict[str, str]:
-    """Parse ### F<N> finding blocks and their - **Status:** values under ## Findings."""
+def _split_cells(stripped: str) -> list[str]:
+    return [cell.strip() for cell in stripped.strip("|").split("|")]
+
+
+def _body_start(lines: list[str]) -> int:
+    """Index of the first line after a closed YAML frontmatter block (0 when there is none)."""
+    if lines and lines[0].strip() == "---":
+        for idx in range(1, len(lines)):
+            if lines[idx].strip() == "---":
+                return idx + 1
+    return 0
+
+
+def _parse_summary_table(table: list[tuple[int, str]]) -> dict[str, Finding]:
+    if len(table) < 2:
+        raise FindingsFormatError(
+            "## Summary must start with the template header row and a separator row"
+        )
+    header_no, header = table[0]
+    if _split_cells(header) != _SUMMARY_HEADER:
+        raise FindingsFormatError(
+            f"line {header_no}: ## Summary header must be exactly '| {' | '.join(_SUMMARY_HEADER)} |'"
+        )
+    sep_no, sep = table[1]
+    sep_cells = _split_cells(sep)
+    if len(sep_cells) != len(_SUMMARY_HEADER) or not all(_SEPARATOR_CELL_RE.match(c) for c in sep_cells):
+        raise FindingsFormatError(f"line {sep_no}: ## Summary separator row must have 5 cells of '-'/':'")
+    rows: dict[str, Finding] = {}
+    for line_no, line in table[2:]:
+        cells = _split_cells(line)
+        if len(cells) < len(_SUMMARY_HEADER):
+            raise FindingsFormatError(f"line {line_no}: ## Summary row has fewer than 5 cells: {line!r}")
+        fid, severity, ftype, status = cells[:4]
+        if not _FINDING_ID_RE.match(fid):
+            raise FindingsFormatError(f"line {line_no}: invalid finding ID {fid!r} (expected F<N>)")
+        if fid in rows:
+            raise FindingsFormatError(f"line {line_no}: duplicate finding {fid} in ## Summary")
+        for field, value in (("Severity", severity), ("Type", ftype), ("Status", status)):
+            if value not in _FIELD_ALLOWED[field]:
+                raise FindingsFormatError(
+                    f"line {line_no}: {fid} {field} {value!r} is not one of {sorted(_FIELD_ALLOWED[field])}"
+                )
+        rows[fid] = Finding(fid, severity, ftype, status)
+    return rows
+
+
+def parse_findings(text: str) -> dict[str, Finding]:
+    """Read ## Summary and the ### F<N> block headers strictly and return the findings by ID (POV-246).
+
+    Grammar (cross-agent-review.md §5, §10): ``## Summary`` exactly once, holding only blank lines and the
+    template table (exact header, 5-cell separator, rows of >= 5 cells whose first four cells are an ``F<N>`` ID and
+    exact Severity/Type/Status values); ``## Findings`` at most once and required when any row exists; under it every
+    ``### `` heading is ``### F<N>``; a block's fields are read from its header only (before its first ``####``),
+    exactly one unindented ``- **Severity:**``/``- **Type:**``/``- **Status:**`` line each, exact values; fenced code
+    blocks outside ``## Summary`` are skipped (CommonMark §4.5: a fence closes only with the same character, at least
+    as long, and no info string; a backtick run with another backtick on its line is an inline code span, not a fence).
+    Summary rows and blocks must agree on IDs and all three fields.
+    Raises FindingsFormatError on any violation.
+    """
     lines = _normalize_lines(text)
-    in_findings = False
-    current_id: Optional[str] = None
-    statuses: dict[str, str] = {}
-    for line in lines:
-        stripped = line.strip()
+    section: Optional[str] = None
+    summary_count = 0
+    findings_count = 0
+    fence: Optional[str] = None
+    fence_line = 0
+    table: list[tuple[int, str]] = []
+    blocks: dict[str, dict[str, list[str]]] = {}
+    current: Optional[str] = None
+    in_block_header = False
+
+    for idx in range(_body_start(lines), len(lines)):
+        line_no = idx + 1
+        raw = lines[idx]
+        stripped = raw.strip()
+        fence_match = _FENCE_RE.match(raw.lstrip())
+        if fence is not None:
+            # CommonMark §4.5: closes only with the same character, at least as long, and no info string
+            if (
+                fence_match
+                and fence_match.group(1)[0] == fence[0]
+                and len(fence_match.group(1)) >= len(fence)
+                and not fence_match.group(2).strip()
+            ):
+                fence = None
+            continue
+        # a backtick run followed by another backtick on the line is an inline code span, not a fence
+        if fence_match and not (fence_match.group(1)[0] == "`" and "`" in fence_match.group(2)):
+            if section == "summary":
+                raise FindingsFormatError(f"line {line_no}: fenced block inside ## Summary")
+            fence, fence_line = fence_match.group(1), line_no
+            continue
         if stripped.startswith("## "):
-            if in_findings:
-                break
-            if stripped == "## Findings":
-                in_findings = True
+            current, in_block_header = None, False
+            if stripped == "## Summary":
+                summary_count += 1
+                if summary_count > 1:
+                    raise FindingsFormatError(f"line {line_no}: duplicate ## Summary section")
+                section = "summary"
+            elif stripped == "## Findings":
+                findings_count += 1
+                if findings_count > 1:
+                    raise FindingsFormatError(f"line {line_no}: duplicate ## Findings section")
+                section = "findings"
+            else:
+                section = "other"
             continue
-        if not in_findings:
+        if section == "summary":
+            if not stripped:
+                continue
+            if not stripped.startswith("|"):
+                raise FindingsFormatError(
+                    f"line {line_no}: ## Summary may hold only the findings table, got {stripped!r}"
+                )
+            table.append((line_no, stripped))
             continue
-        mh = _FINDING_HEADING_RE.match(stripped)
-        if mh:
-            current_id = mh.group(1)
-            statuses.setdefault(current_id, "")
+        if stripped.startswith("### ") or stripped.startswith("###\t"):
+            heading = _FINDING_BLOCK_HEADING_RE.match(stripped)
+            if section != "findings":
+                if heading:
+                    raise FindingsFormatError(f"line {line_no}: finding heading outside ## Findings: {stripped!r}")
+                continue
+            if not heading:
+                raise FindingsFormatError(
+                    f"line {line_no}: only '### F<N>' headings are allowed under ## Findings, got {stripped!r}"
+                )
+            current = heading.group(1)
+            if current in blocks:
+                raise FindingsFormatError(f"line {line_no}: duplicate finding block {current}")
+            blocks[current] = {"Severity": [], "Type": [], "Status": []}
+            in_block_header = True
             continue
-        if current_id is not None:
-            ms = _FINDING_STATUS_RE.match(stripped)
-            if ms:
-                statuses[current_id] = ms.group(1)
-    return statuses
+        if section != "findings" or current is None:
+            continue
+        if stripped.startswith("####"):
+            in_block_header = False
+            continue
+        if in_block_header:
+            field = _FINDING_FIELD_RE.match(raw)
+            if field:
+                blocks[current][field.group(1)].append(field.group(2).strip())
+
+    if fence is not None:
+        raise FindingsFormatError(f"line {fence_line}: fenced block is never closed")
+    if summary_count == 0:
+        raise FindingsFormatError("review file has no ## Summary section")
+    rows = _parse_summary_table(table)
+    if rows and findings_count == 0:
+        raise FindingsFormatError("## Summary lists findings but the review file has no ## Findings section")
+
+    missing_blocks = sorted(set(rows) - set(blocks))
+    if missing_blocks:
+        raise FindingsFormatError(f"finding(s) in ## Summary without a ### block: {', '.join(missing_blocks)}")
+    missing_rows = sorted(set(blocks) - set(rows))
+    if missing_rows:
+        raise FindingsFormatError(f"finding block(s) missing from ## Summary: {', '.join(missing_rows)}")
+    for fid, fields in blocks.items():
+        for field, values in fields.items():
+            if len(values) != 1:
+                raise FindingsFormatError(
+                    f"finding {fid} block header must have exactly one '- **{field}:**' line, found {len(values)}"
+                )
+            value = values[0]
+            if value not in _FIELD_ALLOWED[field]:
+                raise FindingsFormatError(
+                    f"finding {fid} block {field} {value!r} is not one of {sorted(_FIELD_ALLOWED[field])}"
+                )
+            row_value = getattr(rows[fid], field.lower())
+            if value != row_value:
+                raise FindingsFormatError(
+                    f"finding {fid} {field} mismatch (Summary={row_value!r} vs block={value!r})"
+                )
+    return rows
+
+
+def _check_findings_change(
+    prev: Optional[dict[str, Finding]],
+    curr: dict[str, Finding],
+    actor: str,
+) -> None:
+    """Enforce the append-only and status-ownership rules between two turns (POV-246)."""
+    if prev is None:
+        for f in curr.values():
+            if actor != "reviewer" or f.status != "open":
+                raise TransitionError(
+                    f"Round 1 creation: finding {f.id} must be raised by the Reviewer as 'open', got {f.status!r}"
+                )
+        return
+    allowed = AUTHOR_SET_STATUSES if actor == "author" else REVIEWER_SET_STATUSES
+    for fid, old in prev.items():
+        new = curr.get(fid)
+        if new is None:
+            raise TransitionError(f"prior finding {fid} dropped from the review file")
+        if new.severity != old.severity or new.type != old.type:
+            raise TransitionError(
+                f"finding {fid} Severity/Type are immutable "
+                f"({old.severity}/{old.type} -> {new.severity}/{new.type})"
+            )
+        if new.status != old.status and new.status not in allowed:
+            raise TransitionError(
+                f"{actor} may not set finding {fid} to {new.status!r} (from {old.status!r}); "
+                f"{actor} may set {sorted(allowed)}"
+            )
+    for fid in sorted(set(curr) - set(prev)):
+        if actor != "reviewer":
+            raise TransitionError(f"only the Reviewer may add a finding; {actor} added {fid}")
+        if curr[fid].status != "open":
+            raise TransitionError(f"new finding {fid} must be 'open', got {curr[fid].status!r}")
 
 
 def validate_transition(
@@ -433,9 +657,29 @@ def validate_transition(
     review_text: Optional[str] = None,
     prev_review_text: Optional[str] = None,
 ) -> None:
-    """Validate that moving from prev -> curr is legal for the given actor."""
+    """Validate that moving from prev -> curr is legal for the given actor.
+
+    review_text (the file after the turn) is required on every transition, and prev_review_text (the file before
+    it) whenever prev is set: both are read strictly by parse_findings and compared by _check_findings_change
+    before the frontmatter and approval rules run (POV-246).
+    """
     if actor not in {"author", "reviewer"}:
         raise TransitionError(f"Unknown actor {actor!r}")
+    if review_text is None:
+        raise TransitionError("review_text is required to validate a transition")
+    if prev is not None and prev_review_text is None:
+        raise TransitionError("prev_review_text is required to validate a transition from an existing review file")
+
+    findings = parse_findings(review_text)
+    prev_findings: Optional[dict[str, Finding]] = None
+    if prev is not None:
+        assert prev_review_text is not None
+        try:
+            prev_findings = parse_findings(prev_review_text)
+        except FindingsFormatError as exc:
+            raise FindingsFormatError(f"previous review state: {exc}") from exc
+    _check_findings_change(prev_findings, findings, actor)
+    rows = list(findings.values())
 
     if prev is None:
         if actor != "reviewer":
@@ -451,12 +695,10 @@ def validate_transition(
             raise TransitionError(
                 f"Round 1 creation must end in awaiting_author or approved, got {curr.status!r}"
             )
-        if curr.status == "approved" and review_text is not None:
-            rows = parse_summary_rows(review_text)
-            if rows:
-                raise TransitionError(
-                    "Round 1 creation may only set status=approved when ## Summary has 0 findings"
-                )
+        if curr.status == "approved" and rows:
+            raise TransitionError(
+                "Round 1 creation may only set status=approved when ## Summary has 0 findings"
+            )
         return
 
     for field in (
@@ -497,15 +739,12 @@ def validate_transition(
             raise TransitionError(
                 f"At round {curr.round}/{curr.max_rounds}, Reviewer must resolve to approved or awaiting_po (not awaiting_author)"
             )
-        if curr.status == "approved" and review_text is not None:
-            rows = parse_summary_rows(review_text)
-            for r in rows:
-                if r["status"] in REVIEWER_BLOCKING_STATUSES or (
-                    r["status"] == "open" and r["severity"] != "low"
-                ):
+        if curr.status == "approved":
+            for f in rows:
+                if f.status in REVIEWER_BLOCKING_STATUSES or (f.status == "open" and f.severity != "low"):
                     raise TransitionError(
                         f"Reviewer cannot set status=approved with unresolved finding "
-                        f"{r['id']} ({r['severity']}/{r['status']})"
+                        f"{f.id} ({f.severity}/{f.status})"
                     )
         return
 
@@ -524,43 +763,13 @@ def validate_transition(
         raise TransitionError(
             f"At round {curr.round}/{curr.max_rounds}, Author cannot request another Reviewer round"
         )
-    if review_text is not None:
-        summary_rows = parse_summary_rows(review_text)
-        if any(r["status"] == "needs_po" for r in summary_rows) and curr.status != "awaiting_po":
-            raise TransitionError(
-                "Author must set status=awaiting_po when any ## Summary finding has status 'needs_po'"
-            )
+    if any(f.status == "needs_po" for f in rows) and curr.status != "awaiting_po":
+        raise TransitionError(
+            "Author must set status=awaiting_po when any ## Summary finding has status 'needs_po'"
+        )
     if curr.status == "approved":
-        if review_text is None:
-            raise TransitionError(
-                "Author approval requires review_text to verify ## Summary findings"
-            )
-        rows = parse_summary_rows(review_text)
-        summary_by_id = {r["id"]: r["status"] for r in rows}
-        block_statuses = parse_finding_block_statuses(review_text)
-        for fid, bstatus in block_statuses.items():
-            if fid not in summary_by_id:
-                raise TransitionError(
-                    f"Author approval rejected: finding {fid} in ## Findings is missing from ## Summary"
-                )
-            if not bstatus:
-                raise TransitionError(
-                    f"Author approval rejected: finding {fid} in ## Findings is missing a parseable '- **Status:**' line"
-                )
-            if summary_by_id[fid] != bstatus:
-                raise TransitionError(
-                    f"Author approval rejected: finding {fid} status mismatch "
-                    f"(Summary={summary_by_id[fid]!r} vs Findings={bstatus!r})"
-                )
-        if prev_review_text is not None:
-            prev_ids = {r["id"] for r in parse_summary_rows(prev_review_text)}
-            missing_ids = sorted(prev_ids - set(summary_by_id))
-            if missing_ids:
-                raise TransitionError(
-                    f"Author approval rejected: prior finding(s) dropped from ## Summary: {', '.join(missing_ids)}"
-                )
         if curr.round >= curr.max_rounds:
-            if rows and all(r["status"] in RESOLVED_AT_CAP_STATUSES for r in rows):
+            if rows and all(f.status in RESOLVED_AT_CAP_STATUSES for f in rows):
                 return
             raise TransitionError(
                 "At round >= max_rounds, Author may only set status=approved when "
@@ -568,9 +777,7 @@ def validate_transition(
                 "fixed/verified/closed_rejected"
             )
         if curr.round == 1:
-            if rows and all(
-                r["severity"] == "low" and r["status"] == "fixed" for r in rows
-            ):
+            if rows and all(f.severity == "low" and f.status == "fixed" for f in rows):
                 return
         raise TransitionError(
             "Author may only set status=approved at round >= max_rounds (with resolved rows), "
@@ -579,7 +786,10 @@ def validate_transition(
 
 
 def parse_summary_rows(text: str) -> list[dict[str, str]]:
-    """Parse all finding rows from the ## Summary markdown table."""
+    """Parse finding rows from the ## Summary table leniently — for display only (pause escalation printout).
+
+    Transition validation uses the strict parse_findings; never base a protocol decision on this function.
+    """
     lines = _normalize_lines(text)
     in_summary = False
     results: list[dict[str, str]] = []
