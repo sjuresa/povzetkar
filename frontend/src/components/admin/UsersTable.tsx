@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import type { UserDTO, AccountStatus, ApiErrorDTO } from '../../api/generated/model';
 import {
@@ -41,7 +42,7 @@ function formatDate(value: unknown, lang: string): string {
   return d.toLocaleDateString(lang, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-function formatRelative(value: unknown, neverLabel: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
+function formatRelative(value: unknown, neverLabel: string, t: TFunction): string {
   const date = toDate(value);
   if (!date) return neverLabel;
   const diff = Date.now() - date.getTime();
