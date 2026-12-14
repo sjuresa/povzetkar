@@ -21,6 +21,7 @@ import type { BriefingDetailDTO, BriefingItemDTO } from '../api/generated/model'
 import { useOnboardingStore } from '../store/onboardingStore';
 import { YoutubeIcon } from '../components/ui/YoutubeIcon';
 import { REHYPE_PLUGINS } from '../utils/markdown';
+import { notFoundIsAnAnswer } from '../util/queryOptions';
 
 /**
  * BriefingDetailPage renders the full content of a single briefing.
@@ -45,7 +46,7 @@ export function BriefingDetailPage() {
   }, [navigate]);
 
   const { data: response, isLoading, error } = useGetApiV1BriefingsId(id, {
-    query: { enabled: !!id && !Number.isNaN(id) },
+    query: { ...notFoundIsAnAnswer, enabled: !!id && !Number.isNaN(id) },
   });
 
   const briefing = response?.data as BriefingDetailDTO | undefined;

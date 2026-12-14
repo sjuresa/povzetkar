@@ -1,13 +1,24 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AxiosError, type AxiosResponse } from 'axios';
+import { toast } from 'sonner';
 import { UsersTable } from './UsersTable';
+import { postApiV1UsersIdDisable } from '../../api/generated/users/users';
 import type { UserDTO } from '../../api/generated/model';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('../../api/generated/users/users', () => ({
   getGetApiV1UsersQueryKey: vi.fn(() => ['users']),
+  postApiV1UsersIdDisable: vi.fn(),
 }));
+
+// The shape the client rethrows: the Axios error, with the API envelope as the response body
+const apiError = (errorCode: string) =>
+  new AxiosError('failed', 'ERR_BAD_REQUEST', undefined, undefined, {
+    status: 409,
+    data: { error: { errorCode } },
+  } as AxiosResponse);
 
 const makeUser = (overrides: Partial<UserDTO> = {}): UserDTO => ({
   id: 1,
@@ -63,6 +74,18 @@ describe('UsersTable', () => {
   it('shows Re-approve button for REJECTED user', () => {
     renderTable([makeUser({ accountStatus: 'REJECTED' })]);
     expect(screen.getByText('admin.users.actions.reapprove')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['CANNOT_SELF_DISABLE', 'admin.users.error.cannot_self_disable'],
+    ['LAST_ADMIN_REQUIRED', 'admin.users.error.last_admin_required'],
+  ])('explains a refused disable (%s)', async (errorCode, message) => {
+    vi.mocked(postApiV1UsersIdDisable).mockRejectedValue(apiError(errorCode));
+    renderTable([makeUser()]);
+
+    fireEvent.click(screen.getByText('admin.users.actions.disable'));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
   });
 
   it('calls onSortChange with asc on first header click', () => {

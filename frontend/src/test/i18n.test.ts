@@ -41,6 +41,26 @@ describe('i18n JSON structure', () => {
     expect(slNorm).toEqual(enNorm);
   });
 
+  it('every static key used in the code exists in both locales', () => {
+    const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}', '!../api/generated/**'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    });
+    // t('a.b'), i18n.t('a.b') and <Trans i18nKey="a.b">; keys built at runtime are not covered
+    const patterns = [/(?<![\w.])(?:i18n\.)?t\(\s*(['"])([^'"]+)\1/g, /i18nKey=\{?\s*(['"])([^'"]+)\1/g];
+    const used = new Set(
+      Object.values(sources).flatMap((code) => patterns.flatMap((re) => [...code.matchAll(re)].map((m) => m[2])))
+    );
+    const missing = (keys: string[]) => {
+      const known = new Set(normalise(keys));
+      return [...used].filter((key) => !known.has(key.replace(pluralSuffix, '')));
+    };
+
+    expect(used.size).toBeGreaterThan(250);
+    expect({ en: missing(enKeys), sl: missing(slKeys) }).toEqual({ en: [], sl: [] });
+  });
+
   it('all keys should return strings, not objects', () => {
     const checkValue = (obj: Record<string, unknown>, path: string) => {
         const parts = path.split('.');

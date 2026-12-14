@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { useParams, Link } from '@tanstack/react-router';
-import { isAxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { useGetApiV1SourcesId } from '../api/generated/content-sources/content-sources';
 import { 
@@ -21,6 +20,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { cn } from '../util/cn';
+import { notFoundIsAnAnswer } from '../util/queryOptions';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
@@ -60,15 +60,6 @@ const getStatusSelectClasses = (status?: ProcessingStatus) => {
  * and a paginated list of its items.
  * Part of POV-148 implementation.
  */
-/**
- * A source outside the user's topics answers 404 (POV-219) — an expected answer shown as "Source not found",
- * not an error for the boundary and not worth a retry. Other errors keep the global behaviour.
- */
-const isNotFound = (error: unknown) => isAxiosError(error) && error.response?.status === 404;
-const notFoundIsAnAnswer = {
-  throwOnError: (error: unknown) => !isNotFound(error),
-  retry: (failureCount: number, error: unknown) => !isNotFound(error) && failureCount < 1,
-};
 
 export function SourceDetailPage() {
   const { t } = useTranslation();

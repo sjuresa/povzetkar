@@ -75,11 +75,7 @@ export function ContentItemTable({ items, onViewSummary }: Readonly<ContentItemT
         toast.success(t('contentManagement.table.generating'));
         void queryClient.invalidateQueries({ queryKey: getGetApiV1ContentItemsQueryKey() });
       },
-      onError: (err: unknown) => {
-        const axiosError = err as { response?: { data?: { message?: string } } };
-        const message = axiosError.response?.data?.message || t('common.error');
-        toast.error(message);
-      }
+      onError: () => toast.error(t('common.error'))
     });
   };
 

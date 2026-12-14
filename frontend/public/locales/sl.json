@@ -36,7 +36,8 @@
     "edit": "Uredi",
     "delete": "Izbriši",
     "generated_by": "Ustvaril Povzetkar",
-    "close": "Zapri"
+    "close": "Zapri",
+    "summary": "Povzetek"
   },
   "profile": {
     "title": "Tvoj profil",
@@ -603,7 +604,8 @@
         "markdownSuccess": "Markdown uspešno izvožen",
         "htmlSuccess": "HTML uspešno izvožen (pripravljeno za tisk)"
       }
-    }
+    },
+    "unknownAuthor": "Neznan avtor"
   },
   "onboarding": {
     "title": "Vodnik tvojega osebnega asistenta",
