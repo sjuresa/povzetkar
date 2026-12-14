@@ -75,6 +75,11 @@ jobs:
       run: npx tsc -b
       working-directory: ./frontend
 
+    # Fails on any lint error or warning (POV-247), also before any Maven run
+    - name: Frontend lint
+      run: npm run lint -- --max-warnings 0
+      working-directory: ./frontend
+
     - name: Make mvnw executable
       run: chmod +x mvnw
 
