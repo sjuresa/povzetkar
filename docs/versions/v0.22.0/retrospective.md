@@ -159,3 +159,19 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 - POV-242: build embeddings on `google-genai` 2.9.0 with the pinned `v1`; summaries from 2–14 Dec are the short
   lite ones. Check `gemini-embedding-2` on `v1` the same way the short-video path was probed.
 - After every deploy that touches Gemini, compare `model_version` in the log with `gemini.model.name`.
+
+### POV-249 — Quarkus 3.40.2.1: path-based authorization bypass
+
+**Why it deviated:** the facts are in the [walkthrough](POV-249-walkthrough.md) §2 and §4.
+
+- The task was planned as "bump + regression test"; the tests found no bypass on the old version, so they are a guard, not a demonstration. Annotated resources cannot show a path-policy bypass (their annotation runs on the invoked method), so the discriminating tests aim at pages protected by the path policy alone.
+
+**Technical findings:**
+
+- A bump from 3.40.1.2 to 3.40.2.1 is not "only the CVE fixes": it passes 3.40.2 (Netty, Jackson, Guava, Hibernate Validator, OIDC session-cookie and reactive-route status changes). Compare the BOMs and read the intermediate release notes.
+- The frontend sends a channel URL as one `%2F`-encoded path segment (`QuickSourceIntake`); a test now guards it.
+- The shell's `JAVA_HOME` can be JDK 8 and the test database may not run: Maven needs Temurin 25 and `docker compose up -d postgres-test` in `backend/` (RUNBOOK).
+
+**Feed-forward:**
+
+- The `@Route` handlers in `ui/` carry no annotation and depend on the path policies alone; the PO decided to leave them (legacy UI) — see the walkthrough §2. Any later bump of the HTTP security layer should rerun the path-policy-only tests in `SecurityTest`.
