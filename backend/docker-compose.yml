@@ -8,7 +8,8 @@ name: povzetkar-dev
 
 services:
   postgres-dev:
-    image: pgvector/pgvector:pg17
+    # Pinned to the same bookworm multi-arch image index digest as prod and CI (POV-250; docs/RUNBOOK.md §5.2).
+    image: pgvector/pgvector:1.0.0-pg17-bookworm@sha256:0a878d7e36210c23fc5a08d526a399a0c27726ac33e739e3dbfc78f5dea106ba
     container_name: povzetkar-db-dev
     environment:
       POSTGRES_USER: ${DB_USER}
@@ -21,7 +22,8 @@ services:
       - ./init:/docker-entrypoint-initdb.d
 
   postgres-test:
-    image: pgvector/pgvector:pg17
+    # Pinned to the same bookworm multi-arch image index digest as prod and CI (POV-250; docs/RUNBOOK.md §5.2).
+    image: pgvector/pgvector:1.0.0-pg17-bookworm@sha256:0a878d7e36210c23fc5a08d526a399a0c27726ac33e739e3dbfc78f5dea106ba
     container_name: povzetkar-db-test
     environment:
       POSTGRES_USER: ${TEST_DB_USER}
