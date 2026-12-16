@@ -27,7 +27,8 @@ jobs:
       tags: ${{ steps.build-image.outputs.tags }}
     services:
       postgres_test_db:
-        image: pgvector/pgvector:pg17
+        # Pinned to the same bookworm multi-arch image index digest as prod/dev/test (POV-250; docs/RUNBOOK.md §5.2).
+        image: pgvector/pgvector:1.0.0-pg17-bookworm@sha256:0a878d7e36210c23fc5a08d526a399a0c27726ac33e739e3dbfc78f5dea106ba
         env:
           POSTGRES_DB: ${{ secrets.TEST_DB_NAME }}
           POSTGRES_USER: ${{ secrets.TEST_DB_USER }}

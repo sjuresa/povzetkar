@@ -100,21 +100,56 @@ To ensure the environment is set up correctly, you can perform the following che
 
 ### 5.1 Verifying the `pgvector` Extension
 
-The application uses the `pgvector` extension for PostgreSQL. To verify it's enabled:
+The application uses PostgreSQL 17 with the `pgvector` extension. To verify the server version, installed extensions, and collation consistency:
 
 1.  **Connect to the development database container:**
     This command executes a shell inside the container to correctly access the environment variables set by Docker Compose (`POSTGRES_USER` and `POSTGRES_DB`).
     ```bash
     cd backend
-    docker compose exec postgres-dev sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
+    docker compose exec postgres-dev sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
     ```
 
-2.  **List installed extensions:**
-    Once inside the `psql` shell, run the following command:
+2.  **Check server version, extensions, and collations:**
+    Once inside the `psql` shell, run:
     ```sql
-    \dx
+    SELECT version();
+    SELECT extname, extversion FROM pg_extension ORDER BY extname;
+    SELECT datname, datcollversion, pg_database_collation_actual_version(oid)
+      FROM pg_database WHERE datname <> 'template0' ORDER BY datname;
     ```
-    You should see an entry for `vector` in the list, in addition to `plpgsql`.
+    You should see the PostgreSQL version of the pinned image tag, `vector` at the pinned image's extension version (in addition to `plpgsql`), and matching `datcollversion` and actual collation version across all non-`template0` databases (e.g. `2.36 = 2.36` on Debian bookworm).
+
+### 5.2 Updating the Pinned Database Image
+
+The PostgreSQL + `pgvector` image stays on the **`-pg17-bookworm`** line and is pinned by its **multi-arch image index digest** (`pgvector/pgvector:<pgvector>-pg17-bookworm@sha256:<index-digest>`), never by a floating tag such as `pg17`:
+
+- **Why bookworm:** the floating `pg17` tag moved to Debian trixie (a newer glibc collation version). Pulling it under an existing bookworm data volume causes collation version mismatches on text indexes.
+- **Why multi-arch index digest:** keeps dev, test, CI, and production byte-for-byte identical while working on both `linux/amd64` and `linux/arm64`.
+
+To bump to a newer `pgvector/pgvector:*-pg17-bookworm` release:
+
+1.  **Inspect the upstream multi-arch index digest and `PG_VERSION`:**
+    ```bash
+    docker buildx imagetools inspect pgvector/pgvector:<tag>
+    # Copy the top-level image index Digest (not a single-platform manifest digest).
+    # Confirm PG_VERSION inside the linux/amd64 manifest config:
+    docker buildx imagetools inspect pgvector/pgvector@sha256:<amd64-manifest-digest> \
+      --format '{{json .Image.Config.Env}}'
+    ```
+2.  **Update all four image lines across the three files together** (verify with `grep -rn 'pgvector/pgvector' backend/ .github/`) to the exact same `<tag>@sha256:<index-digest>` (and update the tag in `docs/LEGAL.md`):
+    - `backend/docker-compose.prod.yml` (`postgres-prod`)
+    - `backend/docker-compose.yml` (`postgres-dev` and `postgres-test`)
+    - `.github/workflows/ci.yml` (`services.postgres_test_db`)
+3.  **Validate compose configs:** `bash scripts/qa/validate-infra-configs.sh` and `docker compose -f backend/docker-compose.yml config -q`.
+4.  **Recreate local dev and test containers** (`docker compose up -d postgres-dev postgres-test` in `backend/`):
+    - On existing volumes (dev, and production), update the extension manually — no Flyway migration is used for extension upgrades:
+      ```bash
+      docker compose exec postgres-dev sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER EXTENSION vector UPDATE;"'
+      ```
+    - On the test database, `%test.quarkus.flyway.clean-at-start=true` and `V1__create_core_entities.sql` (`CREATE EXTENSION IF NOT EXISTS vector;`) recreate `vector` on the new image's default version automatically during `./mvnw clean verify`.
+5.  **Verify** with the queries in §5.1 (no collation mismatch in container logs or `pg_database`), run `./mvnw clean verify` from the repository root, and check ER diagram drift (§8.5).
+
+Production backup, test-restore verification, cutover, and rollback steps live in the private operations runbook (not part of this repository).
 
 ## 6. Running the Application
 

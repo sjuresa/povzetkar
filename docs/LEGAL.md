@@ -54,7 +54,7 @@ web fonts from the CDN with its stylesheet.
 | Backend build | `eclipse-temurin:25-jdk-alpine` | `Dockerfile` |
 | Healthcheck build | `golang:1.26.10-alpine` | `Dockerfile` |
 | Runtime | `gcr.io/distroless/java25-debian13` | `Dockerfile` |
-| Database | `pgvector/pgvector:pg17` | `backend/docker-compose*.yml` |
+| Database | `pgvector/pgvector:1.0.0-pg17-bookworm` | `backend/docker-compose*.yml`, `.github/workflows/ci.yml` |
 | Metrics | `prom/prometheus`, `grafana/grafana-oss` | `backend/docker-compose*.yml` |
 | Tunnel | `cloudflare/cloudflared` | `backend/docker-compose.prod.yml` |
 

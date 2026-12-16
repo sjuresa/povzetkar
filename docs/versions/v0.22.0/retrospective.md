@@ -175,3 +175,22 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 **Feed-forward:**
 
 - The `@Route` handlers in `ui/` carry no annotation and depend on the path policies alone; the PO decided to leave them (legacy UI) — see the walkthrough §2. Any later bump of the HTTP security layer should rerun the path-policy-only tests in `SecurityTest`.
+
+### POV-250 — Refresh the database image: PostgreSQL 17.6 → 17.12, pgvector 0.8.1 → 1.0.0, image pinned by digest
+
+**Why it deviated:** see [walkthrough](POV-250-walkthrough.md) §2 and §4.
+
+- Running a cross-agent `plan` review paid off directly: it caught that `docker-compose.prod.yml` hard-codes the DB image with no `${...}` variable, so the initial rollback wording was not directly executable without an inline compose override (`-f -` + `--pull never`).
+
+**Technical findings:**
+
+- The floating tag `pgvector/pgvector:pg17` moved upstream from Debian `bookworm` (glibc `2.36`) to `trixie`. Pinning the explicit `-pg17-bookworm` multi-arch image index digest keeps dev, test, CI, and production identical and prevents silent OS/collation jumps under existing volumes.
+- `pg_stat_user_tables.n_live_tup` can report `0` for populated tables when stats lag or reset; pre/post data checks must use exact `COUNT(*)` queries.
+- Rolling back after `ALTER EXTENSION vector UPDATE` requires dropping and recreating the database before `pg_restore`, because `pg_restore --clean` does not downgrade an installed extension catalog.
+- On `postgres-test`, `%test.quarkus.flyway.clean-at-start=true` + `V1` (`CREATE EXTENSION IF NOT EXISTS vector;`) recreate `vector` on the new image's default version automatically during `mvnw clean verify`.
+- Headless `agy` Author turns in `scripts/qa/review-loop.py` currently fail on auto-denied `read_file` (logged to `docs/backlog/improvements.md`).
+
+**Feed-forward:**
+
+- POV-242 / POV-243: dev, test, and CI now run PostgreSQL `17.12` and `pgvector 1.0.0` (HNSW parallel-build fix + `hnsw.iterative_scan` enabled by default); production will run the same pinned image after the pre-merge cutover (see walkthrough §2; evidence recorded in `agent_logs/task.md` Deviations and the YouTrack walkthrough addendum).
+- Every version finalisation (checklist §3.1a) must now check Docker Hub for newer `pgvector/pgvector:*-pg17-bookworm` security patches, since neither Trivy CI scans nor Dependabot cover the database image.
