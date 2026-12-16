@@ -16,6 +16,7 @@
 | POV-247 — Frontend lint debt cleanup: restore a green ESLint baseline | [walkthrough](POV-247-walkthrough.md) |
 | POV-245 — Visible UI defects: missing keys, briefing 404, error envelope, English texts in the Slovenian UI | [walkthrough](POV-245-walkthrough.md) |
 | POV-248 — Upgrade google-genai, replace the retired gemini-2.5-flash, Dependabot for Maven | [walkthrough](POV-248-walkthrough.md) |
+| POV-249 — Quarkus 3.40.2.1: path-based authorization bypass (CVE-2026-121844, CVE-2026-121840) | [walkthrough](POV-249-walkthrough.md) |
 
 ## Carry-Forward Review
 
