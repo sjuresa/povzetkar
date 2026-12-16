@@ -19,25 +19,26 @@
   backslash or a NUL after removing matrix parameters or decoding, or an encoded slash combined with matrix
   parameters) gets HTTP 400 before authentication. No path of the app uses these patterns; the frontend's one
   encoded slash (a channel URL as one path segment, `QuickSourceIntake`) is not affected and has its own test.
-- **Tests** in `SecurityTest` (5 tests before the task, 40 now counting every parameterized case, none skipped):
+- **Tests** in `SecurityTest` (5 tests before the task, 67 now counting every parameterized case, none skipped):
   - ambiguous paths against the annotated test resources, anonymous (secured and admin) and as a plain user (admin);
   - the real admin API as a plain user (403) and an ambiguous path to it (never served: 302/400/401/403/404);
   - pages and routes protected by the path policy alone — `/ui/topics`, `/ui/summaries/1`, two admin POST routes — as a
     plain user (403) and anonymously (GET for the page, POST for the routes), and ambiguous paths to `/ui/topics`
-    through the permitted prefixes; only these cases can tell whether the path policy itself holds, the cases against
+    through the permitted prefixes, anonymously and signed in without the admin role, plus ambiguous POSTs to the two
+    admin routes; only these cases can tell whether the path policy itself holds, the cases against
     the annotated resources are guards backed by `@RolesAllowed`;
   - an encoded slash in a path parameter still works.
 
 **Verification:**
 
 - Old version (3.40.1.2, run with `-Dquarkus.platform.version=3.40.1.2`, log line "powered by Quarkus 3.40.1.2"):
-  the 39 tests of that moment (one parameterization added afterwards, see §4) are **green** — they do not reproduce a bypass there. The first version of the tests (before the
+  all 67 tests are **green** — they do not reproduce a bypass there. The first version of the tests (before the
   pre-commit review corrected six probes that did not reach their targets) was green there too. That does not prove the
   app was not exploitable; the probes aim at the combinations the release post names. The tests assert that no
   ambiguous path reaches a protected resource (status 302/400/401/403/404, never the resource body); they do not
   assert HTTP 400 itself, so they guard the outcome, not the new rejection step — that behaviour is from the release
   notes.
-- New version (3.40.2.1): `mvn verify` (backend, full suite), final run after all review fixes — 709 tests,
+- New version (3.40.2.1): `mvn verify` (backend, full suite), final run after all review fixes, including the PR review loop — 736 tests,
   0 failures, 0 errors, 3 skipped (none in `SecurityTest`; the 3 are in `ContentSourceResourceTest`,
   `TopicResourceTest` and `GenAiPoolConcurrencySpikeTest`). The first run, before the review changes, had 709 / 9
   skipped.
@@ -90,6 +91,11 @@ Estimate 2 h (POV-234, a comparable bump with deploy: 1 h 54 min). Actual 48 min
    fact (now "according to the release notes"), a redundant assertion (removed). The subagent ran no tests; the
    figures here come from this session's runs. This was not the `/code-review high --max-findings all` the protocol
    names — a further round is the PO's call.
+
+5. **PR review loop (Greptile on #322):** one finding (P2), accepted: the ambiguous paths to the path-policy-only
+   page ran only anonymously, so a flaw that dropped only the `admin` check for ambiguous paths would have passed.
+   Added signed-in non-admin cases for the page and for the two admin POST routes, and anonymous ambiguous POSTs
+   (40 → 67 tests), green on 3.40.2.1 and on 3.40.1.2.
 
 ## 5. Traceability
 

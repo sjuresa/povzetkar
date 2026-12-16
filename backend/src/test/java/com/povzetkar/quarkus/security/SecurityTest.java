@@ -155,19 +155,54 @@ class SecurityTest {
         assertThat(status).as("anonymous POST of a path-policy-only admin route").isIn(302, 401, 403);
     }
 
+    /** Ambiguous paths that start under a permitted prefix and climb out of it to the path-policy-only page. */
+    static Stream<String> ambiguousPathsToUiPage() {
+        return Stream.of(
+                "/api/v1/public/..%2F..%2F..%2Fui%2Ftopics",
+                "/api/v1/public/%2e%2e/%2e%2e/%2e%2e/ui/topics",
+                "/api/v1/public/..;/..;/..;/ui/topics",
+                "/api/v1/system/..%2F..%2F..%2Fui%2Ftopics",
+                "/assets/..%2Fui%2Ftopics",
+                "/static/..%2Fui%2Ftopics",
+                "/api/v1/public;x=1/..%2F..%2F..%2Fui%2Ftopics");
+    }
+
+    /** Ambiguous paths that climb from the permitted {@code /api/v1/public} to the path-policy-only admin POST routes. */
+    static Stream<String> ambiguousPathsToAdminPostRoutes() {
+        return Stream.of("admin/content-items/1/status", "admin/content-items/1/fetch-transcript")
+                .flatMap(target -> Stream.of(
+                        "/api/v1/public/..%2F" + target,
+                        "/api/v1/public/%2e%2e/" + target,
+                        "/api/v1/public/..;/" + target,
+                        "/api/v1/public;x=1/..%2F" + target,
+                        "/api/v1/public%5C..%5C" + target));
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {
-            "/api/v1/public/..%2F..%2F..%2Fui%2Ftopics",
-            "/api/v1/public/%2e%2e/%2e%2e/%2e%2e/ui/topics",
-            "/api/v1/public/..;/..;/..;/ui/topics",
-            "/api/v1/system/..%2F..%2F..%2Fui%2Ftopics",
-            "/assets/..%2Fui%2Ftopics",
-            "/static/..%2Fui%2Ftopics",
-            "/api/v1/public;x=1/..%2F..%2F..%2Fui%2Ftopics"})
+    @MethodSource("ambiguousPathsToUiPage")
     void ambiguousPathNeverReachesPathPolicyOnlyPageAnonymously(String path) {
-        int status = given().urlEncodingEnabled(false).redirects().follow(false).when().get(path)
-                .then().extract().statusCode();
-        assertThat(status).as("anonymous ambiguous path to a path-policy-only page").isIn(302, 400, 401, 403, 404);
+        assertStatusIsRejection(given().urlEncodingEnabled(false).redirects().follow(false).when().get(path));
+    }
+
+    /** A signed-in user without the admin role: a bug that dropped only the {@code admin} check for ambiguous paths. */
+    @ParameterizedTest
+    @MethodSource("ambiguousPathsToUiPage")
+    @TestSecurity(user = "bob", roles = "user")
+    void ambiguousPathNeverReachesPathPolicyOnlyPageWithoutAdminRole(String path) {
+        assertStatusIsRejection(given().urlEncodingEnabled(false).redirects().follow(false).when().get(path));
+    }
+
+    @ParameterizedTest
+    @MethodSource("ambiguousPathsToAdminPostRoutes")
+    void ambiguousPathNeverReachesAdminPostRouteAnonymously(String path) {
+        assertStatusIsRejection(given().urlEncodingEnabled(false).redirects().follow(false).when().post(path));
+    }
+
+    @ParameterizedTest
+    @MethodSource("ambiguousPathsToAdminPostRoutes")
+    @TestSecurity(user = "bob", roles = "user")
+    void ambiguousPathNeverReachesAdminPostRouteWithoutAdminRole(String path) {
+        assertStatusIsRejection(given().urlEncodingEnabled(false).redirects().follow(false).when().post(path));
     }
 
     @Test
@@ -188,6 +223,11 @@ class SecurityTest {
                 .then()
                 .statusCode(200)
                 .body(is("https://example.com/@x"));
+    }
+
+    private static void assertStatusIsRejection(Response response) {
+        int status = response.then().extract().statusCode();
+        assertThat(status).as("status of an ambiguous path without the required role").isIn(302, 400, 401, 403, 404);
     }
 
     private static void assertNotProtectedBody(Response response) {
