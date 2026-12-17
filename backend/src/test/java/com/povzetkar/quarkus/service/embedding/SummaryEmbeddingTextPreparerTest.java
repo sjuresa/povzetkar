@@ -81,4 +81,15 @@ class SummaryEmbeddingTextPreparerTest {
         manyTimestamps.append("].");
         assertThat(preparer.cleanSummaryText(manyTimestamps.toString())).isEqualTo("Topic covered.");
     }
+
+    @Test
+    void handlesLargeRunsOfUnmatchedBracketsInLinearTimeAndPreservesFollowingLinks() {
+        String prefix = "[".repeat(20_000);
+        String input = prefix + "![Logo](https://example.com/logo.png) and [Docs](https://example.com/docs)";
+
+        String cleaned = preparer.cleanSummaryText(input);
+
+        assertThat(cleaned).isEqualTo(prefix + "Logo and Docs");
+        assertThat(preparer.cleanSummaryText(prefix + "]")).isEqualTo(prefix + "]");
+    }
 }

@@ -49,6 +49,9 @@ public class SummaryEmbeddingTextPreparer {
      * Iteratively strips {@code [ \t]*<open>\s*TS(?:\s*,\s*TS)*\s*<close>} without regex group recursion.
      */
     private static String stripWrappedTimestampLists(String text, char open, char close) {
+        if (text.indexOf(close) == -1) {
+            return text;
+        }
         int len = text.length();
         StringBuilder out = new StringBuilder(len);
         Matcher tsMatcher = TIMESTAMP_LINK.matcher(text);
@@ -98,9 +101,14 @@ public class SummaryEmbeddingTextPreparer {
     }
 
     /**
-     * Iteratively replaces {@code !?[label](url)} (with balanced parentheses in {@code url}) with {@code label}.
+     * Iteratively replaces {@code !?[label](url)} (with balanced parentheses in {@code url}) with {@code label}
+     * in a single linear pass (no quadratic rescanning on unmatched {@code [} runs).
      */
     private static String replaceMarkdownLinks(String text) {
+        int lastCloseParen = text.lastIndexOf(')');
+        if (lastCloseParen == -1) {
+            return text;
+        }
         int len = text.length();
         StringBuilder out = new StringBuilder(len);
         int i = 0;
@@ -111,15 +119,32 @@ public class SummaryEmbeddingTextPreparer {
                 bracketStart = i + 1;
             }
             if (text.charAt(bracketStart) == '[') {
-                int closeBracket = text.indexOf(']', bracketStart + 1);
-                if (closeBracket != -1 && closeBracket + 1 < len && text.charAt(closeBracket + 1) == '(') {
-                    int closeParen = findBalancedLinkUrlEnd(text, closeBracket + 2);
+                int p = bracketStart + 1;
+                while (p < len && text.charAt(p) != ']' && text.charAt(p) != '[') {
+                    p++;
+                }
+                if (p == len) {
+                    out.append(text, i, len);
+                    break;
+                }
+                if (text.charAt(p) == '[') {
+                    int nextStart = (p > bracketStart + 1 && text.charAt(p - 1) == '!') ? p - 1 : p;
+                    out.append(text, i, nextStart);
+                    i = nextStart;
+                    continue;
+                }
+                // text.charAt(p) == ']'
+                if (p + 1 < len && text.charAt(p + 1) == '(' && p + 2 <= lastCloseParen) {
+                    int closeParen = findBalancedLinkUrlEnd(text, p + 2, lastCloseParen + 1);
                     if (closeParen != -1) {
-                        out.append(text, bracketStart + 1, closeBracket);
+                        out.append(text, bracketStart + 1, p);
                         i = closeParen + 1;
                         continue;
                     }
                 }
+                out.append(text, i, p + 1);
+                i = p + 1;
+                continue;
             }
             out.append(text.charAt(i));
             i++;
@@ -127,10 +152,9 @@ public class SummaryEmbeddingTextPreparer {
         return out.toString();
     }
 
-    private static int findBalancedLinkUrlEnd(String text, int urlStart) {
-        int len = text.length();
+    private static int findBalancedLinkUrlEnd(String text, int urlStart, int limit) {
         int depth = 0;
-        for (int pos = urlStart; pos < len; pos++) {
+        for (int pos = urlStart; pos < limit; pos++) {
             char c = text.charAt(pos);
             if (Character.isWhitespace(c)) {
                 return -1;
