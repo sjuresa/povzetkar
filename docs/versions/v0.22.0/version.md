@@ -18,6 +18,7 @@
 | POV-248 — Upgrade google-genai, replace the retired gemini-2.5-flash, Dependabot for Maven | [walkthrough](POV-248-walkthrough.md) |
 | POV-249 — Quarkus 3.40.2.1: path-based authorization bypass (CVE-2026-121844, CVE-2026-121840) | [walkthrough](POV-249-walkthrough.md) |
 | POV-250 — Refresh the database image: PostgreSQL 17.6 → 17.12, pgvector 0.8.1 → 1.0.0, image pinned by digest | [walkthrough](POV-250-walkthrough.md) |
+| POV-251 — Spike: compare embedding providers (Gemini, Voyage AI, local) for POV-242 | [walkthrough](POV-251-walkthrough.md) |
 
 ## Carry-Forward Review
 
