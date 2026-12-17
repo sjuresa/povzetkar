@@ -145,7 +145,7 @@ erDiagram
         bigint content_item_id FK, UK "not null"
         text summary_text "not null"
         date briefing_date "not null"
-        vector(1536) embedding
+        vector(768) embedding
         timestamptz created_at "not null"
         timestamptz updated_at "not null"
         integer version "not null"

@@ -264,9 +264,28 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 - The system metadata (version) cannot be loaded → the page stays usable; the footer omits the version.
 **Postconditions**: The visitor knows what the product does and what happens after sign-in; an account request exists if they signed in.
 
+### UC-19: Periodic Summary Embedding Generation & Backfill
+**Actor**: System (Quarkus Scheduler)
+**Related Stories**: US-ING-008
+**Context**: [POV-242 walkthrough](../versions/v0.22.0/POV-242-walkthrough.md), [ADR-0014](../adr/0014-summary-embeddings-and-local-ollama.md)
+**Preconditions**: `povzetkar.embedding.enabled=true` and an Ollama server with the configured model (`embeddinggemma`, 768 dimensions) is reachable at `OLLAMA_BASE_URL`.
+**Main Flow**:
+1. The scheduler invokes `SummaryEmbeddingCatchupService.runCatchup()` on a worker thread (`@Blocking`, `concurrentExecution = SKIP`, default interval `10m`).
+2. The service queries up to `povzetkar.embedding.max-per-run` (default `160`) summaries with `embedding IS NULL`, newest first (`ORDER BY id DESC`), via `SummaryEmbeddingStore`.
+3. In sub-batches of `povzetkar.embedding.batch-size` (default `8`), `SummaryEmbeddingTextPreparer` strips Markdown timestamp links (including enclosing brackets/parentheses), reduces remaining Markdown links to label text, and formats `title: <title> | text: <body>`.
+4. `OllamaEmbeddingClient` posts each sub-batch to Ollama `POST /api/embed` with `truncate: true`, validates vector count, dimension (`768`), and float finiteness, and increments `povzetkar_embedding_calls_total`.
+5. Each sub-batch is committed in its own `REQUIRES_NEW` transaction via a non-versioned bulk HQL update (`Summary.updateEmbedding`), leaving `version` and `updatedAt` untouched and never holding DB locks across HTTP calls.
+6. After processing, the service refreshes the exact missing count into the `povzetkar_summaries_embedding_missing` gauge and emits one structured summary log line (`embedded`, `missing`, `itemErrors`, `stopReason`, `duration_s`).
+**Alternate Flows**:
+- `povzetkar.embedding.enabled=false` → returns immediately without DB or Ollama calls.
+- Ollama transport/availability or whole-service configuration failure (connect/read timeout, network error, HTTP 401/403/404/502/503/504) → aborts the current run immediately (`stopReason=error`) with previously committed sub-batches preserved; remaining summaries retry on the next tick.
+- Non-availability sub-batch failure (HTTP 400/422/500 or response validation failure) → falls back to item-by-item retry inside that sub-batch so valid summaries are persisted and a single poison summary does not stall backfill (`stopReason=partial_error`, or `batch_limit` with `itemErrors > 0` if the run also hits `maxPerRun`); if every item in the failed multi-item sub-batch also fails during fallback, the run aborts immediately as a systemic error (`stopReason=error`).
+**Postconditions**: New and historical summaries acquire 768-dimensional vectors indexed by `idx_summaries_embedding_hnsw` with zero coupling or delay to video summarisation; `embedding` is lazily loaded and never exposed in REST responses.
+
 ## 4. Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 1.11    | 2026-12-17 | Povzetkar AI | POV-242: added UC-19 (Periodic Summary Embedding Generation & Backfill, US-ING-008). |
 | 1.10    | 2026-11-21 | Povzetkar AI | POV-235: UC-16 step 6 — a video without a known duration is deferred to a later run instead of being stored as `SKIPPED_TOO_SHORT`. |
 | 1.9     | 2026-10-02 | Povzetkar AI | POV-222: UC-14 updated — youtube-legacy first with serial pacing and any-language captions, bounded retries (`RETRY_LATER` → `FAILED` after 7 automatic attempts; the old `FAILED`/`ALL_PROVIDERS_EXHAUSTED` step was stale), time budget per run, production chain order. |
 | 1.8     | 2026-09-28 | Povzetkar AI | POV-220: added UC-18 (Evaluate Povzetkar and Request Early Access, US-UI-007). |

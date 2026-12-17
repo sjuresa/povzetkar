@@ -22,8 +22,10 @@ migrated database by `scripts/qa/gen-er-diagram.py` and checked in CI, so it can
   briefings (V37 indexes these lookups).
 - **Content and summaries.** `content_sources` (with `source_types`) produce `content_items` — one table for all item
   kinds, distinguished by `dtype` (single-table inheritance; today YouTube videos). Each item has at most one
-  `summaries` row, which carries the text and its vector `embedding`. `briefing_summaries` puts summaries into
-  briefings.
+  `summaries` row, which carries the text and its 768-dimensional vector `embedding` (resized from `vector(1536)` in
+  V39 for local `embeddinggemma`, indexed by `idx_summaries_embedding_hnsw` with `vector_cosine_ops` and partial queue
+  index `idx_summaries_embedding_missing` on `(id DESC) WHERE embedding IS NULL`, populated asynchronously by the
+  periodic embedding catch-up job; ADR-0014). `briefing_summaries` puts summaries into briefings.
 - **Processing state.** `content_items.processing_status` (the `processing_status_enum` type) is the item's pipeline
   state — waiting, done, failed, to be retried, ignored or skipped. The values are defined by the migrations and the
   Java enum `ProcessingStatus`. Video items carry the transcript-retry state (`transcript_attempts`,
@@ -50,6 +52,7 @@ migrated database by `scripts/qa/gen-er-diagram.py` and checked in CI, so it can
 
 | Version | Date               | Author       | Changes                                                                                                                                                     |
 |---------|--------------------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 2.1     | December 17, 2026  | Povzetkar AI | POV-242 (V39, ADR-0014): `summaries.embedding` resized to `vector(768)` with HNSW cosine-distance index (`idx_summaries_embedding_hnsw`) and partial catch-up index (`idx_summaries_embedding_missing`); ER diagram regenerated. |
 | 2.0     | December 5, 2026   | Povzetkar AI | Reduced to an overview (POV-231): the diagram is generated from the migrated schema (`er-diagram.md`, checked in CI); hand-written ER diagram, custom types and table definitions removed — the Flyway migrations are the source of truth. |
 | 1.11    | March 27, 2026     | Povzetkar AI | Maintenance sync (v0.14.0): Added V22 indexes.                                                                                                              |
 | 1.10    | March 24, 2026     | Povzetkar AI | Release normalization (v0.13.0).                                                                                                                            |

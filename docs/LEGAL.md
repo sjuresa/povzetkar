@@ -43,6 +43,7 @@ web fonts from the CDN with its stylesheet.
 | **Google Sign-In (OIDC)** | User authentication | [Google APIs Terms](https://developers.google.com/terms) |
 | **Supadata** (optional, disabled by default) | Fallback transcript provider | [Supadata](https://supadata.ai/) |
 | **Cloudflare Tunnel** | Public entry of the production deployment | [Cloudflare terms](https://www.cloudflare.com/website-terms/) |
+| **EmbeddingGemma** (local via Ollama) | 768-dimensional summary embeddings (`embeddinggemma`) | [Gemma Terms of Use](https://ai.google.dev/gemma/terms) |
 
 ---
 
@@ -55,6 +56,7 @@ web fonts from the CDN with its stylesheet.
 | Healthcheck build | `golang:1.26.12-alpine` | `Dockerfile` |
 | Runtime | `gcr.io/distroless/java25-debian13` | `Dockerfile` |
 | Database | `pgvector/pgvector:1.0.0-pg17-bookworm` | `backend/docker-compose*.yml`, `.github/workflows/ci.yml` |
+| Embeddings | `ollama/ollama:0.40.23` | `backend/docker-compose.prod.yml` |
 | Metrics | `prom/prometheus`, `grafana/grafana-oss` | `backend/docker-compose*.yml` |
 | Tunnel | `cloudflare/cloudflared` | `backend/docker-compose.prod.yml` |
 

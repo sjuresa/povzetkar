@@ -4,6 +4,7 @@
 
 | Version | Date             | Author       | Changes                                                                                         |
 |---------|------------------|--------------|-------------------------------------------------------------------------------------------------|
+| 1.10    | December 17, 2026 | Povzetkar AI | POV-242: narrowed US-ING-008 to summary embeddings (`(Implemented)`) and minted US-ING-009 `(Future)` for transcript and non-summary content chunk embeddings. |
 | 1.9     | October 9, 2026 | Povzetkar AI | POV-223: user roles updated to the SPA and per-user topics, actor of US-ING-001/US-UI-002/US-UI-003 corrected to User (IDs unchanged); US-17.7 text aligned with the implemented re-login (ID unchanged). |
 | 1.8     | September 28, 2026 | Povzetkar AI | POV-220: minted US-UI-007 in §3.5 — landing page for prospective users; Implemented at task close-out. |
 | 1.7     | September 27, 2026 | Povzetkar AI | POV-216: migrated the orphaned US-16.2, US-16.3, US-16.4, US-16.8 (referenced by UC-8/9/10) into new §3.8; US-16.4 notes the per-user guide state. |
@@ -37,7 +38,8 @@ This section breaks down the system's functionality into user-centric stories. I
 *   **US-ING-005** (Implemented) **As a System, I want to** generate a concise, accurate summary for every new piece of content.
 *   **US-ING-006** (Implemented) **As a System, I want to** capture and persist detailed error codes and messages when processing fails, enabling targeted troubleshooting.
 *   **US-ING-007** (Implemented) **As a System, I want to** automatically re-process content that failed due to transient errors so that the system can self-heal and ensure data completeness.
-*   **US-ING-008** (Future) **As a System, I want to** generate vector embeddings for all content and summaries to enable semantic search.
+*   **US-ING-008** (Implemented) **As a System, I want to** generate vector embeddings for all summaries to enable semantic search. *(Narrowed from all content and summaries in POV-242; transcripts and non-summary content deferred to US-ING-009.)*
+*   **US-ING-009** (Future) **As a System, I want to** generate vector embeddings for transcripts and other non-summary content chunks to enable fine-grained semantic search and RAG. *(Split from US-ING-008 in POV-242.)*
 
 ### 3.2. Analysis & Reporting
 

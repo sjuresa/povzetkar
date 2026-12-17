@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- (POV-242) **Vector embeddings for summaries via local Ollama (`embeddinggemma`)**: summaries are now embedded as 768-dimensional cosine-normalised vectors by a decoupled periodic catch-up job (`10m` interval, up to 160 summaries per run newest first in sub-batches of 8, disabled by default in dev/test and enabled in production) calling a local in-stack Ollama container (`ollama/ollama:0.40.23`, `OLLAMA_BASE_URL` configurable) with zero coupling or delay to video summarisation. Flyway migration `V39` resizes `summaries.embedding` to `vector(768)` and adds an HNSW cosine-distance index (`idx_summaries_embedding_hnsw`) plus a partial missing-embedding queue index; `Summary.embedding` is lazily loaded and never exposed in REST responses. Prometheus metrics (`povzetkar_summaries_embedding_missing`, `povzetkar_embedding_calls_total`) and two Grafana baseline dashboard panels track backfill progress — see [ADR-0014](docs/adr/0014-summary-embeddings-and-local-ollama.md) and the [walkthrough](docs/versions/v0.22.0/POV-242-walkthrough.md).
+
 ### Security
 
 - (POV-250) **Database image refreshed and pinned by digest**: PostgreSQL moves from 17.6 to 17.12 and `pgvector` from 0.8.1 to 1.0.0 (covering `CVE-2026-3172` for parallel HNSW index builds and `CVE-2026-103484` for IVFFlat builds, and enabling HNSW iterative index scans by default for upcoming semantic search). Production, dev, test, and CI now reference the exact same `pgvector/pgvector:1.0.0-pg17-bookworm` multi-arch image index digest instead of the floating `pg17` tag, which moved to Debian trixie and would shift the glibc collation library under existing bookworm volumes. The runbook documents inspecting and updating the pinned digest, and the production database cutover follows a verified pre-cutover backup — see the [walkthrough](docs/versions/v0.22.0/POV-250-walkthrough.md).
