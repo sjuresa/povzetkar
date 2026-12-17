@@ -64,4 +64,21 @@ class SummaryEmbeddingTextPreparerTest {
         assertThat(preparer.formatDocument("  Local Embeddings Deep Dive  ", "Summary [[0:10](https://youtu.be/a?t=10)]."))
                 .isEqualTo("title: Local Embeddings Deep Dive | text: Summary.");
     }
+
+    @Test
+    void handlesVeryLongMarkdownUrlsAndLargeTimestampListsWithoutStackOverflow() {
+        String longUrl = "https://example.com/" + "a".repeat(5_000) + "_(nested_(ok))";
+        String withLongLink = "Read [Very Long Link](" + longUrl + ") carefully.";
+        assertThat(preparer.cleanSummaryText(withLongLink)).isEqualTo("Read Very Long Link carefully.");
+
+        StringBuilder manyTimestamps = new StringBuilder("Topic covered [");
+        for (int i = 0; i < 1_500; i++) {
+            if (i > 0) {
+                manyTimestamps.append(", ");
+            }
+            manyTimestamps.append("[1:23](https://youtu.be/x?t=").append(i).append(')');
+        }
+        manyTimestamps.append("].");
+        assertThat(preparer.cleanSummaryText(manyTimestamps.toString())).isEqualTo("Topic covered.");
+    }
 }

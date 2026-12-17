@@ -1048,7 +1048,7 @@ A single periodic catch-up scheduler (`SummaryEmbeddingCatchupService`) generate
 | `povzetkar.embedding.interval` | — | `10m` | Scheduler cadence (`concurrentExecution = SKIP`). |
 | `povzetkar.embedding.max-per-run` | — | `160` | Maximum summaries embedded per tick, newest first (`ORDER BY id DESC`). |
 | `povzetkar.embedding.batch-size` | — | `8` | Summaries sent per Ollama `/api/embed` HTTP call and committed per `REQUIRES_NEW` transaction. |
-| `povzetkar.embedding.model` | — | `embeddinggemma` | Ollama model name; changing models requires re-embedding (`UPDATE summaries SET embedding = NULL`). |
+| `povzetkar.embedding.model` | — | `embeddinggemma` | Ollama model name; changing models requires stopping `app`, pulling the new model, clearing vectors, and starting `app` (see below). |
 | `povzetkar.embedding.dimension` | — | `768` | Expected vector dimension validated on every response (matches `summaries.embedding vector(768)`). |
 | `quarkus.rest-client.ollama.url` | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` (`http://ollama:11434` in prod compose) | Ollama base URL; change to point at an external private-LAN or GPU host without code changes. |
 | `quarkus.rest-client.ollama.connect-timeout` | — | `5000` | Connect timeout in milliseconds. |
@@ -1065,6 +1065,13 @@ docker exec povzetkar-ollama ollama pull embeddinggemma
 ```
 
 The `app` service does not declare `depends_on: ollama`, so the application continues serving traffic and summarising videos if Ollama is restarting or pulling models. Each catch-up run logs one structured line (`action="embeddingCatchup"`, `embedded`, `missing`, `itemErrors`, `stopReason`, `duration_s`).
+
+**Changing the embedding model (safe reset order):**
+
+1. Stop `app` and confirm the container has exited so no in-flight catch-up batch can commit old-model vectors after the clear.
+2. Pull the new model in Ollama (`docker exec povzetkar-ollama ollama pull <model>`) and update `povzetkar.embedding.model` / `povzetkar.embedding.dimension` (plus a Flyway migration if the dimension changes).
+3. Clear existing vectors in PostgreSQL (`UPDATE summaries SET embedding = NULL;`).
+4. Start `app` with the new model configuration; the catch-up job backfills all summaries automatically.
 
 ### 14.2 How Secrets Are Provided
 

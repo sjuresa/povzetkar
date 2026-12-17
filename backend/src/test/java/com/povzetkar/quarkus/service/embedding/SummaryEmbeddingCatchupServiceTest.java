@@ -268,6 +268,30 @@ class SummaryEmbeddingCatchupServiceTest {
         assertThat(missingGauge()).isEqualTo(6.0);
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void textPreparationFailureSkipsBadItemAndContinuesRun() {
+        SummaryEmbeddingTextPreparer flakyPreparer = mock(SummaryEmbeddingTextPreparer.class);
+        when(flakyPreparer.formatDocument(any(), any())).thenAnswer(inv -> {
+            String title = inv.getArgument(0);
+            if ("Title 2".equals(title)) {
+                throw new IllegalStateException("Preparation failed");
+            }
+            return "title: " + title + " | text: body";
+        });
+        when(store.findCandidates(160)).thenReturn(candidates(4));
+        when(embeddingClient.embed(any())).thenAnswer(inv -> vectors(((List<String>) inv.getArgument(0)).size()));
+        when(store.saveBatch(any())).thenAnswer(inv -> ((Map<Long, float[]>) inv.getArgument(0)).size());
+        when(store.countWithoutEmbedding()).thenReturn(1L);
+
+        SummaryEmbeddingCatchupService svc = new SummaryEmbeddingCatchupService(
+                store, flakyPreparer, embeddingClient, meterRegistry, clock, true, 160, 2);
+        SummaryEmbeddingCatchupService.CatchupResult result = svc.executeCatchup();
+
+        assertThat(result).isEqualTo(new SummaryEmbeddingCatchupService.CatchupResult(3, 1L, 1, "partial_error"));
+        verify(store, times(2)).saveBatch(any());
+    }
+
     private SummaryEmbeddingCatchupService service(boolean enabled, int maxPerRun, int batchSize) {
         return new SummaryEmbeddingCatchupService(
                 store, textPreparer, embeddingClient, meterRegistry, clock, enabled, maxPerRun, batchSize);

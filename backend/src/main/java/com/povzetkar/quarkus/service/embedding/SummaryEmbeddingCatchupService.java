@@ -128,10 +128,23 @@ public class SummaryEmbeddingCatchupService {
         if (!abortedOnAvailability) {
             for (int offset = 0; offset < candidates.size(); offset += batchSize) {
                 int end = Math.min(offset + batchSize, candidates.size());
-                List<SummaryEmbeddingCandidate> batch = candidates.subList(offset, end);
-                List<String> texts = new ArrayList<>(batch.size());
-                for (SummaryEmbeddingCandidate candidate : batch) {
-                    texts.add(textPreparer.formatDocument(candidate.title(), candidate.summaryText()));
+                List<SummaryEmbeddingCandidate> rawBatch = candidates.subList(offset, end);
+                List<SummaryEmbeddingCandidate> batch = new ArrayList<>(rawBatch.size());
+                List<String> texts = new ArrayList<>(rawBatch.size());
+                for (SummaryEmbeddingCandidate candidate : rawBatch) {
+                    try {
+                        texts.add(textPreparer.formatDocument(candidate.title(), candidate.summaryText()));
+                        batch.add(candidate);
+                    } catch (RuntimeException | StackOverflowError prepEx) {
+                        logger.warn(prepEx,
+                                ACTION, EMBEDDING_CATCHUP,
+                                SUMMARY_ID, candidate.id(),
+                                MESSAGE, "Failed to prepare summary text; skipping for this run");
+                        itemErrors++;
+                    }
+                }
+                if (batch.isEmpty()) {
+                    continue;
                 }
 
                 try {
