@@ -213,3 +213,21 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 
 - **POV-242 (P1 locked by PO):** build summary embeddings on **`embeddinggemma` (768 dimensions) via Ollama HTTP API (`/api/embed`)** — see [walkthrough](POV-251-walkthrough.md) §1 for full metrics and sizing (including Docker CPU backfill RAM peak). Requires `ALTER TABLE summaries ALTER COLUMN embedding TYPE vector(768)` (column is currently all `NULL`), configurable `ollama.base-url` (in-stack container or private-LAN host), documented prompt templates (`title: <title> | text: <body>` for docs; `task: search result | query: <query>` for queries), `OLLAMA_KEEP_ALIVE` tuning, and `truncate: true` for summaries exceeding the 2,048-token window. Document `gemini-embedding-2` (1536, `v1`) in `ADR-0014` as the evaluated cloud alternative.
 - **POV-243:** if Ollama runs on a separate host, handle unavailability gracefully on semantic search (fallback to keyword search or clear error).
+
+### POV-242 — RAG step 1: embeddings for summaries (ADR, new summaries, backfill, index)
+
+**Why it deviated:** see [walkthrough](POV-242-walkthrough.md) §2 and §4.
+
+- Preemption by POV-248/249/250/251 transformed the architecture cleanly: empirical benchmarking in POV-251 moved embeddings from quota-constrained cloud Gemini (`1536` dim) to local Ollama `embeddinggemma` (`768` dim), eliminating `GenAiPool` coupling and summarisation delay.
+- Cross-agent `plan` review (`claude`) caught three design improvements before coding: lazy-loading `Summary.embedding` on existing read queries, item-by-item fallback for non-availability sub-batch errors (PO Option B), and non-versioned bulk HQL updates in `saveBatch`.
+
+**Technical findings:** verification figures live in the [walkthrough](POV-242-walkthrough.md) §1.
+
+- Hibernate ORM 7.4 `hibernate-vector` (`@JdbcTypeCode(SqlTypes.VECTOR)` + `@Array(length = 768)` + `@Basic(fetch = FetchType.LAZY)`) works cleanly with Quarkus build-time bytecode enhancement and HQL `cosine_distance(...)`, keeping `embedding` out of `SELECT` lists on all existing summary reads.
+- `ScheduledOrchestrationIntegrationTest.allScheduledJobsHaveASchedule` enforces an exact inventory of all `@Scheduled` methods in the app; any new scheduled job must be added there.
+- PostgreSQL `timestamp` stores microsecond precision (`ChronoUnit.MICROS`); persistence assertions comparing `updatedAt` before/after a `REQUIRES_NEW` bulk update should compare the reloaded persisted timestamp rather than an in-memory nanosecond `Instant`.
+
+**Feed-forward:**
+
+- **POV-243 (semantic search):** MUST use the paired `embeddinggemma` query prompt template (`task: search result | query: <query>`, ADR-0014), call `OllamaEmbeddingClient.embed(List.of(...))` with graceful degradation when Ollama is unavailable, and query via `Summary.findNearestByEmbedding` / HNSW cosine distance (`vector_cosine_ops`).
+- Any future task adding a `@Scheduled` job should check `ScheduledOrchestrationIntegrationTest.allScheduledJobsHaveASchedule` during Step 2 impact analysis.

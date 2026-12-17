@@ -2,14 +2,19 @@ package com.povzetkar.quarkus.model;
 
 import com.povzetkar.quarkus.ui.util.TextUtils;
 import io.quarkus.panache.common.Sort;
+import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Array;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -41,6 +46,12 @@ public class Summary extends BaseAuditableEntity {
 
     @Column(name = "briefing_date", nullable = false)
     public LocalDate briefingDate;
+
+    @Basic(fetch = FetchType.LAZY)
+    @Column(name = "embedding")
+    @JdbcTypeCode(SqlTypes.VECTOR)
+    @Array(length = 768)
+    public float[] embedding;
 
     private static final Pattern EXECUTIVE_SUMMARY_PATTERN = Pattern.compile("### Executive Summary\\s*\\n(.*?)\\n\\s*###", Pattern.DOTALL);
 
@@ -121,6 +132,50 @@ public class Summary extends BaseAuditableEntity {
 
     public static Optional<Summary> findByUuid(String uuid) {
         return find("uuid", uuid).firstResultOptional();
+    }
+
+    public static long countWithoutEmbedding() {
+        return count("embedding IS NULL");
+    }
+
+    public static List<SummaryEmbeddingCandidate> findEmbeddingCandidates(int limit) {
+        if (limit <= 0) {
+            return List.of();
+        }
+        return getEntityManager()
+                .createQuery(
+                        "SELECT new com.povzetkar.quarkus.model.SummaryEmbeddingCandidate("
+                                + "s.id, s.contentItem.title, s.summaryText) "
+                                + "FROM Summary s WHERE s.embedding IS NULL ORDER BY s.id DESC",
+                        SummaryEmbeddingCandidate.class)
+                .setMaxResults(limit)
+                .getResultList();
+    }
+
+    /**
+     * Non-versioned bulk update for catch-up persistence: avoids loading {@code summaryText}/{@code ContentItem},
+     * does not fire {@code @PreUpdate}, and does not bump {@code version} or {@code updatedAt}.
+     */
+    public static int updateEmbedding(Long id, float[] embedding) {
+        return getEntityManager()
+                .createQuery("UPDATE Summary s SET s.embedding = :embedding WHERE s.id = :id")
+                .setParameter("embedding", embedding)
+                .setParameter("id", id)
+                .executeUpdate();
+    }
+
+    public static List<Summary> findNearestByEmbedding(float[] queryEmbedding, int limit) {
+        if (limit <= 0) {
+            return List.of();
+        }
+        return getEntityManager()
+                .createQuery(
+                        "SELECT s FROM Summary s WHERE s.embedding IS NOT NULL "
+                                + "ORDER BY cosine_distance(s.embedding, :query) ASC",
+                        Summary.class)
+                .setParameter("query", queryEmbedding)
+                .setMaxResults(limit)
+                .getResultList();
     }
 
     public String getExecutiveSummary() {

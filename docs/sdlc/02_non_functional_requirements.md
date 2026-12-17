@@ -1,7 +1,7 @@
 # Non-Functional Requirements (NFR) - Project Povzetkar
 
-**Version:** 2.1
-**Date:** December 14, 2026
+**Version:** 2.2
+**Date:** December 17, 2026
 
 ## 1. Introduction
 
@@ -54,7 +54,9 @@ IDs are stable: an entry is restated, never renumbered.
 *   **R-2 (Fault Tolerance):** The failure to process a single content item must not halt the processing pipeline:
     the error is logged, the item is marked (failed or to be retried) and the other items continue. *Status: Met —
     per-item error handling in the summarization strategy, `ProcessingStatus` `FAILED`/`RETRY_LATER`, bounded
-    transcript retries (POV-222), and a circuit breaker for repeated GenAI failures.*
+    transcript retries (POV-222), a circuit breaker for repeated GenAI failures, and decoupled periodic summary
+    embedding catch-up (POV-242, ADR-0014: isolated from summarisation with zero `GenAiPool` usage, immediate abort on
+    Ollama availability errors, and item-by-item fallback on non-availability sub-batch errors).*
 *   **R-3 (Data Durability):** The database is backed up daily to storage outside the production host. *Status: Met —
     confirmed by the operator on 2026-12-05 (POV-231); the backup runs outside this repository.*
 *   **R-4 (Load Spikes):** Ingestion spikes must not crash the system: work is queued and processed as resources become
@@ -66,9 +68,9 @@ IDs are stable: an entry is restated, never renumbered.
 
 *   **SEC-1 (Data in Transit):** All traffic between clients and the system must be encrypted using TLS 1.2 or higher:
     TLS ends at Cloudflare, and the Cloudflare Tunnel to `cloudflared` is encrypted. Traffic inside the isolated
-    production Docker network (`cloudflared` → app → database, Prometheus, Grafana) is not TLS-encrypted — accepted,
-    since no port of that network is reachable from outside the host
-    ([ADR-0012](../adr/0012-cloudflare-tunnel-only-edge.md)). *Status: Met (restated in POV-214; the original wording
+    production Docker network (`cloudflared` → app → database, Ollama, Prometheus, Grafana) is not TLS-encrypted —
+    accepted, since no port of that network is reachable from outside the host
+    ([ADR-0012](../adr/0012-cloudflare-tunnel-only-edge.md), [ADR-0014](../adr/0014-summary-embeddings-and-local-ollama.md)). *Status: Met (restated in POV-214; the original wording
     required TLS between all internal services).*
 *   **SEC-2 (Secrets):** Credentials and API keys for external services (database, Google sign-in, YouTube, GenAI,
     transcript proxy) come only from the environment and are never stored in the database or the repository.
@@ -98,6 +100,7 @@ IDs are stable: an entry is restated, never renumbered.
 
 | Version | Date | Author | Changes |
 | :--- | :--- | :--- | :--- |
+| 2.2 | December 17, 2026 | Povzetkar AI | R-2 and SEC-1: decoupled periodic summary embedding catch-up and internal-network Ollama service (POV-242, ADR-0014). |
 | 2.1 | December 14, 2026 | Povzetkar AI | SEC-4: Dependabot also proposes Maven dependency updates (POV-248). |
 | 2.0 | December 5, 2026 | Povzetkar AI | Every entry given a status — Met / Target / Future (POV-231); R-4 and SEC-2 restated as requirements instead of mechanisms; R-3 states the daily off-host backup; vision-only wording removed from P-1, P-4 and SC-2. |
 | 1.0 | August 15, 2025 | Povzetkar AI | Initial version. |

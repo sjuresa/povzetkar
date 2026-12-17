@@ -363,7 +363,7 @@ This will:
 
 ## 10. Production Stack
 
-The production stack uses `docker-compose.prod.yml` with `.env.docker` and `image-tag.local` (compose project `backend`) and runs the app, PostgreSQL, Prometheus, Grafana and the Cloudflare Tunnel (`cloudflared`). The tunnel is the only public entry: it routes `povzetkar.<domain>` to `app:8080`, TLS ends at Cloudflare, and no port is published for public traffic. The app image is not built on the host: CI builds, scans and publishes it to `ghcr.io/sjuresa/povzetkar`, and the deploy pulls the tag `sha-<commit>` recorded in `image-tag.local` in the repository root ([ADR-0013](adr/0013-ci-built-image-from-ghcr.md); `docs/protocols/verification.md`, *Pre-deploy Verification*). There is no reverse proxy — the app sends its own security headers, CSP and caching headers and trusts `X-Forwarded-*` only from `cloudflared` ([ADR-0012](adr/0012-cloudflare-tunnel-only-edge.md), §13.5).
+The production stack uses `docker-compose.prod.yml` with `.env.docker` and `image-tag.local` (compose project `backend`) and runs the app, PostgreSQL, Ollama (`ollama/ollama:0.40.23`, internal network only, no published port — [ADR-0014](adr/0014-summary-embeddings-and-local-ollama.md)), Prometheus, Grafana and the Cloudflare Tunnel (`cloudflared`). The tunnel is the only public entry: it routes `povzetkar.<domain>` to `app:8080`, TLS ends at Cloudflare, and no port is published for public traffic. The app image is not built on the host: CI builds, scans and publishes it to `ghcr.io/sjuresa/povzetkar`, and the deploy pulls the tag `sha-<commit>` recorded in `image-tag.local` in the repository root ([ADR-0013](adr/0013-ci-built-image-from-ghcr.md); `docs/protocols/verification.md`, *Pre-deploy Verification*). There is no reverse proxy — the app sends its own security headers, CSP and caching headers and trusts `X-Forwarded-*` only from `cloudflared` ([ADR-0012](adr/0012-cloudflare-tunnel-only-edge.md), §13.5).
 
 The dev stack (`docker-compose.yml`, same directory) is its own compose project `povzetkar-dev` with its own container names and host ports (dev DB 5434, test DB 5433, both on `127.0.0.1`), so both run side by side. It has no Prometheus/Grafana: they never had a scrape target in dev and were removed in POV-229 — metrics run only in the production stack (backlog: "Dev monitoring removed"). Never remove the `name:` from the dev file: the two files would again form one project, a dev `up` would recreate the prod Prometheus/Grafana, and `--remove-orphans` from either file would remove the other stack's containers (POV-214).
 
@@ -803,6 +803,8 @@ provisioning file — POV-229), which tracks:
 - **Briefing Production Throughput**: briefing generation rate, by status (success / failed).
 - **Currently Active Orchestrations**: active orchestration threads.
 - **Total Orchestration Failures**: failed orchestrations (0 until the first failure creates the metric).
+- **Summaries Missing Embeddings**: current count of summaries without a vector (`povzetkar_summaries_embedding_missing`).
+- **Embedding Calls Rate**: rate of Ollama `/api/embed` calls by `outcome` (`success` / `error`).
 
 On a Grafana that already holds the datasource with a generated UID (provisioned before POV-229), delete the
 "Prometheus" datasource once (Connections → Data sources) and restart Grafana; provisioning then creates it with the
@@ -823,6 +825,8 @@ All custom Povzetkar metrics use the `povzetkar_` prefix:
 - `povzetkar_transcript_retrieval_duration_seconds`: Timer for transcript fetching.
 - `povzetkar_transcript_service_failed_total`: Counter for transcript failures (with `error_type` tagging `invalid_format` or `retrieval_exception`).
 - `povzetkar_orchestration_failed_total`: Counter for high-level manual orchestration failures.
+- `povzetkar_summaries_embedding_missing`: Gauge for summaries without a vector embedding (`summaries.embedding IS NULL`, registered only when `povzetkar.embedding.enabled=true` and updated at startup and on every catch-up run).
+- `povzetkar_embedding_calls_total`: Counter for Ollama `/api/embed` HTTP calls (with `outcome="success|error"` tag).
 
 ### 13.5 Access Log & Request History (POV-210)
 
@@ -1033,6 +1037,34 @@ transcript.providers.supadata.enabled=true
 ### 16.1b Transcript Proxy Host
 
 The `proxy` provider calls the standalone FastAPI service in `transcript-proxy/` (see its README), which fetches a single YouTube transcript per request from a host whose IP YouTube does not block. The backend reaches it at `TRANSCRIPT_PROXY_URL` with `TRANSCRIPT_PROXY_API_KEY` (14.1a). The author's proxy hosts are documented in a private operations runbook (not part of this repository).
+
+### 14.1b Summary Embeddings Configuration (POV-242, ADR-0014)
+
+A single periodic catch-up scheduler (`SummaryEmbeddingCatchupService`) generates 768-dimensional vector embeddings for new and historical summaries via local Ollama (`POST /api/embed`), completely decoupled from video summarisation and `GenAiPool`.
+
+| Config Property | Env Override | Default | Description |
+|:---|:---|:---|:---|
+| `povzetkar.embedding.enabled` | `EMBEDDING_ENABLED` | `false` (`true` in prod compose) | Enables/disables the periodic catch-up scheduler and startup gauge refresh. |
+| `povzetkar.embedding.interval` | — | `10m` | Scheduler cadence (`concurrentExecution = SKIP`). |
+| `povzetkar.embedding.max-per-run` | — | `160` | Maximum summaries embedded per tick, newest first (`ORDER BY id DESC`). |
+| `povzetkar.embedding.batch-size` | — | `8` | Summaries sent per Ollama `/api/embed` HTTP call and committed per `REQUIRES_NEW` transaction. |
+| `povzetkar.embedding.model` | — | `embeddinggemma` | Ollama model name; changing models requires re-embedding (`UPDATE summaries SET embedding = NULL`). |
+| `povzetkar.embedding.dimension` | — | `768` | Expected vector dimension validated on every response (matches `summaries.embedding vector(768)`). |
+| `quarkus.rest-client.ollama.url` | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` (`http://ollama:11434` in prod compose) | Ollama base URL; change to point at an external private-LAN or GPU host without code changes. |
+| `quarkus.rest-client.ollama.connect-timeout` | — | `5000` | Connect timeout in milliseconds. |
+| `quarkus.rest-client.ollama.read-timeout` | — | `120000` | Read timeout in milliseconds. |
+| — | `OLLAMA_KEEP_ALIVE` | `5m` (in prod compose) | How long Ollama keeps the loaded model in RAM between ticks. |
+| — | `OLLAMA_MEM_LIMIT` | `4g` (in prod compose) | Container memory cap (`mem_limit`) for `ollama` so an OOM hits Ollama rather than PostgreSQL or `app`. |
+
+**First-deploy model provisioning (one-time per `ollama_models` volume):**
+
+```bash
+# Start Ollama and wait for healthcheck, then pull the model once into the persistent volume:
+docker compose -f backend/docker-compose.prod.yml --env-file .env.docker --env-file image-tag.local up -d --no-deps --wait ollama
+docker exec povzetkar-ollama ollama pull embeddinggemma
+```
+
+The `app` service does not declare `depends_on: ollama`, so the application continues serving traffic and summarising videos if Ollama is restarting or pulling models. Each catch-up run logs one structured line (`action="embeddingCatchup"`, `embedded`, `missing`, `itemErrors`, `stopReason`, `duration_s`).
 
 ### 14.2 How Secrets Are Provided
 

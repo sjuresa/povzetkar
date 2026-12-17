@@ -1,0 +1,67 @@
+package com.povzetkar.quarkus.service.embedding;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class SummaryEmbeddingTextPreparerTest {
+
+    private final SummaryEmbeddingTextPreparer preparer = new SummaryEmbeddingTextPreparer();
+
+    @Test
+    void stripsDoubleBracketedTimestampLinksAndCommaSeparatedLists() {
+        String raw = """
+                Overview sentence about pgvector [[0:42](https://youtu.be/abc?t=42)].
+
+                ### Key Takeaways
+                - Supports HNSW indexes [[1:15](https://youtu.be/abc?t=75), [2:30](https://youtu.be/abc?t=150), [1:02:03](https://youtu.be/abc?t=3723)].
+                - Keeps non-timestamp [API] tags intact [[4:00](https://youtu.be/abc?t=240)]!
+                """;
+
+        String cleaned = preparer.cleanSummaryText(raw);
+
+        assertThat(cleaned).isEqualTo("""
+                Overview sentence about pgvector.
+
+                ### Key Takeaways
+                - Supports HNSW indexes.
+                - Keeps non-timestamp [API] tags intact!""");
+        assertThat(cleaned).doesNotContain("[]").doesNotContain("()");
+    }
+
+    @Test
+    void stripsParenthesizedAndBareTimestampLinks() {
+        String raw = "First point ([2:10](https://youtu.be/x?t=130)), second point ([3:05](https://youtu.be/x?t=185), [1:10:00](https://youtu.be/x?t=4200)) and bare [0:15](https://youtu.be/x?t=15) plus [12:34:56](https://youtu.be/x?t=45296).";
+
+        String cleaned = preparer.cleanSummaryText(raw);
+
+        assertThat(cleaned).isEqualTo("First point, second point and bare plus.");
+    }
+
+    @Test
+    void reducesRegularMarkdownLinksParenthesizedUrlsAndImagesToLabelText() {
+        String raw = "See [Quarkus Hibernate Vector](https://quarkus.io/guides/hibernate-orm), [Foo](https://en.wikipedia.org/wiki/Foo_(bar)) and ![Architecture Diagram](https://example.com/arch.png) for details.";
+
+        String cleaned = preparer.cleanSummaryText(raw);
+
+        assertThat(cleaned).isEqualTo("See Quarkus Hibernate Vector, Foo and Architecture Diagram for details.");
+    }
+
+    @Test
+    void normalizesWhitespaceAndBlankLinesWithoutAlteringNonTimestampPunctuationSpacing() {
+        String raw = "  Line one\t\twith   spaces, ratio a : b and French quoi ?  \r\n\r\n\r\n\r\nSecond paragraph; end.  \n";
+
+        String cleaned = preparer.cleanSummaryText(raw);
+
+        assertThat(cleaned).isEqualTo("Line one with spaces, ratio a : b and French quoi ?\n\nSecond paragraph; end.");
+    }
+
+    @Test
+    void handlesNullAndBlankInputsAndFormatsDocumentTemplate() {
+        assertThat(preparer.cleanSummaryText(null)).isEmpty();
+        assertThat(preparer.cleanSummaryText("   \n\t  ")).isEmpty();
+        assertThat(preparer.formatDocument(null, null)).isEqualTo("title:  | text: ");
+        assertThat(preparer.formatDocument("  Local Embeddings Deep Dive  ", "Summary [[0:10](https://youtu.be/a?t=10)]."))
+                .isEqualTo("title: Local Embeddings Deep Dive | text: Summary.");
+    }
+}

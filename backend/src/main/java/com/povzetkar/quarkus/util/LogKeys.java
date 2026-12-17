@@ -55,6 +55,14 @@ public final class LogKeys {
     public static final String BRIEFING_GENERATION = "briefingGeneration";
     public static final String META_SUMMARY_GENERATION = "metaSummaryGeneration";
     public static final String RELEASE_LOCK = "releaseLock";
+    public static final String EMBEDDING_CATCHUP = "embeddingCatchup";
+
+    // --- Embedding Keys ---
+    public static final String EMBEDDED = "embedded";
+    public static final String MISSING = "missing";
+    public static final String STOP_REASON = "stopReason";
+    public static final String ITEM_ERRORS = "itemErrors";
+    public static final String SUMMARY_ID = "summaryId";
 
     // --- Entity Type Values ---
     public static final String VIDEO = "video";

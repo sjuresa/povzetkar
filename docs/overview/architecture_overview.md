@@ -22,9 +22,11 @@ graph LR
     subgraph Stack ["Docker Compose stack"]
         App[Quarkus app<br/>REST API + SSE + React SPA]
         DB[(PostgreSQL 17<br/>pgvector image)]
+        Ollama[Ollama<br/>embeddinggemma 768d]
         Prom[Prometheus]
         Graf[Grafana<br/>127.0.0.1 only]
         App --> DB
+        App -->|ollama:11434 /api/embed| Ollama
         Prom -->|app:9000 /q/metrics| App
         Graf --> Prom
     end
@@ -50,6 +52,7 @@ graph LR
 | Content fetching | YouTube Data API: new videos per channel, channel resolution and enrichment | `YouTubeContentFetcherService`, `YouTubeFetchingStrategy`, `YouTubeDetailEnrichmentStrategy` |
 | Transcripts | Ordered provider chain with fallback, paced YouTube fetches, bounded retries per video | `TranscriptOrchestrator`, `YouTubeLegacyTranscriptProvider`, `ProxyTranscriptProvider`, `SupadataTranscriptProvider`, `YouTubeRequestPacer`, `TranscriptRetryPolicy` |
 | Summarization | Prompt templating and Gemini calls through a pool of API keys with a circuit breaker on repeated 503s | `VideoSummaryService`, `YouTubeSummarizationStrategy`, `GenAiPool`, `GenAiClient` |
+| Embeddings | Periodic summary embedding catch-up & backfill via local Ollama (`embeddinggemma`, 768 dim), Markdown cleaning, HNSW vector storage | `SummaryEmbeddingCatchupService`, `SummaryEmbeddingTextPreparer`, `OllamaEmbeddingClient`, `SummaryEmbeddingStore` |
 | Briefings | Daily briefing per topic from the day's summaries, idempotent | `BriefingService`, `DefaultBriefingGenerator` |
 | REST API | `/api/v1/*` resources, response envelope, RFC 7807 errors, optimistic locking (`If-Match`), idempotency keys | `api.*ApiResource`, `api.filter.*`, `api.exceptionmapper.*` |
 | Real time | Server-Sent Events for job status | `EventBroadcaster`, `EventApiResource` |
@@ -57,9 +60,11 @@ graph LR
 | Security | OIDC identity augmentation, API-key mechanism, read-only policy, XHR-aware 401 | `security.*` |
 | Legacy UI | Server-rendered Qute pages under `/ui/*`, admin-only | `ui.*` |
 
-Scheduled jobs (`application.properties`): orchestration hourly, job-audit retention daily, source enrichment
-weekly. Persistence is Hibernate ORM with Panache; the schema is owned by Flyway (`db/migration`, Java migrations in
-`db.migration`). The `pgvector` extension is enabled and V1 reserves an `embedding` column, which no code uses yet.
+Scheduled jobs (`application.properties`): orchestration hourly, summary embedding catch-up every 10 minutes
+(disabled by default; enabled in production), job-audit retention daily, source enrichment weekly. Persistence is
+Hibernate ORM with Panache (`hibernate-vector` for pgvector); the schema is owned by Flyway (`db/migration`, Java
+migrations in `db.migration`). The `pgvector` extension stores 768-dimensional summary embeddings (`summaries.embedding`,
+V39, HNSW cosine-distance index; [ADR-0014](../adr/0014-summary-embeddings-and-local-ollama.md)).
 
 ## 4. Frontend (`frontend/`)
 
@@ -97,5 +102,5 @@ by default and turned on with `TRANSCRIPT_PROXY_ENABLED=true` when a proxy host 
   On a green `push`/`workflow_dispatch` run a separate `publish` job — the only one with `packages: write` — pushes
   that scanned image to `ghcr.io/sjuresa/povzetkar` (`sha-<commit>`, plus `X.Y.Z` on `main`); the image logs its
   commit at startup.
-- Production runs `backend/docker-compose.prod.yml`: app, PostgreSQL, Prometheus, Grafana, `cloudflared`. The app
+- Production runs `backend/docker-compose.prod.yml`: app, PostgreSQL, Ollama, Prometheus, Grafana, `cloudflared`. The app
   image is pulled from GHCR, never built on the host ([ADR-0013](../adr/0013-ci-built-image-from-ghcr.md)).
