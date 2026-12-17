@@ -194,3 +194,22 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 
 - POV-242 / POV-243: dev, test, and CI now run PostgreSQL `17.12` and `pgvector 1.0.0` (HNSW parallel-build fix + `hnsw.iterative_scan` enabled by default); production will run the same pinned image after the pre-merge cutover (see walkthrough §2; evidence recorded in `agent_logs/task.md` Deviations and the YouTrack walkthrough addendum).
 - Every version finalisation (checklist §3.1a) must now check Docker Hub for newer `pgvector/pgvector:*-pg17-bookworm` security patches, since neither Trivy CI scans nor Dependabot cover the database image.
+
+### POV-251 — Spike: compare embedding providers (Gemini, Voyage AI, local) for POV-242
+
+**Why it deviated:** see [walkthrough](POV-251-walkthrough.md) §4.
+
+- Free-tier TPM caps on Voyage AI (without a payment method) and Gemini Embedding 2 rejected fixed 20-summary batches; char-budget batch packing solved both cleanly.
+- Evaluating a fixed timestamp window on chunked transcripts produced a false miss (`tr06`) when SponsorBlock shifted a chunk boundary by 5 s — inspecting the top-ranked chunk caught the artifact before misreporting a retrieval regression.
+
+**Technical findings:** all measurements live in the [walkthrough](POV-251-walkthrough.md) §1.
+
+- All six tested models return already L2-normalised unit vectors; no client-side re-normalisation is needed.
+- `gemini-embedding-2` works on `v1` with `taskType` accepted and has its own free-tier quota row separate from `gemini-3.8-flash`.
+- `YouTubeDataApiClient.java:79` (`playlistItems.list("snippet")`) returned character-for-character identical descriptions to `videos.list("snippet")` on the two longest sampled videos, at zero extra YouTube API quota cost.
+- SponsorBlock coverage is bimodal (popular channels tagged quickly, smaller channels untagged, most segments arriving after Povzetkar summarises); DeArrow coverage was low.
+
+**Feed-forward:**
+
+- **POV-242 (P1 locked by PO):** build summary embeddings on **`embeddinggemma` (768 dimensions) via Ollama HTTP API (`/api/embed`)** — see [walkthrough](POV-251-walkthrough.md) §1 for full metrics and sizing (including Docker CPU backfill RAM peak). Requires `ALTER TABLE summaries ALTER COLUMN embedding TYPE vector(768)` (column is currently all `NULL`), configurable `ollama.base-url` (in-stack container or private-LAN host), documented prompt templates (`title: <title> | text: <body>` for docs; `task: search result | query: <query>` for queries), `OLLAMA_KEEP_ALIVE` tuning, and `truncate: true` for summaries exceeding the 2,048-token window. Document `gemini-embedding-2` (1536, `v1`) in `ADR-0014` as the evaluated cloud alternative.
+- **POV-243:** if Ollama runs on a separate host, handle unavailability gracefully on semantic search (fallback to keyword search or clear error).
