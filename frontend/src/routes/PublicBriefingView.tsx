@@ -59,7 +59,7 @@ export function PublicBriefingView({ briefing }: Readonly<PublicBriefingViewProp
 
         {/* Executive Summary */}
         {briefing.metaSummary && (() => {
-          const cleanedText = briefing.metaSummary.replace(/^#\s+.*\n?/, '').trim();
+          const cleanedText = briefing.metaSummary.replace(/^#{1,6}(?:[ \t].*)?(?:\r?\n|$)/, '').trim();
           const hasAlphaFirst = /^\p{L}/u.test(cleanedText);
           
           return (

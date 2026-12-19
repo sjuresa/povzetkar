@@ -5,7 +5,7 @@
 import i18n from 'i18next';
 import { formatDate, formatNumericDate } from './format';
 
-/** A briefing covers a day; a summary covers one video — the heading of the opening part differs. */
+/** A briefing covers a day and opens with its overview; a summary of one video is the summary text alone. */
 type ExportType = 'briefing' | 'summary';
 
 interface BriefingExportData {
@@ -16,9 +16,6 @@ interface BriefingExportData {
   contentHtml: string;
   type: ExportType;
 }
-
-const summaryHeading = (type: ExportType) =>
-  type === 'briefing' ? i18n.t('briefingDetail.executiveSummary') : i18n.t('briefingDetail.export.document.videoHighlight');
 
 /** The date arrives as a calendar day (briefing) or a timestamp (video summary); anything else stays as it is. */
 function exportDate(value: string): string {
@@ -42,6 +39,14 @@ export function generateBriefingHtml({
 }: BriefingExportData): string {
   const generationDate = formatNumericDate(new Date(), i18n.language);
   const safeTitle = escapeHtml(title);
+  const openingBox = type === 'briefing'
+    ? `<div class="summary-box">
+        <div class="summary-title">${i18n.t('briefingDetail.executiveSummary')}</div>
+        ${summaryHtml}
+    </div>
+
+    `
+    : '';
 
   return `
 <!DOCTYPE html>
@@ -83,12 +88,7 @@ export function generateBriefingHtml({
         ${i18n.t('briefingDetail.export.document.topic')}: ${escapeHtml(topicName)} | ${i18n.t('briefingDetail.export.document.date')}: ${escapeHtml(exportDate(briefingDate))}
     </div>
     
-    <div class="summary-box">
-        <div class="summary-title">${summaryHeading(type)}</div>
-        ${summaryHtml}
-    </div>
-
-    <div class="content">
+    ${openingBox}<div class="content">
         ${contentHtml}
     </div>
     
@@ -117,16 +117,20 @@ export function generateBriefingMarkdown({
   content: string;
   type: ExportType;
 }): string {
+  const opening = type === 'briefing'
+    ? `## ${i18n.t('briefingDetail.executiveSummary')}
+
+${metaSummary}
+
+`
+    : '';
+
   return `# ${title}
 
 **${i18n.t('briefingDetail.export.document.topic')}:** ${topicName}
 **${i18n.t('briefingDetail.export.document.date')}:** ${exportDate(briefingDate)}
 
-## ${summaryHeading(type)}
-
-${metaSummary}
-
----
+${opening}---
 
 ${content}`.trim();
 }

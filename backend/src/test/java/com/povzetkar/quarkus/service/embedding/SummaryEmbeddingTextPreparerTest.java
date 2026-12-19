@@ -9,6 +9,11 @@ class SummaryEmbeddingTextPreparerTest {
     private final SummaryEmbeddingTextPreparer preparer = new SummaryEmbeddingTextPreparer();
 
     @Test
+    void formatsTheSearchQueryWithTheModelsTemplate() {
+        assertThat(preparer.formatQuery("vector indexes")).isEqualTo("task: search result | query: vector indexes");
+    }
+
+    @Test
     void stripsDoubleBracketedTimestampLinksAndCommaSeparatedLists() {
         String raw = """
                 Overview sentence about pgvector [[0:42](https://youtu.be/abc?t=42)].

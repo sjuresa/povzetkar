@@ -827,6 +827,7 @@ All custom Povzetkar metrics use the `povzetkar_` prefix:
 - `povzetkar_orchestration_failed_total`: Counter for high-level manual orchestration failures.
 - `povzetkar_summaries_embedding_missing`: Gauge for summaries without a vector embedding (`summaries.embedding IS NULL`, registered only when `povzetkar.embedding.enabled=true` and updated at startup and on every catch-up run).
 - `povzetkar_embedding_calls_total`: Counter for Ollama `/api/embed` HTTP calls (with `outcome="success|error"` tag).
+- `povzetkar_search_query_seconds`: Timer for the database query of semantic search (the query embedding is not included); its growth towards 200 ms is the signal to use the HNSW index (ADR-0014).
 
 ### 13.5 Access Log & Request History (POV-210)
 
@@ -876,7 +877,7 @@ old format (without `ray`/`user`/`host`/`ref`).
   client-controlled fields come after the status, so a forged `cf-ip=` or log prefix in a URL or header cannot
   shift them. (`%h` — the client's own first `X-Forwarded-For` value — is deliberately not logged.)
 - The `X-API-Key` header is never logged. The logs therefore hold **client IPs, countries, Google subjects,
-  query strings and public share UUIDs** (`/api/v1/public/resolve/{uuid}` and the SPA share routes carry
+  query strings (including the text of semantic search queries, `q`) and public share UUIDs** (`/api/v1/public/resolve/{uuid}` and the SPA share routes carry
   the share's capability token in the path — a leaked log grants access to a share until it is
   unshared; privacy notice: backlog).
 - Not logged: the management port 9000 (health checks, Prometheus scrapes).
@@ -1053,6 +1054,9 @@ A single periodic catch-up scheduler (`SummaryEmbeddingCatchupService`) generate
 | `quarkus.rest-client.ollama.url` | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` (`http://ollama:11434` in prod compose) | Ollama base URL; change to point at an external private-LAN or GPU host without code changes. |
 | `quarkus.rest-client.ollama.connect-timeout` | — | `5000` | Connect timeout in milliseconds. |
 | `quarkus.rest-client.ollama.read-timeout` | — | `120000` | Read timeout in milliseconds. |
+| `quarkus.rest-client.ollama-query.url` | `OLLAMA_BASE_URL` | the `ollama` client's URL | Ollama base URL for the query embedding of semantic search. |
+| `quarkus.rest-client.ollama-query.connect-timeout` | — | `2000` | Connect timeout of the query embedding in milliseconds. |
+| `quarkus.rest-client.ollama-query.read-timeout` | — | `5000` | Read timeout of the query embedding in milliseconds; a search waits for this call. |
 | — | `OLLAMA_KEEP_ALIVE` | `5m` (in prod compose) | How long Ollama keeps the loaded model in RAM between ticks. |
 | — | `OLLAMA_MEM_LIMIT` | `4g` (in prod compose) | Container memory cap (`mem_limit`) for `ollama` so an OOM hits Ollama rather than PostgreSQL or `app`. |
 

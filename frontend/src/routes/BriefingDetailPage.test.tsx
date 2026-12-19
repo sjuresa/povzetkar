@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { AxiosError, type AxiosResponse } from 'axios';
 import { BriefingDetailPage } from './BriefingDetailPage';
@@ -25,6 +25,31 @@ type QueryOptions = {
 };
 
 describe('BriefingDetailPage', () => {
+  it('keeps the text that follows an empty heading line', () => {
+    vi.mocked(useGetApiV1BriefingsId).mockReturnValueOnce({
+      data: { data: { title: 'T', metaSummary: '###\nThe overview.' } },
+      isLoading: false,
+      error: null,
+    } as unknown as ReturnType<typeof useGetApiV1BriefingsId>);
+
+    render(<BriefingDetailPage />);
+
+    expect(screen.getByText('The overview.')).toBeInTheDocument();
+  });
+
+  it.each(['# Daily title', '## Daily title'])('drops the leading "%s" heading of an old briefing', (heading) => {
+    vi.mocked(useGetApiV1BriefingsId).mockReturnValueOnce({
+      data: { data: { title: 'T', metaSummary: `${heading}\n\nThe overview.` } },
+      isLoading: false,
+      error: null,
+    } as unknown as ReturnType<typeof useGetApiV1BriefingsId>);
+
+    render(<BriefingDetailPage />);
+
+    expect(screen.getByText('The overview.')).toBeInTheDocument();
+    expect(screen.queryByText('Daily title')).not.toBeInTheDocument();
+  });
+
   it('treats 404 as an answer — the page shows "not found" — and other errors as before', () => {
     render(<BriefingDetailPage />);
     const options = vi.mocked(useGetApiV1BriefingsId).mock.calls[0][1]?.query as unknown as QueryOptions;

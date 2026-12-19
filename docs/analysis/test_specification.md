@@ -25,6 +25,8 @@
 | **TC-LIB-003** | **P1** | UC-5 | [v0.15] | Date Range Filter | Manual | Archive displays only briefings within the selected range. |
 | **TC-LIB-004** | **P2** | UC-5 | [v0.15] | Pagination Check | Manual | Table correctly navigates between pages of historical briefings. |
 | **TC-LIB-005** | **P1** | UC-2 | [v0.14] | Trigger Dialog Config | Manual/PW | Dialog allows setting Date Range, Briefing Toggle, and Preview Mode. |
+| **TC-LIB-007** | **P0** | UC-20 | [v0.22] | Semantic Search Endpoint | Integration (`SummarySearchPersistenceTest`, `ApiKeyAuthenticationTest`, `SearchApiResourceTest`, `SummarySearchServiceTest`) | Hits are ordered by cosine similarity and carry the documented fields; nothing outside the caller's scope is returned, also with the API key; out-of-scope `topicId`/`sourceId` → 404; invalid input → 400; an embedding failure → 503 `SEARCH_UNAVAILABLE` (POV-243). |
+| **TC-LIB-008** | **P1** | UC-4, UC-20 | [v0.22] | Summary Overview Extraction | Unit (`SummaryOverviewTest`, `SummaryOverviewPromptContractTest`) | The overview is the header-less opening of the current AI output and the `Executive Summary` section of the older one; a prompt that no longer matches the extractor fails the contract test (POV-243). |
 
 ## 2. Domain: Topic & Source Management (TS)
 
@@ -44,6 +46,7 @@
 | **TC-EXP-002** | **P1** | UC-6 | [v0.15] | HTML Export | Manual | Downloaded file is a valid stand-alone HTML document. |
 | **TC-EXP-003** | **P1** | UC-6 | [v0.15] | Shareable Link | Manual | Direct URL correctly resolves to the briefing view. |
 | **TC-EXP-004** | **P1** | UC-8 | [v0.16] | Individual Summary Read | Manual | Public access to summary UUID is successful without login. |
+| **TC-EXP-005** | **P1** | UC-6, UC-8 | [v0.22] | Summary Window and Single-Summary Export | Unit (`SummaryModal.test.tsx`, `exportTemplates.test.ts`) | The summary window shows the full summary text once, in the highlighted frame; the Markdown and HTML export of one summary have no separate opening section (POV-243). |
 | **TC-LIB-006** | **P2** | UC-15 | [v0.17] | External Links Open in New Tab | Manual/Unit | Markdown external links contain `target="_blank"` and `rel="noopener noreferrer"`. |
 
 ## 4. Domain: Observability & Monitoring (MON)
@@ -149,6 +152,7 @@
 ## Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 2.20    | 2026-12-19 | Povzetkar AI | POV-243: added TC-LIB-007 (Semantic Search Endpoint), TC-LIB-008 (Summary Overview Extraction) and TC-EXP-005 (Summary Window and Single-Summary Export). |
 | 2.19    | 2026-12-17 | Povzetkar AI | POV-242: added TC-ING-013 (Periodic Summary Embedding Generation & Vector Index, UC-19). |
 | 2.18    | 2026-12-04 | Povzetkar AI | POV-232: added TC-MON-008 (Build Commit in the Startup Log). |
 | 2.17    | 2026-11-21 | Povzetkar AI | POV-235: TC-ADM-002 automated (`ContentItemStatusOverrideIntegrationTest`, `ContentItemApiResourceTest`); added TC-ING-012 (Video Without a Duration Is Deferred). |

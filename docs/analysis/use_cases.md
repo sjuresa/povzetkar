@@ -282,9 +282,27 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 - Non-availability sub-batch failure (HTTP 400/422/500 or response validation failure) → falls back to item-by-item retry inside that sub-batch so valid summaries are persisted and a single poison summary does not stall backfill (`stopReason=partial_error`, or `batch_limit` with `itemErrors > 0` if the run also hits `maxPerRun`); if every item in the failed multi-item sub-batch also fails during fallback, the run aborts immediately as a systemic error (`stopReason=error`).
 **Postconditions**: New and historical summaries acquire 768-dimensional vectors indexed by `idx_summaries_embedding_hnsw` with zero coupling or delay to video summarisation; `embedding` is lazily loaded and never exposed in REST responses.
 
+### UC-20: Semantic Search over Summaries
+**Actor**: Automation Agent (an AI client), or a signed-in user's browser session
+**Related Stories**: US-API-002
+**Context**: [POV-243 walkthrough](../versions/v0.22.0/POV-243-walkthrough.md), [ADR-0014](../adr/0014-summary-embeddings-and-local-ollama.md)
+**Preconditions**: The caller is authenticated (OIDC session or `X-API-Key`); summaries have vectors (UC-19).
+**Main Flow**:
+1. The caller sends `GET /api/v1/search?q=…`, optionally with `limit` (default 10, at most 50), `publishedFrom`, `publishedTo` (dates, UTC, both inclusive), `topicId` and `sourceId`.
+2. The query is embedded by the same model as the summaries, with the query template of ADR-0014.
+3. The summaries visible to the caller are ordered by cosine distance to the query (exact comparison).
+4. Each hit carries the content item id, title, URL, author, platform, publication date, duration, the summary overview and the similarity score; the full summary is read from `GET /api/v1/content-items/{id}/summary`.
+**Alternate Flows**:
+- Missing, blank or too long `q`, `limit` out of range, an invalid date or `publishedFrom` after `publishedTo` → 400.
+- `topicId` or `sourceId` outside the caller's scope → 404.
+- The embedding model is unreachable or fails → 503 `SEARCH_UNAVAILABLE`; there is no keyword fallback.
+- Summaries without a vector are not found; there is no similarity threshold.
+**Postconditions**: No state changes; nothing outside the caller's scope is returned (an admin session is unrestricted, the API key never).
+
 ## 4. Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 1.12    | 2026-12-19 | Povzetkar AI | POV-243: added UC-20 (Semantic Search over Summaries, US-API-002). |
 | 1.11    | 2026-12-17 | Povzetkar AI | POV-242: added UC-19 (Periodic Summary Embedding Generation & Backfill, US-ING-008). |
 | 1.10    | 2026-11-21 | Povzetkar AI | POV-235: UC-16 step 6 — a video without a known duration is deferred to a later run instead of being stored as `SKIPPED_TOO_SHORT`. |
 | 1.9     | 2026-10-02 | Povzetkar AI | POV-222: UC-14 updated — youtube-legacy first with serial pacing and any-language captions, bounded retries (`RETRY_LATER` → `FAILED` after 7 automatic attempts; the old `FAILED`/`ALL_PROVIDERS_EXHAUSTED` step was stale), time budget per run, production chain order. |

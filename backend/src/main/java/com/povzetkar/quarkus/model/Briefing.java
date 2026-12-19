@@ -2,7 +2,6 @@ package com.povzetkar.quarkus.model;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.povzetkar.quarkus.api.dto.BriefingSummaryDTO;
-import com.povzetkar.quarkus.ui.util.TextUtils;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -21,7 +20,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 @Entity
 @Table(name = "briefings")
@@ -75,8 +73,6 @@ public class Briefing extends BaseAuditableEntity {
             inverseJoinColumns = @JoinColumn(name = "summary_id"))
     public Set<Summary> summaries = new HashSet<>();
 
-    private static final Pattern EXECUTIVE_SUMMARY_PATTERN = Pattern.compile("### 1. Overall Executive Summary\\s*\\n(.*?)\\n\\s*###", Pattern.DOTALL);
-
     // Default constructor for JPA
     public Briefing() {
     }
@@ -105,7 +101,7 @@ public class Briefing extends BaseAuditableEntity {
     }
 
     public String getExecutiveSummary() {
-        return TextUtils.extractSection(metaSummary, EXECUTIVE_SUMMARY_PATTERN);
+        return SummaryOverview.from(metaSummary);
     }
 
     @Override

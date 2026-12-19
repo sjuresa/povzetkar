@@ -66,7 +66,7 @@ class PublicShareApiResourceTest {
         sharedSummary = SummaryBuilder.aSummary()
                 .withContentItem(video)
                 .withUuid(summaryUuid)
-                .withSummaryText("### Executive Summary\nPublic Summary\n###")
+                .withSummaryText("Public Summary\n\n### Main Topics Discussed\n* Point")
                 .build();
         sharedSummary.persistAndFlush();
 

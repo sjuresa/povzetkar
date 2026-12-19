@@ -45,6 +45,11 @@ public class SummaryEmbeddingTextPreparer {
         return "title: " + safeTitle + " | text: " + cleanSummaryText(summaryText);
     }
 
+    /** The {@code embeddinggemma} search query template (ADR-0014). */
+    public String formatQuery(String query) {
+        return "task: search result | query: " + query;
+    }
+
     /**
      * Iteratively strips {@code [ \t]*<open>\s*TS(?:\s*,\s*TS)*\s*<close>} without regex group recursion.
      */

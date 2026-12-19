@@ -194,7 +194,7 @@ class ContentItemApiResourceTest {
         given().when().get(PATH + "/11/summary")
                 .then().statusCode(200)
                 .body("data.summaryText", containsString("Full text"))
-                .body("data.executiveSummary", containsString("My Exec Summary"));
+                .body("data.executiveSummary", equalTo("My Exec Summary"));
     }
 
     // --- share / unshare ---
@@ -339,7 +339,7 @@ class ContentItemApiResourceTest {
 
     private static Summary summaryOf(ContentItem item) {
         return SummaryBuilder.aSummary().withId(item.id + 100).withContentItem(item)
-                .withSummaryText("### Executive Summary\nMy Exec Summary\n###\nFull text").build();
+                .withSummaryText("My Exec Summary\n\n### Main Topics Discussed\n* Full text").build();
     }
 
     private static BackgroundJob job() {

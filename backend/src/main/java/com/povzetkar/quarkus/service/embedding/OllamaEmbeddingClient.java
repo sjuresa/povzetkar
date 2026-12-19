@@ -9,6 +9,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Calls local Ollama {@code /api/embed}, validates returned vectors (count, dimension, finiteness),
@@ -20,6 +21,7 @@ public class OllamaEmbeddingClient {
     private static final String CALLS_METRIC = "povzetkar_embedding_calls_total";
 
     private final OllamaEmbeddingRestClient restClient;
+    private final OllamaQueryEmbeddingRestClient queryRestClient;
     private final MeterRegistry meterRegistry;
     private final String model;
     private final int expectedDimension;
@@ -27,6 +29,7 @@ public class OllamaEmbeddingClient {
     @Inject
     public OllamaEmbeddingClient(
             @RestClient OllamaEmbeddingRestClient restClient,
+            @RestClient OllamaQueryEmbeddingRestClient queryRestClient,
             MeterRegistry meterRegistry,
             @ConfigProperty(name = "povzetkar.embedding.model", defaultValue = "embeddinggemma") String model,
             @ConfigProperty(name = "povzetkar.embedding.dimension", defaultValue = "768") int expectedDimension) {
@@ -37,6 +40,7 @@ public class OllamaEmbeddingClient {
             throw new IllegalArgumentException("povzetkar.embedding.dimension must be positive: " + expectedDimension);
         }
         this.restClient = restClient;
+        this.queryRestClient = queryRestClient;
         this.meterRegistry = meterRegistry;
         this.model = model;
         this.expectedDimension = expectedDimension;
@@ -46,10 +50,21 @@ public class OllamaEmbeddingClient {
         if (inputs == null || inputs.isEmpty()) {
             return List.of();
         }
+        return call(restClient::embed, inputs);
+    }
 
+    /** Embeds one already formatted search query, with the query client's short timeouts. */
+    public float[] embedQuery(String input) {
+        if (input == null || input.isBlank()) {
+            throw new IllegalArgumentException("The query input must not be blank");
+        }
+        return call(queryRestClient::embed, List.of(input)).getFirst();
+    }
+
+    private List<float[]> call(Function<OllamaEmbedRequest, OllamaEmbedResponse> endpoint, List<String> inputs) {
         OllamaEmbedResponse response;
         try {
-            response = restClient.embed(new OllamaEmbedRequest(model, inputs, true));
+            response = endpoint.apply(new OllamaEmbedRequest(model, inputs, true));
         } catch (ProcessingException e) {
             incrementCalls("error");
             throw EmbeddingException.availability("Ollama transport error: " + e.getMessage(), e);

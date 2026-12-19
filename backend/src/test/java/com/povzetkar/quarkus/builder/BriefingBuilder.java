@@ -12,7 +12,7 @@ public class BriefingBuilder {
     private Long id;
     private Topic topic;
     private String title = "Default Briefing Title";
-    private String metaSummary = "### 1. Overall Executive Summary\nDefault Summary\n###";
+    private String metaSummary = "Default Summary\n\n### 1. Major Themes and Developments\n* Theme";
     private LocalDate briefingDate = LocalDate.now();
     private String uuid;
     private Set<Summary> summaries = new HashSet<>();

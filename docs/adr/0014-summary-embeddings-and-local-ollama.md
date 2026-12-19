@@ -63,3 +63,9 @@ The top three models (`embeddinggemma`, `gemini-embedding-2`, `voyage-4`) tied a
 - **`bge-m3` (1024 dim) and `qwen3-embedding:0.6b` (1024 dim):** Both slower on CPU (~3.8×–5.5× slower document throughput and ~1.7×–3.4× slower queries than `embeddinggemma`); `bge-m3` remains the documented local 8K-context fallback if full-document >2K-token single-vector embedding is ever required.
 - **Native/external host Ollama from day one:** Marginally faster CPU throughput (~17–25%), but couples deployment to host-side service management and firewall/bridging config; because `OLLAMA_BASE_URL` is configurable, migrating to a LAN/GPU host later requires only an env change.
 - **Embed-on-save in `YouTubeSummarizationStrategy`:** Couples summarisation latency and error paths to Ollama availability and duplicates orchestration logic already needed for backfill and retries.
+
+## Addendum: semantic search (POV-243, 2026-12-19)
+
+- **Exact scan, not the HNSW index.** The search orders by `cosine_distance(...) + 0`, which keeps PostgreSQL off `idx_summaries_embedding_hnsw`. Measured on production at about 6,200 vectors: exact scan about 20 ms, HNSW about 1 ms with 99.3 % top-10 overlap. The exact scan is complete under any scope filter, so search quality measures the model only.
+- **When to switch:** once the database query (`povzetkar_search_query_seconds`) reaches the order of 200 ms, remove `+ 0` and re-check the results with the scope filters.
+- **Query embedding timeouts:** 2 s connect, 5 s read (`quarkus.rest-client.ollama-query.*`), separate from the batch client; measured on production: about 1.6 s for the first call with the model unloaded, about 20 ms loaded. The cold load of about 4.4 s noted under *Consequences* leaves little margin below the read timeout, so the deploy check times a search on an unloaded model and one during a catch-up batch.

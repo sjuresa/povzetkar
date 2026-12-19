@@ -53,6 +53,7 @@ graph LR
 | Transcripts | Ordered provider chain with fallback, paced YouTube fetches, bounded retries per video | `TranscriptOrchestrator`, `YouTubeLegacyTranscriptProvider`, `ProxyTranscriptProvider`, `SupadataTranscriptProvider`, `YouTubeRequestPacer`, `TranscriptRetryPolicy` |
 | Summarization | Prompt templating and Gemini calls through a pool of API keys with a circuit breaker on repeated 503s | `VideoSummaryService`, `YouTubeSummarizationStrategy`, `GenAiPool`, `GenAiClient` |
 | Embeddings | Periodic summary embedding catch-up & backfill via local Ollama (`embeddinggemma`, 768 dim), Markdown cleaning, HNSW vector storage | `SummaryEmbeddingCatchupService`, `SummaryEmbeddingTextPreparer`, `OllamaEmbeddingClient`, `SummaryEmbeddingStore` |
+| Semantic search | `GET /api/v1/search`: the query is embedded by the same local model (short timeouts), summaries are ranked by cosine distance with an exact scan inside the caller's content scope; `503 SEARCH_UNAVAILABLE` without Ollama | `SearchApiResource`, `SummarySearchService`, `Summary.findMostSimilar` |
 | Briefings | Daily briefing per topic from the day's summaries, idempotent | `BriefingService`, `DefaultBriefingGenerator` |
 | REST API | `/api/v1/*` resources, response envelope, RFC 7807 errors, optimistic locking (`If-Match`), idempotency keys | `api.*ApiResource`, `api.filter.*`, `api.exceptionmapper.*` |
 | Real time | Server-Sent Events for job status | `EventBroadcaster`, `EventApiResource` |
