@@ -71,7 +71,7 @@ The **Task** is the primary planning and delivery unit. A **Version** is a retro
     ```markdown
     ### POV-XXX — <task title>
 
-    **Why it deviated:** causes and lessons only; the facts by link to the walkthrough §2/§4.
+    **Why it deviated:** causes and lessons only; the facts by link to the walkthrough §2/§3.
 
     **Technical findings:** patterns, gotchas and constraints discovered — the durable record for future tasks.
 

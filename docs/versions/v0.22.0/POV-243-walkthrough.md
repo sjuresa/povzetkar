@@ -62,6 +62,10 @@ As planned (phases 1–4). Not done at this point: the PR loop, the deploy and t
 - **To check at deploy:** the search time with the model unloaded and during a catch-up batch, against the 5 s read
   timeout.
 - **Security review** (same range): no high or medium finding.
+- **PR review** (CodeRabbit): two inline findings, both fixed — the checklist's retrospective template still pointed to
+  the old section number, and the heading strip consumed the line after an empty heading. Two minor architecture notes
+  left as they are: search ranks and loads in two queries, as the content-item list does, and it shares the embedding
+  server with the catch-up job (measured at deploy).
 
 ## 4. Traceability
 

@@ -147,7 +147,7 @@ export function BriefingDetailPage() {
 
       {/* Executive Summary Section */}
       {briefing.metaSummary && (() => {
-        const cleanedMeta = briefing.metaSummary.replace(/^#{1,6}\s+.*\n?/, '').trim();
+        const cleanedMeta = briefing.metaSummary.replace(/^#{1,6}(?:[ \t].*)?(?:\r?\n|$)/, '').trim();
         const hasAlphaStart = /^\p{L}/u.test(cleanedMeta);
         
         return (

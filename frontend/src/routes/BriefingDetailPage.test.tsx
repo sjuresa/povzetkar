@@ -25,6 +25,18 @@ type QueryOptions = {
 };
 
 describe('BriefingDetailPage', () => {
+  it('keeps the text that follows an empty heading line', () => {
+    vi.mocked(useGetApiV1BriefingsId).mockReturnValueOnce({
+      data: { data: { title: 'T', metaSummary: '###\nThe overview.' } },
+      isLoading: false,
+      error: null,
+    } as unknown as ReturnType<typeof useGetApiV1BriefingsId>);
+
+    render(<BriefingDetailPage />);
+
+    expect(screen.getByText('The overview.')).toBeInTheDocument();
+  });
+
   it.each(['# Daily title', '## Daily title'])('drops the leading "%s" heading of an old briefing', (heading) => {
     vi.mocked(useGetApiV1BriefingsId).mockReturnValueOnce({
       data: { data: { title: 'T', metaSummary: `${heading}\n\nThe overview.` } },
