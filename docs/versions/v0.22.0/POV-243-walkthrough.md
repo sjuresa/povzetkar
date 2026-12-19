@@ -21,8 +21,32 @@ conversation happens in the AI clients and Povzetkar delivers the data (an MCP s
   opening section; the leading-heading strip of the briefing views also removes `##`–`######`.
 - **Process**: the walkthrough no longer requires a time delta (checklist 2.10, workflow Step 7, planning protocol).
 
-**Quality report** (precision@5, recall@10, vector coverage, hybrid-search trigger): measured on production after the
-deploy and added here in a follow-up documentation change.
+### Quality report
+
+Measured on production after the deploy of `fff37fcf`, with the read-only API key. Queries and judgments are kept
+privately; the queries and the targets were fixed before the first run. The agent judged the hits from title and
+overview; the PO's spot check of the judgments is still open.
+
+| Measure | All | Slovene queries | English queries |
+|---|---|---|---|
+| precision@5, 13 topic queries | 0.77 (50 of 65) | 0.69 (31 of 45) | 0.95 (19 of 20) |
+| recall@10, 11 known summaries | 6 of 11 | 3 of 7 | 3 of 4 |
+
+- **Trigger:** precision@5 is above 0.6 (0.71 with a stricter reading of the borderline hits), so hybrid search does
+  not go to the backlog.
+- **Slovene queries are the weak spot.** The summaries are mostly English. Repeated in English, the Slovene topic
+  queries reached 45 of 45 and all seven Slovene targets ranked first or second. The translations were written by hand
+  after the Slovene results were seen, and those hits were judged mostly from titles: this shows what translation can gain, not what an automatic translator would.
+  Recorded in the backlog.
+- **Questions that need counting or judging across summaries** (six of the PO's) cannot be answered by search; they
+  were kept out of the measures.
+- **No similarity threshold:** a query with nothing relevant still returns ten hits.
+- **Search time:** 0.23–0.28 s with the model loaded (budget below 0.5 s), 3.1 s for the first call after unloading
+  it: **the plan's budget of 3 s unloaded was exceeded** by 0.1 s, with the host's file cache warm; the 5 s read
+  timeout was not reached. Not measured during a catch-up batch (backlog): every summary already had its vector.
+- **Vector coverage:** 100 %.
+- **Found while inspecting hits (pre-existing):** `???` in place of dashes and apostrophes in older titles and
+  summaries. Recorded in the backlog; cause not examined.
 
 ### Verification
 
@@ -33,10 +57,12 @@ deploy and added here in a follow-up documentation change.
 - **Frontend:** Vitest 181 passed; `npm run lint -- --max-warnings 0` clean; `tsc -b` clean. The E2E tests run in CI.
 - **Generated client:** only additions (the search endpoint and its two models).
 - **Exact scan:** the SQL log shows the ordering as `((s1_0.embedding<=>cast(? as vector))+0)`.
+- **Reviews of the report change:** cross-agent review approved in round 2 (2 findings, fixed); second independent
+  review, 7 findings (the missed time budget, the ADR's benchmark claim and five smaller points), all fixed.
 
 ## 2. Planned vs. actual scope
 
-As planned (phases 1–4). Not done at this point: the PR loop, the deploy and the quality report (plan phase 5).
+As planned. The quality report and its two backlog entries follow the deploy in a second documentation PR.
 
 ## 3. Deviations
 
@@ -46,6 +72,12 @@ As planned (phases 1–4). Not done at this point: the PR loop, the deploy and t
 3. `SummaryMatch` is a record of its own; `SearchFilter` is nested in `Summary`.
 4. The production access log keeps the query string, so the text of a search is logged there (accepted in the plan);
    RUNBOOK §13.5 says so now.
+5. precision@5 counts only queries for which at least five relevant summaries can exist; queries with one known target
+   count in recall@10. One topic query (nothing relevant in its date range) and one target (not visible to the key's
+   user) were left out.
+6. The search time during a catch-up batch was not measured; the unloaded-model time (3.1 s) exceeded the plan's 3 s
+   budget.
+7. This report edits the walkthrough after its commit, in a second PR: it needs the deployed system (plan phase 5).
 
 ### Review
 
@@ -59,13 +91,13 @@ As planned (phases 1–4). Not done at this point: the PR loop, the deploy and t
   client's URL now follows the batch client's. Left as they are: a non-numeric `topicId`/`sourceId` answers `404` as in
   the content-item list; the heading strip and the extractor's skipping of leading headings follow the approved plan;
   the summary window parses and sanitizes raw HTML like the other views.
-- **To check at deploy:** the search time with the model unloaded and during a catch-up batch, against the 5 s read
-  timeout.
+- **Checked at deploy:** the search time with the model unloaded and loaded, against the 5 s read timeout; not during a
+  catch-up batch (*Quality report*).
 - **Security review** (same range): no high or medium finding.
 - **PR review** (CodeRabbit): two inline findings, both fixed — the checklist's retrospective template still pointed to
   the old section number, and the heading strip consumed the line after an empty heading. Two minor architecture notes
   left as they are: search ranks and loads in two queries, as the content-item list does, and it shares the embedding
-  server with the catch-up job (measured at deploy).
+  server with the catch-up job (search time during a catch-up batch not measured, *Quality report*).
 
 ## 4. Traceability
 

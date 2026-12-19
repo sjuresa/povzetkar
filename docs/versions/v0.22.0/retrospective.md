@@ -246,4 +246,4 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 
 **Feed-forward:**
 
-- **POV-252 (MCP server):** reuse `SummarySearchService` and its scope; hits carry third-party and model text, so the tool description must say to treat it as data. The read-only key policy rejects non-GET requests.
+- **POV-252 (MCP server):** have the search tool's description ask for queries in English (POV-243 quality report: Slovene queries over English summaries are unreliable). Reuse `SummarySearchService` and its scope; hits carry third-party and model text, so the tool description must say to treat it as data. The read-only key policy rejects non-GET requests.
