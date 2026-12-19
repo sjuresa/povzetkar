@@ -9,6 +9,13 @@ It serves as the definitive runbook and "portal" for any developer or AI Agent t
 ## 🚀 Recent Highlights (v0.22.0)
 
 > [!WARNING]
+> **A prompt is half of a contract (POV-243)**:
+> A prompt change removed the heading a parser looked for; the test builders still produced the old format, so the
+> suite stayed green while the field was empty in production for months. Change a prompt and its parsers in the same
+> commit, keep test builders on the **current** AI output format, and bind each prompt to its parser with a contract
+> test (`SummaryOverviewPromptContractTest`).
+
+> [!WARNING]
 > **A retired model is routed silently (POV-248)**:
 > Google shut down `gemini-2.5-flash` and kept answering requests for it with `gemini-3.5-flash-lite`, without an
 > error; summaries halved in length and the app did not log which model answered. Log the answering `modelVersion`,

@@ -56,9 +56,9 @@ via `react-markdown`; Zod for form validation. Tests: Vitest (unit) and Playwrig
   while one of its jobs is `RUNNING`.
 - **Loading:** skeleton placeholders on the dashboard and lists; lists are paginated.
 - **Security:** the backend sends a hash-based Content-Security-Policy without `unsafe-inline` for scripts (POV-214);
-  the briefing detail and the public briefing and summary views render Markdown with `REHYPE_PLUGINS`
+  the briefing detail, the public briefing and summary views and the admin summary modal render Markdown with `REHYPE_PLUGINS`
   (`utils/markdown.ts`: `rehype-raw`, then `rehype-sanitize`; external links open with `rel="noopener noreferrer"`).
-  The admin summary modal and the system metadata render plain Markdown — raw HTML is not parsed, but external links
+  The system metadata renders plain Markdown — raw HTML is not parsed, but external links
   get no `rel` (backlog). There is no external error-monitoring service.
 
 ## 4. Screens

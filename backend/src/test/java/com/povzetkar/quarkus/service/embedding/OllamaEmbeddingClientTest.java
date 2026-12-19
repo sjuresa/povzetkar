@@ -27,21 +27,23 @@ class OllamaEmbeddingClientTest {
     private static final String MODEL = "embeddinggemma";
 
     private OllamaEmbeddingRestClient restClient;
+    private OllamaQueryEmbeddingRestClient queryRestClient;
     private SimpleMeterRegistry meterRegistry;
     private OllamaEmbeddingClient client;
 
     @BeforeEach
     void setUp() {
         restClient = mock(OllamaEmbeddingRestClient.class);
+        queryRestClient = mock(OllamaQueryEmbeddingRestClient.class);
         meterRegistry = new SimpleMeterRegistry();
-        client = new OllamaEmbeddingClient(restClient, meterRegistry, MODEL, DIM);
+        client = new OllamaEmbeddingClient(restClient, queryRestClient, meterRegistry, MODEL, DIM);
     }
 
     @Test
     void validatesConstructorArguments() {
-        assertThatThrownBy(() -> new OllamaEmbeddingClient(restClient, meterRegistry, "  ", DIM))
+        assertThatThrownBy(() -> new OllamaEmbeddingClient(restClient, queryRestClient, meterRegistry, "  ", DIM))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new OllamaEmbeddingClient(restClient, meterRegistry, MODEL, 0))
+        assertThatThrownBy(() -> new OllamaEmbeddingClient(restClient, queryRestClient, meterRegistry, MODEL, 0))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -132,6 +134,37 @@ class OllamaEmbeddingClientTest {
 
         assertNonAvailabilityError(() -> client.embed(List.of("doc")));
         assertThat(counter("error")).isEqualTo(1.0);
+    }
+
+    @Test
+    void queryIsEmbeddedThroughTheQueryClientOnly() {
+        float[] vector = {0.5f, 0.5f, 0.5f, 0.5f};
+        when(queryRestClient.embed(any())).thenReturn(new OllamaEmbedResponse(MODEL, List.of(vector)));
+
+        assertThat(client.embedQuery("a query")).isSameAs(vector);
+
+        verify(queryRestClient).embed(new OllamaEmbedRequest(MODEL, List.of("a query"), true));
+        verifyNoInteractions(restClient);
+        assertThat(counter("success")).isEqualTo(1.0);
+    }
+
+    @Test
+    void blankQueryIsRejectedWithoutHttp() {
+        assertThatThrownBy(() -> client.embedQuery("  ")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> client.embedQuery(null)).isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(queryRestClient);
+    }
+
+    @Test
+    void queryFailuresAreClassifiedLikeBatchFailures() {
+        when(queryRestClient.embed(any())).thenThrow(new ProcessingException("Read timed out"));
+        assertThatThrownBy(() -> client.embedQuery("q"))
+                .isInstanceOfSatisfying(EmbeddingException.class, e -> assertThat(e.isAvailabilityError()).isTrue());
+
+        org.mockito.Mockito.reset(queryRestClient);
+        when(queryRestClient.embed(any())).thenReturn(new OllamaEmbedResponse(MODEL, List.of(new float[]{1, 0})));
+        assertNonAvailabilityError(() -> client.embedQuery("q"));
+        assertThat(counter("error")).isEqualTo(2.0);
     }
 
     private void assertNonAvailabilityError(Runnable call) {

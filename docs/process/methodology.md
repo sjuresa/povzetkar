@@ -131,7 +131,7 @@ We actively practice "Strategic Deferral". If a feature is found to be too compl
 
 ### 5.1. Retrospectives
 
-There is one retrospective per version (`docs/versions/vX.Y.Z/retrospective.md`), created at version initialisation and filled in two layers — the findings of all tasks in one place. The facts of a task (scope, deviations, times, evidence) are in its walkthrough; the retrospective refers to them.
+There is one retrospective per version (`docs/versions/vX.Y.Z/retrospective.md`), created at version initialisation and filled in two layers — the findings of all tasks in one place. The facts of a task (scope, deviations, evidence) are in its walkthrough; the retrospective refers to them.
 
 **Task Notes** — appended by every task at its close-out, one short block per task:
 

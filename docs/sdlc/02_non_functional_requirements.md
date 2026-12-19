@@ -1,7 +1,7 @@
 # Non-Functional Requirements (NFR) - Project Povzetkar
 
-**Version:** 2.2
-**Date:** December 17, 2026
+**Version:** 2.3
+**Date:** December 19, 2026
 
 ## 1. Introduction
 
@@ -42,7 +42,7 @@ IDs are stable: an entry is restated, never renumbered.
     more instances must increase processing throughput. *Status: Target — not met: one application instance runs; the
     SSE broadcaster keeps its connections in memory, and orchestration is serialized by a database lock.*
 *   **SC-2 (Database Scaling):** The schema must suit the read-heavy workload of retrieval-augmented answers and support
-    read replicas for the query load of the conversational API. *Status: Future — US-RAG-001…004 (roadmap v1.0).*
+    read replicas for the query load of the conversational API. *Status: Future — US-RAG-001…004, deferred (POV-243).*
 *   **SC-3 (Source Elasticity):** A new kind of data source must be addable without redesigning the core processing
     pipeline. *Status: Met — sources have a type (`source_types`), fetching goes through the
     `ContentFetchingStrategy` interface (YouTube today), and content items are one table with a type discriminator.*
@@ -50,7 +50,7 @@ IDs are stable: an entry is restated, never renumbered.
 ## 4. Reliability & Availability
 
 *   **R-1 (Uptime):** The user-facing conversational API must have a minimum uptime of **99.9%**. *Status: Future —
-    US-RAG-001…004 (roadmap v1.0).*
+    US-RAG-001…004, deferred (POV-243).*
 *   **R-2 (Fault Tolerance):** The failure to process a single content item must not halt the processing pipeline:
     the error is logged, the item is marked (failed or to be retried) and the other items continue. *Status: Met —
     per-item error handling in the summarization strategy, `ProcessingStatus` `FAILED`/`RETRY_LATER`, bounded
@@ -100,6 +100,7 @@ IDs are stable: an entry is restated, never renumbered.
 
 | Version | Date | Author | Changes |
 | :--- | :--- | :--- | :--- |
+| 2.3 | December 19, 2026 | Povzetkar AI | SC-2 and R-1: `US-RAG-001…004` marked as deferred (POV-243). |
 | 2.2 | December 17, 2026 | Povzetkar AI | R-2 and SEC-1: decoupled periodic summary embedding catch-up and internal-network Ollama service (POV-242, ADR-0014). |
 | 2.1 | December 14, 2026 | Povzetkar AI | SEC-4: Dependabot also proposes Maven dependency updates (POV-248). |
 | 2.0 | December 5, 2026 | Povzetkar AI | Every entry given a status — Met / Target / Future (POV-231); R-4 and SEC-2 restated as requirements instead of mechanisms; R-3 states the daily off-host backup; vision-only wording removed from P-1, P-4 and SC-2. |

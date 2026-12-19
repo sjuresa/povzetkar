@@ -16,6 +16,7 @@ import { YoutubeIcon } from '../ui/YoutubeIcon';
 import { useTranslation } from 'react-i18next';
 import { ExportMenu } from '../briefing/ExportMenu';
 import { formatDateTime } from '../../util/format';
+import { REHYPE_PLUGINS } from '../../utils/markdown';
 
 interface SummaryModalProps {
   readonly itemId: number | null;
@@ -101,7 +102,6 @@ export function SummaryModal({ itemId, onClose }: SummaryModalProps) {
                       title: summary.title || t('contentManagement.modal.title'),
                       topicName: t('common.summary'),
                       date: summary.publishedAt || new Date().toISOString(),
-                      metaSummary: summary.executiveSummary || '',
                       summaries: [{ summaryText: summary.summaryText || '' }]
                     }}
                     variant="ghost"
@@ -144,16 +144,11 @@ export function SummaryModal({ itemId, onClose }: SummaryModalProps) {
           )}
           {!isSummaryLoading && !summaryError && !!summary && (
             <article className="w-full">
-              {summary.executiveSummary && (
-                <div className="mb-12 p-10 md:p-14 rounded-xl md:rounded-[28px] bg-[var(--color-action-primary)]/[0.03] border-l-8 border-[var(--color-action-primary)]/50 shadow-2xl shadow-[var(--color-action-primary)]/5 animate-in fade-in slide-in-from-left-4 duration-1000">
-                  <div className={`prose prose-zinc max-w-none text-2xl italic font-serif font-medium text-[var(--color-text-primary)] leading-[1.6] opacity-100 selection:bg-[var(--color-action-primary)]/30 ${/^\p{L}/u.test(summary.executiveSummary.trim()) ? 'first-letter:text-5xl first-letter:font-black first-letter:mr-3 first-letter:float-left first-letter:text-[var(--color-action-primary)]' : ''}`}>
-                    <p>{summary.executiveSummary}</p>
-                  </div>
+              <div className="p-8 md:p-12 rounded-xl md:rounded-[28px] bg-[var(--color-action-primary)]/[0.03] border-l-8 border-[var(--color-action-primary)]/50 shadow-2xl shadow-[var(--color-action-primary)]/5 animate-in fade-in slide-in-from-bottom-6 duration-700">
+                <div className="prose prose-zinc max-w-none prose-headings:text-[var(--color-text-primary)] prose-p:text-[var(--color-text-primary)] prose-p:leading-relaxed text-[var(--color-text-primary)] selection:bg-[var(--color-action-primary)]/30">
+                  <ReactMarkdown rehypePlugins={REHYPE_PLUGINS}>{summary.summaryText || ''}</ReactMarkdown>
                 </div>
-              )}
-              <section className="prose prose-zinc max-w-none animate-in fade-in slide-in-from-bottom-6 duration-700 text-[var(--color-text-primary)] leading-relaxed">
-                <ReactMarkdown>{summary.summaryText || ""}</ReactMarkdown>
-              </section>
+              </div>
             </article>
           )}
           {!isSummaryLoading && !summaryError && !summary && (

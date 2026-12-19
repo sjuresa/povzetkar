@@ -641,8 +641,7 @@
       },
       "document": {
         "topic": "Topic",
-        "date": "Date",
-        "videoHighlight": "Executive Summary"
+        "date": "Date"
       }
     },
     "unknownAuthor": "Unknown author"

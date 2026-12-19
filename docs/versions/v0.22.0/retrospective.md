@@ -4,7 +4,7 @@
 
 One retrospective for the version: every task appends its block to the Task Notes at its close-out (checklist 2.11);
 the cross-task synthesis follows them when the version is finalised (3.1) and ends with the Carry-Forward Themes. The
-facts of each task — scope, deviations, times, evidence — are in its walkthrough; the notes refer to them.
+facts of each task — scope, deviations, evidence — are in its walkthrough; the notes refer to them.
 
 ## Task Notes
 
@@ -231,3 +231,19 @@ facts of each task — scope, deviations, times, evidence — are in its walkthr
 
 - **POV-243 (semantic search):** MUST use the paired `embeddinggemma` query prompt template (`task: search result | query: <query>`, ADR-0014), call `OllamaEmbeddingClient.embed(List.of(...))` with graceful degradation when Ollama is unavailable, and query via `Summary.findNearestByEmbedding` / HNSW cosine distance (`vector_cosine_ops`).
 - Any future task adding a `@Scheduled` job should check `ScheduledOrchestrationIntegrationTest.allScheduledJobsHaveASchedule` during Step 2 impact analysis.
+
+### POV-243 — RAG step 2: semantic search over summaries
+
+**Why it deviated:** see [walkthrough](POV-243-walkthrough.md) §3.
+
+- The Brainstorm found the empty `executiveSummary` while defining what a search hit should carry; reading the field's real values, not only its code, found a defect the suite had hidden since 0.16.0.
+
+**Technical findings:**
+
+- `ContentSource.topics` is the inverse side: a test that sets it (`ContentSourceBuilder.withTopics`) persists no link; add the source to `Topic.contentSources`.
+- A failed JAX-RS conversion of a query parameter answers `404`; read a parameter that must give `400` as a `String`. An empty parameter arrives as absent.
+- The IDE writes classes into `backend/target`; after adding classes, run Maven with `clean`, or a test can fail with "Unresolved compilation problems".
+
+**Feed-forward:**
+
+- **POV-252 (MCP server):** reuse `SummarySearchService` and its scope; hits carry third-party and model text, so the tool description must say to treat it as data. The read-only key policy rejects non-GET requests.

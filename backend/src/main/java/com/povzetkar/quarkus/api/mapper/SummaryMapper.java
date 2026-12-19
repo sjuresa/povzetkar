@@ -1,6 +1,7 @@
 package com.povzetkar.quarkus.api.mapper;
 
 import com.povzetkar.quarkus.api.dto.PublicSummaryDTO;
+import com.povzetkar.quarkus.api.dto.SearchHitDTO;
 import com.povzetkar.quarkus.api.dto.SummaryDTO;
 import com.povzetkar.quarkus.model.ContentItem;
 import com.povzetkar.quarkus.model.YouTubeVideo;
@@ -29,6 +30,17 @@ public interface SummaryMapper {
     @Mapping(target = "publishedAt", source = "contentItem.publishedAt")
     @Mapping(target = "summaryText", source = "summaryText")
     PublicSummaryDTO toPublicDTO(Summary entity);
+
+    @Mapping(target = "contentItemId", source = "summary.contentItem.id")
+    @Mapping(target = "title", source = "summary.contentItem.title")
+    @Mapping(target = "url", source = "summary.contentItem.sourceUrl")
+    @Mapping(target = "authorName", source = "summary.contentItem.authorName")
+    @Mapping(target = "platform", expression = "java(mapPlatform(summary))")
+    @Mapping(target = "publishedAt", source = "summary.contentItem.publishedAt")
+    @Mapping(target = "durationSeconds", source = "summary.contentItem", qualifiedByName = "mapDurationSeconds")
+    @Mapping(target = "summaryOverview", expression = "java(summary.getExecutiveSummary())")
+    @Mapping(target = "score", source = "score")
+    SearchHitDTO toSearchHit(Summary summary, double score);
 
     default String mapPlatform(Summary entity) {
         if (entity == null || entity.contentItem == null || entity.contentItem.contentSource == null) {

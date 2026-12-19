@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.within;
 /**
  * Verifies {@link Summary#embedding} mapping (V39, 768-dim pgvector), lazy loading,
  * catch-up queries, {@link SummaryEmbeddingStore} non-versioned batch updates,
- * cosine-distance ordering, and HNSW index usage against real PostgreSQL (QA rule 3).
+ * and the HNSW index against real PostgreSQL (QA rule 3).
  */
 @QuarkusTest
 class SummaryEmbeddingPersistenceTest {
@@ -173,29 +173,6 @@ class SummaryEmbeddingPersistenceTest {
 
     @Test
     @TestTransaction
-    void findNearestByEmbeddingOrdersByAscendingCosineDistance() {
-        Summary exact = persistSummary("Exact match", "Exact body");
-        exact.embedding = normalizedVector(1.0f, 0.0f);
-
-        Summary diagonal = persistSummary("Diagonal match", "Diagonal body");
-        diagonal.embedding = normalizedVector(0.7f, 0.7f);
-
-        Summary orthogonal = persistSummary("Orthogonal match", "Orthogonal body");
-        orthogonal.embedding = normalizedVector(0.0f, 1.0f);
-
-        Summary withoutVector = persistSummary("No vector", "Null vector body");
-        em.flush();
-        em.clear();
-
-        float[] query = normalizedVector(0.99f, 0.1f);
-        List<Summary> nearest = Summary.findNearestByEmbedding(query, 2);
-
-        assertThat(nearest).extracting(s -> s.id).containsExactly(exact.id, diagonal.id);
-        assertThat(nearest).extracting(s -> s.id).doesNotContain(orthogonal.id, withoutVector.id);
-    }
-
-    @Test
-    @TestTransaction
     void hnswIndexExistsAndIsUsedForCosineNearestNeighbourQuery() {
         for (int i = 0; i < 5; i++) {
             Summary s = persistSummary("HNSW seed " + i, "HNSW body " + i);
@@ -236,14 +213,6 @@ class SummaryEmbeddingPersistenceTest {
     private static float[] unitVector(int index, float value) {
         float[] v = new float[DIMENSION];
         v[index] = value;
-        return v;
-    }
-
-    private static float[] normalizedVector(float x, float y) {
-        float[] v = new float[DIMENSION];
-        float norm = (float) Math.sqrt(x * x + y * y);
-        v[0] = x / norm;
-        v[1] = y / norm;
         return v;
     }
 

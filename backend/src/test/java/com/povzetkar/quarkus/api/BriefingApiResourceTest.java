@@ -66,14 +66,14 @@ class BriefingApiResourceTest {
 
         Summary summary = SummaryBuilder.aSummary()
                 .withContentItem(video)
-                .withSummaryText("### Executive Summary\nAI is great\n###\nFull markdown text here.")
+                .withSummaryText("AI is great\n\n### Main Topics Discussed\n* Full markdown text here.")
                 .build();
         summary.persistAndFlush();
 
         testBriefing = BriefingBuilder.aBriefing()
                 .withTopic(testTopic)
                 .withTitle("Weekly AI Update")
-                .withMetaSummary("### 1. Overall Executive Summary\nSummary of everything\n###")
+                .withMetaSummary("Summary of everything\n\n### 1. Major Themes and Developments\n* Theme")
                 .withSummaries(Set.of(summary))
                 .build();
         testBriefing.persistAndFlush();

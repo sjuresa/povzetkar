@@ -330,7 +330,7 @@ This document outlines the concrete steps for implementing the features describe
     *   **Visible UI Defects** (POV-245): missing translation keys, a stale briefing link shows "not found" instead of the error page, the frontend error type matches the backend's.
 3.  **RAG, Steps 1–2:**
     *   **Embeddings** (POV-242): an ADR on the model and what is embedded; every new summary embedded, the existing ones backfilled in production; a vector index.
-    *   **Semantic Search** (POV-243): search the summaries by meaning, after POV-242. The chat over the summaries (step 3) follows in a later version.
+    *   **Semantic Search** (POV-243): an API that finds summaries by meaning, for AI clients; no search page. The in-app chat (step 3) is no longer planned: an MCP server (POV-252) and a sign-in for AI clients (POV-253) take its place.
 4.  **Backlog:**
     *   **Backlog Cleanup** (POV-244): every entry of the improvement backlog kept, promoted or dropped.
 
@@ -354,7 +354,7 @@ This document outlines the concrete steps for implementing the features describe
     *   *(→ v0.22, POV-242)* The service will then persist the complete `Summary` object, including the embedding, to the database.
     *   Add steps to perform categorization and sentiment analysis using the AI Core and persist these relationships.
 
-3.  **Build the RAG & Conversational API:**
+3.  **Build the RAG & Conversational API:** *(no longer planned — POV-243: AI clients hold the conversation and read the data through the API and MCP, POV-252)*
     *   Create a new Quarkus REST endpoint (e.g., `/api/v1/chat`).
     *   This endpoint will accept a user's question as a JSON payload.
     *   The API method will orchestrate the RAG flow using `LangChain4j`:
@@ -369,7 +369,7 @@ This document outlines the concrete steps for implementing the features describe
     *   **User Feedback:** Establish a process for gathering user feedback and creating initial user guides.
 
 5.  **Documentation:**
-    *   **API Documentation:** Create and maintain API documentation using the **OpenAPI (Swagger)** standard for the new `/api/v1/chat` endpoint.
+    *   **API Documentation:** Create and maintain API documentation using the **OpenAPI (Swagger)** standard for the new `/api/v1/chat` endpoint. *(no longer planned — POV-243)*
     *   **Deployment Guide:** **Expand** the deployment guide to include the setup for the new frontend client and any additional services.
     *   **Architectural Decision Record (ADR):** Continue to log significant decisions, such as the choice of `LangChain4j` or specific RAG strategies.
 
@@ -405,6 +405,7 @@ This document outlines the concrete steps for implementing the features describe
 ## Revision History
 | Version | Date               | Author       | Changes                                                                                                                                                                  |
 |---------|--------------------|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 4.9     | 2026-12-19         | Povzetkar AI | POV-243: semantic search rescoped to an API for AI clients; the in-app chat (RAG step 3) is replaced by POV-252 and POV-253 — the v1.0 chat items are no longer planned. |
 | 4.8     | 2026-12-12         | Povzetkar AI | v0.22 marked `🚧 In Progress` at version initialisation (POV-240); key tasks are the next task candidates in the PO's order (POV-246, POV-241, POV-247, POV-245, POV-242, POV-243; POV-244 any time), not a version plan; RAG steps 1–2 (embeddings, semantic search) taken from v1.0, where their items are marked `→ v0.22`; the chat stays there. |
 | 4.7     | 2026-12-05         | Povzetkar AI | v0.21 rewritten to actual delivery and marked `✅ Completed` (POV-239): retitled; the per-user isolation and privacy candidates (POV-217, POV-218, POV-227, POV-228) did not land and are no longer listed — they stay task candidates in YouTrack; no next-version section is added (candidates are not a forecast). |
 | 4.6     | 2026-10-10         | Povzetkar AI | v0.21 marked `🚧 In Progress` at version initialisation (POV-233); key tasks are the next task candidates from the carry-forward review (POV-217, POV-218, POV-226 … POV-232), not a version plan; the `.trivyignore` expiry is re-checked at the finalisation (3.1a). |

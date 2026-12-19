@@ -2,12 +2,15 @@ package com.povzetkar.quarkus.api;
  
 import com.povzetkar.quarkus.model.BaseAuditableEntity;
 import com.povzetkar.quarkus.model.ContentScope;
+import com.povzetkar.quarkus.model.Topic;
 import com.povzetkar.quarkus.model.User;
 import com.povzetkar.quarkus.service.UserContextService;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotAuthorizedException;
+
+import java.util.Optional;
 
 public abstract class BaseApiResource {
 
@@ -36,6 +39,11 @@ public abstract class BaseApiResource {
     protected ContentScope getContentScope() {
         return userContextService.getContentScope()
                 .orElseThrow(() -> new NotAuthorizedException(NOT_AUTHENTICATED));
+    }
+
+    /** The topic if the scope may see it: any topic for an unrestricted scope, otherwise the user's own. */
+    protected Optional<Topic> findTopicInScope(Long topicId, ContentScope scope) {
+        return scope.isUnrestricted() ? Topic.findByIdOptional(topicId) : userContextService.findOwnedTopic(topicId);
     }
 
     protected void checkOptimisticLock(BaseAuditableEntity entity, String ifMatchHeader) {

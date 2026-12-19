@@ -1,6 +1,5 @@
 package com.povzetkar.quarkus.model;
 
-import com.povzetkar.quarkus.ui.util.TextUtils;
 import io.quarkus.panache.common.Sort;
 import jakarta.persistence.Basic;
 import jakarta.persistence.Column;
@@ -12,19 +11,21 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.TypedQuery;
 import org.hibernate.annotations.Array;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 @Entity
 @Table(name = "summaries")
@@ -52,8 +53,6 @@ public class Summary extends BaseAuditableEntity {
     @JdbcTypeCode(SqlTypes.VECTOR)
     @Array(length = 768)
     public float[] embedding;
-
-    private static final Pattern EXECUTIVE_SUMMARY_PATTERN = Pattern.compile("### Executive Summary\\s*\\n(.*?)\\n\\s*###", Pattern.DOTALL);
 
     // Default constructor for JPA
     public Summary() {
@@ -164,22 +163,58 @@ public class Summary extends BaseAuditableEntity {
                 .executeUpdate();
     }
 
-    public static List<Summary> findNearestByEmbedding(float[] queryEmbedding, int limit) {
-        if (limit <= 0) {
+    /** Filters of a semantic search; every part is optional. {@code publishedBefore} is exclusive. */
+    public record SearchFilter(Long sourceId, Long topicId, Instant publishedFrom, Instant publishedBefore) {
+    }
+
+    /**
+     * The summaries visible in the scope and matching the filter, nearest to {@code query} first (cosine distance).
+     * {@code + 0} in the ordering keeps the database off the HNSW index: the scan is exact and complete (ADR-0014).
+     * The item alias is {@code c}.
+     */
+    public static List<SummaryMatch> findMostSimilar(float[] query, ContentScope scope, SearchFilter filter, int limit) {
+        StringBuilder hql = new StringBuilder(
+                "SELECT new com.povzetkar.quarkus.model.SummaryMatch(s.id, cosine_distance(s.embedding, :query)) "
+                        + "FROM Summary s JOIN s.contentItem c WHERE s.embedding IS NOT NULL");
+        Map<String, Object> params = new HashMap<>();
+        params.put("query", query);
+        if (!scope.isUnrestricted()) {
+            hql.append(" AND ").append(ContentItem.visibleToViewer("c"));
+            params.put("viewer", scope.viewer());
+        }
+        if (filter.sourceId() != null) {
+            hql.append(" AND c.contentSource.id = :sourceId");
+            params.put("sourceId", filter.sourceId());
+        }
+        if (filter.topicId() != null) {
+            hql.append(" AND EXISTS (SELECT t FROM c.contentSource.topics t WHERE t.id = :topicId)");
+            params.put("topicId", filter.topicId());
+        }
+        if (filter.publishedFrom() != null) {
+            hql.append(" AND c.publishedAt >= :publishedFrom");
+            params.put("publishedFrom", filter.publishedFrom());
+        }
+        if (filter.publishedBefore() != null) {
+            hql.append(" AND c.publishedAt < :publishedBefore");
+            params.put("publishedBefore", filter.publishedBefore());
+        }
+        hql.append(" ORDER BY cosine_distance(s.embedding, :query) + 0, s.id");
+
+        TypedQuery<SummaryMatch> typed = getEntityManager().createQuery(hql.toString(), SummaryMatch.class);
+        params.forEach(typed::setParameter);
+        return typed.setMaxResults(limit).getResultList();
+    }
+
+    /** Summaries with their item and source, in no particular order. */
+    public static List<Summary> listByIdsWithItemAndSource(List<Long> ids) {
+        if (ids.isEmpty()) {
             return List.of();
         }
-        return getEntityManager()
-                .createQuery(
-                        "SELECT s FROM Summary s WHERE s.embedding IS NOT NULL "
-                                + "ORDER BY cosine_distance(s.embedding, :query) ASC",
-                        Summary.class)
-                .setParameter("query", queryEmbedding)
-                .setMaxResults(limit)
-                .getResultList();
+        return list("SELECT s FROM Summary s JOIN FETCH s.contentItem ci LEFT JOIN FETCH ci.contentSource WHERE s.id IN ?1", ids);
     }
 
     public String getExecutiveSummary() {
-        return TextUtils.extractSection(summaryText, EXECUTIVE_SUMMARY_PATTERN);
+        return SummaryOverview.from(summaryText);
     }
 
     @Override

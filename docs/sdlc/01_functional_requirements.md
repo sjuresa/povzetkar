@@ -4,6 +4,7 @@
 
 | Version | Date             | Author       | Changes                                                                                         |
 |---------|------------------|--------------|-------------------------------------------------------------------------------------------------|
+| 1.11    | December 19, 2026 | Povzetkar AI | POV-243: minted US-API-002 (semantic search for AI clients); US-RAG-001…004 `(Deferred)` — the in-app chat is no longer planned. |
 | 1.10    | December 17, 2026 | Povzetkar AI | POV-242: narrowed US-ING-008 to summary embeddings (`(Implemented)`) and minted US-ING-009 `(Future)` for transcript and non-summary content chunk embeddings. |
 | 1.9     | October 9, 2026 | Povzetkar AI | POV-223: user roles updated to the SPA and per-user topics, actor of US-ING-001/US-UI-002/US-UI-003 corrected to User (IDs unchanged); US-17.7 text aligned with the implemented re-login (ID unchanged). |
 | 1.8     | September 28, 2026 | Povzetkar AI | POV-220: minted US-UI-007 in §3.5 — landing page for prospective users; Implemented at task close-out. |
@@ -51,10 +52,12 @@ This section breaks down the system's functionality into user-centric stories. I
 
 ### 3.3. Conversational Interface (RAG)
 
-*   **US-RAG-001** (Future) **As a User, I want to** ask natural language questions about the collected information.
-*   **US-RAG-002** (Future) **As a User, I want to** receive answers that are synthesized from the underlying source documents.
-*   **US-RAG-003** (Future) **As a User, I want to** see the sources (with links and timestamps) that were used to generate an answer.
-*   **US-RAG-004** (Future) **As a User, I want to** have a continuous conversation, where the system remembers the context of my previous questions.
+*The in-app chat is no longer planned (POV-243, PO): the conversation happens in AI clients, to which Povzetkar delivers the data through its API (US-API-002) and, later, an MCP server (POV-252). The stories stay with their IDs.*
+
+*   **US-RAG-001** (Deferred) **As a User, I want to** ask natural language questions about the collected information.
+*   **US-RAG-002** (Deferred) **As a User, I want to** receive answers that are synthesized from the underlying source documents.
+*   **US-RAG-003** (Deferred) **As a User, I want to** see the sources (with links and timestamps) that were used to generate an answer.
+*   **US-RAG-004** (Deferred) **As a User, I want to** have a continuous conversation, where the system remembers the context of my previous questions.
 
 ### 3.4. Content Creation
 
@@ -74,6 +77,7 @@ This section breaks down the system's functionality into user-centric stories. I
 ### 3.6. API & Integrations
 
 *   **US-API-001** (Implemented) **As an** account owner, **I want to** have a personal read-only API key so that my automation agents can access my briefings, summaries and transcripts programmatically. *(Read-only API-Key Authentication — POV-205)*
+*   **US-API-002** (Implemented) **As an** account owner, **I want** my AI clients and automation agents to find my summaries by meaning through the API, **so that** they can answer from my collected content. *(Semantic Search API — POV-243)*
 
 ### 3.7. Administration & Hardening (migrated from v0.17 planning)
 
