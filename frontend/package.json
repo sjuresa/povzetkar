@@ -79,6 +79,9 @@
     },
     "@scalar/json-magic@~0.16.0": {
       "undici": "^7.30.5"
+    },
+    "jsdom": {
+      "parse5": "^8.1.1"
     }
   }
 }

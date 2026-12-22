@@ -238,6 +238,11 @@ stood; where it went is in the reason.
   itself wrong (the prompt that failed in POV-247 does not name the target; the option is back, with where it is
   missing); the merge of the TPM/RPM entry had kept only its POV-248 finding (its own scope is now in the merged
   text); checklist 1.5 would have created a second issue for a candidate that already points to one.
+- **CI scanner findings, fixed in this PR (PO decision):** the PR's CI failed on two advisories published after the
+  last green run of `v0.22.0`, unrelated to the documents: `parse5` 7.3.0 under `jsdom` 26 (test environment only;
+  override to `^8.1.1`) and glibc in the runtime image (no fix in Debian; `.trivyignore` entry with a dated
+  rationale — only the `yi_US` locale's CP1255 is affected). The agent had first proposed a separate task; for an
+  override and one ignore entry that was out of proportion.
 
 ## 5. Verification
 
@@ -248,7 +253,8 @@ stood; where it went is in the reason.
 - **Planning audit:** `scripts/qa/validate-planning.py --current-version v0.22.0 --fail-on all` — passed; repeated
   after the round 1 fixes.
 - **Public-content sweep:** 28 patterns over the added lines, 0 hits; repeated after the review fixes.
-- No application code changed, so no test suite applies.
+- After the `parse5` override: frontend `vitest run` 39 files / 183 tests green, `npm run lint -- --max-warnings 0`
+  and `tsc -b` clean; the Trivy scans run in CI (no local Trivy). No application code changed.
 
 ## 6. Traceability
 
