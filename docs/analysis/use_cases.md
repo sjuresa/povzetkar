@@ -189,7 +189,7 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 3. Administrator filters by type and/or status (e.g., `RUNNING`, `FAILED`).
 4. Administrator clicks "Restart" on a `FAILED` job. System spawns a new job with the original parameters.
 5. Administrator opens the audit trail for a job; sees a chronological log of state transitions and the acting admin per change.
-**Postconditions**: New job spawned; audit row written with acting admin user ID. *(Cancel is a backlog item — see "Admin Jobs Cancel Action" in [improvements.md](../backlog/improvements.md); requires a stop-signal mechanism in `OrchestrationManager`.)*
+**Postconditions**: New job spawned; audit row written with acting admin user ID. *(Cancel is a backlog item — see "Background Job Cancel (Signal Mechanism)" in [improvements.md](../backlog/improvements.md); requires a stop-signal mechanism in `OrchestrationManager`.)*
 
 ### UC-14: Resilient Transcript Fetching with Provider Fallback
 **Actor**: System (orchestrator)

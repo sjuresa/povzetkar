@@ -86,7 +86,7 @@ Automated UX scripts can produce high volumes of false positives if their regex 
 
 ### update-version.cjs Requires Repo Root on PATH in Sandboxed Shells
 - **The Trap:** `scripts/update-version.cjs` invokes `mvnw.cmd` without a `.\` prefix; in restricted shells the child `cmd.exe` does not resolve it from the working directory and the version bump fails.
-- **The Standard:** Prepend the repo root to `PATH` for the invocation (`$env:Path = "<repo>;$env:Path"`) or harden the script to call `path.join(rootDir, mvnw)` (tracked in `improvements.md`).
+- **The Standard:** Prepend the repo root to `PATH` for the invocation (`$env:Path = "<repo>;$env:Path"`) or harden the script to call `path.join(rootDir, mvnw)`. Resolved since 2026-09-27 (`0857d6f3`, POV-211): the script calls `.\mvnw.cmd` on Windows.
 
 ---
 

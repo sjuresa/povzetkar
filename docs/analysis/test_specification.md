@@ -99,7 +99,7 @@
 | **TC-ADM-001** | **P2** | - | [v0.12] | Audit Log Search & Filter | Manual | Paging and Keyword search works for tech audit logs. |
 | **TC-ADM-002** | **P2** | UC-3 | [v0.14] | Status Override (Admin Only) | Integration (`ContentItemStatusOverrideIntegrationTest`) | Admin can force retry of FAILED items via status dropdown (the dropdown itself stays a manual check; the automation covers the API); the override answers 200 with the updated item and its topic, and the new status is stored; a request without a status answers 400 (POV-235: automated — the DB-backed test, plus `ContentItemApiResourceTest` for the 400). |
 | **TC-ADM-003** | **P0** | UC-11 | [v0.17] | Admin User Management | **Playwright** | Admin can edit roles and disable/enable accounts; UI filter by status works. |
-| **TC-ADM-004** | **P1** | UC-13 | [v0.17] | Background Job Restart | Manual/PW | Restart spawns new job for `FAILED` job; audit trail records acting admin. Cancel is a backlog item — see "Admin Jobs Cancel Action" in `docs/backlog/improvements.md`. |
+| **TC-ADM-004** | **P1** | UC-13 | [v0.17] | Background Job Restart | Manual/PW | Restart spawns new job for `FAILED` job; audit trail records acting admin. Cancel is a backlog item — see "Background Job Cancel (Signal Mechanism)" in `docs/backlog/improvements.md`. |
 
 ## 8. Domain: Core Ingestion (ING)
 

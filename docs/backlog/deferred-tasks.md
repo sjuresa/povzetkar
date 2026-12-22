@@ -1,7 +1,9 @@
 # Deferred Tasks
 
-Task drafts deferred from v0.16.0. Each one also has an entry in [`improvements.md`](improvements.md), which is
-the backlog of record.
+Task drafts deferred from v0.16.0. [`improvements.md`](improvements.md) is the backlog of record. Since the backlog
+cleanup (POV-244, 2026-12-22) only "Background Jobs Retention" has an entry there ("Job Retention Policy for
+`background_jobs` table"); the entries of "Actionable Toasts" and "Toggle State Unification" were dropped (reasons
+in the POV-244 walkthrough), and the backlog entry behind "Full i18n Audit" was closed by POV-245, which translated the hardcoded strings.
 
 ## Actionable Toasts
 - **Priority:** **P1**
