@@ -247,3 +247,27 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 **Feed-forward:**
 
 - **POV-252 (MCP server):** have the search tool's description ask for queries in English (POV-243 quality report: Slovene queries over English summaries are unreliable). Reuse `SummarySearchService` and its scope; hits carry third-party and model text, so the tool description must say to treat it as data. The read-only key policy rejects non-GET requests.
+
+### POV-244 — Backlog cleanup: decide every entry of improvements.md
+
+**Why it deviated:** see [walkthrough](POV-244-walkthrough.md) §4.
+
+- "No problem recorded" was first judged from the entry text and the code, but some of those entries had a problem
+  recorded in the retrospective or task that added them; the origin of an entry is part of its evidence, and the PO
+  had to ask for it.
+- Most entries dropped as obsolete were one-line ideas from v0.11–v0.16 that never named a problem. The backlog grew
+  because entries went in without a trigger or a measurement and nothing ranked them; the priority list and the 3.1
+  review are the counter-measure, and their effect shows only at the next finalisations.
+
+**Technical findings:**
+
+- Verifying an entry often found its fact wrong, not only stale: a cause (the `agy` Author's denied `read_file`), a
+  quota figure that belonged to another model, a missing script cited as existing. A backlog entry is a claim, not
+  a record.
+
+**Feed-forward:**
+
+- v0.22.0 finalisation (3.1): first review of `## Priority` with the PO; rank 4 (`sync_metadata.py`) bites at that
+  finalisation's step 3.5.
+- v0.23.0 initialisation (1.5): take candidates from the top of `## Priority`; rank 5 (version-initialisation rules)
+  is due before it.

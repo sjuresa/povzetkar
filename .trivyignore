@@ -25,3 +25,8 @@ CVE-2026-118370 exp:2027-03-31
 # libexpat1 2.9.0-1~deb13u1 — the JVM parses XML with its own implementation, not libexpat. Audited the same day:
 # every entry above is still "affected" without a fixed package (fresh distroless base, Debian 13.8).
 CVE-2026-137992 exp:2027-03-31
+
+# --- Added 2026-12-22 (POV-244). Status "affected" in Debian 13, no fixed package yet. ---
+# libc6 / libc-bin 2.41-12+deb13u6 — MB_CUR_MAX is wrong for the CP1255 character set, used only by the yi_US locale;
+# the distroless runtime image ships no such locale and the JVM converts charsets with its own implementation.
+CVE-2026-146838 exp:2027-03-31

@@ -21,6 +21,7 @@
 | POV-251 — Spike: compare embedding providers (Gemini, Voyage AI, local) for POV-242 | [walkthrough](POV-251-walkthrough.md) |
 | POV-242 — RAG step 1: embeddings for summaries (ADR, new summaries, backfill, index) | [walkthrough](POV-242-walkthrough.md) |
 | POV-243 — RAG step 2: semantic search over summaries | [walkthrough](POV-243-walkthrough.md) |
+| POV-244 — Backlog cleanup: decide every entry of improvements.md | [walkthrough](POV-244-walkthrough.md) |
 
 ## Carry-Forward Review
 
