@@ -100,7 +100,7 @@ stood; where it went is in the reason.
 | PT-08 | Process & Tooling | Version-initialisation rules contradict or leave gaps | Keep | to settle before v0.23.0; absorbs PT-27; ranked 5 |
 | PT-09 | Process & Tooling | Review loop: MCP for an `agy` Author and Context7 for a `claude` Reviewer | Keep | Reviewer-only MCP allow; no `CLAUDE.local.md` read deny |
 | PT-10 | Process & Tooling | Review loop: headless `claude` sessions run the user's hooks | Keep | no `disableAllHooks` in the loop's settings |
-| PT-11 | Process & Tooling | Review loop: `target` is typed by the Reviewer | Keep (updated) | prompt already restated the target; that option removed |
+| PT-11 | Process & Tooling | Review loop: `target` is typed by the Reviewer | Keep (updated) | still open; the entry now says where the prompt lacks the target (pre-commit Reviewer turn with a prepared diff) |
 | PT-12 | Process & Tooling | Review loop: headless `agy` Author turn fails on denied `read_file` | Keep (updated) | stated cause wrong (Author already allowed); cause open, log the denied path first |
 | PT-13 | Process & Tooling | GHCR cleanup of old `sha-` images | Keep | no cleanup of `sha-` images |
 | PT-14 | Process & Tooling | Dependabot for actions — second check | Keep | grouped actions PR still open |
@@ -156,7 +156,7 @@ stood; where it went is in the reason.
 | BE-33 | Backend & Architecture | Dynamic Cron Scheduling | Drop (obsolete) | idea, no problem named |
 | BE-34 | Backend & Architecture | Robust Subscriber Count Handling | Drop (obsolete) | `int` is far above any channel's subscriber count |
 | BE-35 | Backend & Architecture | Content Deduplication Engine | Drop (obsolete) | idea, no problem named |
-| BE-36 | Backend & Architecture | GenAI Rate Limiting (TPM/RPM) | Merge → BE-01 | its POV-248 finding belongs to BE-01; quota figure corrected (500 per day applies to flash-lite) |
+| BE-36 | Backend & Architecture | GenAI Rate Limiting (TPM/RPM) | Merge → BE-01 | its TPM/RPM scope and POV-248 finding belong to BE-01; quota figure corrected (500 per day applies to flash-lite) |
 | BE-37 | Backend & Architecture | Timeout for Gemini calls | Keep | no HTTP timeout on Gemini calls; ranked 9 |
 | BE-38 | Backend & Architecture | UI Performance Monitoring | Drop (obsolete) | one-line idea; FP-02 and FP-03 are the concrete gates |
 | BE-39 | Backend & Architecture | Refactor Blocking Code in Reactive Chains | Drop (obsolete) | no instance named |
@@ -234,6 +234,10 @@ stood; where it went is in the reason.
   were repeated in the CHANGELOG and the retrospective, and the internal task log lacked a pause.
   Round 2: all five verified, no new finding — approved.
 - **Second review (`/code-review high --max-findings all`, on the working-tree diff against `v0.22.0`):** no finding.
+- **PR review (Greptile, CodeRabbit):** 3 findings, all valid and fixed — the correction of the `target` entry was
+  itself wrong (the prompt that failed in POV-247 does not name the target; the option is back, with where it is
+  missing); the merge of the TPM/RPM entry had kept only its POV-248 finding (its own scope is now in the merged
+  text); checklist 1.5 would have created a second issue for a candidate that already points to one.
 
 ## 5. Verification
 
