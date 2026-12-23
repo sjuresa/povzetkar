@@ -27,6 +27,16 @@ class TranscriptChunkerTest {
     }
 
     @Test
+    void aTimeInsideTheCaptionTextStaysText() {
+        List<TranscriptChunkDraft> chunks = chunker.chunk("(00:05) Meet at (12:30) tomorrow.\n(00:09) Next line.");
+
+        assertEquals(1, chunks.size());
+        assertEquals("Meet at (12:30) tomorrow. Next line.", chunks.getFirst().text());
+        assertEquals(5, chunks.getFirst().startSeconds());
+        assertEquals(9, chunks.getFirst().endSeconds());
+    }
+
+    @Test
     void shortTranscriptIsOneChunkWithStartAndEndOfItsLines() {
         List<TranscriptChunkDraft> chunks = chunker.chunk("(00:05) Hello there.\n(01:10) Second line.\n(1:02:03) Late line.");
 

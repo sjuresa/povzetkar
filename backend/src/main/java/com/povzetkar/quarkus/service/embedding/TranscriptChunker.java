@@ -12,7 +12,8 @@ import java.util.regex.Pattern;
  * Splits a stored transcript ({@code TimeTextFormatter} format: {@code (M:SS) text} or {@code (H:MM:SS) text})
  * into passages for embedding (POV-254, ADR-0015; the configuration measured in the POV-251 spike).
  * <p>
- * A line is the text from one time marker to the next; text without a marker belongs to the preceding line (manual
+ * A line is the text from one time marker to the next; a marker counts only at the start of a text line, as the
+ * formatter writes it, so a time in the caption text, e.g. {@code (12:30)}, stays text; text without a marker belongs to the preceding line (manual
  * captions carry line breaks inside one marked line). Markers and caption tags such as {@code [Music]} are removed and
  * whitespace is normalised. Consecutive lines are grouped up to {@value #MAX_CHARS} characters, never splitting a
  * line; each chunk after the first starts with the last ~{@value #OVERLAP_CHARS} characters of the previous chunk,
@@ -25,7 +26,7 @@ public class TranscriptChunker {
     static final int OVERLAP_CHARS = 200;
     private static final int MIN_WORD_SNAP_KEEP = 20;
 
-    private static final Pattern MARKER = Pattern.compile("\\((?:(\\d+):)?(\\d{1,2}):(\\d{2})\\)");
+    private static final Pattern MARKER = Pattern.compile("^\\((?:(\\d+):)?(\\d{1,2}):(\\d{2})\\)", Pattern.MULTILINE);
     private static final Pattern TAG = Pattern.compile("\\[[A-Za-z][A-Za-z ]{0,30}]");
     private static final Pattern WHITESPACE = Pattern.compile("[\\s\\u00a0]+");
 

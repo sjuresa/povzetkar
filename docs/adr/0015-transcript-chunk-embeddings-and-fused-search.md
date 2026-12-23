@@ -19,7 +19,9 @@ all (largest 529 k). The POV-251 spike measured `embeddinggemma` on transcript c
 ## Decision
 
 - **Chunking (`TranscriptChunker`), as measured in POV-251:** a line is the text from one time marker to the next (text
-  without a marker belongs to the preceding line — manual captions carry line breaks inside a marked line); markers and
+  without a marker belongs to the preceding line — manual captions carry line breaks inside a marked line); a marker
+  counts only at the start of a text line, so a time inside the caption text stays text (all 4,496 stored transcripts
+  carry markers only there, checked 2026-12-23); markers and
   caption tags such as `[Music]` are removed and whitespace is normalised. Consecutive lines are grouped up to 2,000
   characters, never splitting a line; each chunk after the first starts with the last ~200 characters of the previous
   chunk, cut at a word boundary. `start_seconds` / `end_seconds` are the times of the chunk's first and last own line
