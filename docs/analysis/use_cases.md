@@ -282,26 +282,46 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 - Non-availability sub-batch failure (HTTP 400/422/500 or response validation failure) → falls back to item-by-item retry inside that sub-batch so valid summaries are persisted and a single poison summary does not stall backfill (`stopReason=partial_error`, or `batch_limit` with `itemErrors > 0` if the run also hits `maxPerRun`); if every item in the failed multi-item sub-batch also fails during fallback, the run aborts immediately as a systemic error (`stopReason=error`).
 **Postconditions**: New and historical summaries acquire 768-dimensional vectors indexed by `idx_summaries_embedding_hnsw` with zero coupling or delay to video summarisation; `embedding` is lazily loaded and never exposed in REST responses.
 
-### UC-20: Semantic Search over Summaries
+### UC-20: Semantic Search over Summaries and Transcript Passages
 **Actor**: Automation Agent (an AI client), or a signed-in user's browser session
-**Related Stories**: US-API-002
-**Context**: [POV-243 walkthrough](../versions/v0.22.0/POV-243-walkthrough.md), [ADR-0014](../adr/0014-summary-embeddings-and-local-ollama.md)
-**Preconditions**: The caller is authenticated (OIDC session or `X-API-Key`); summaries have vectors (UC-19).
+**Related Stories**: US-API-002, US-ING-009
+**Context**: [POV-243 walkthrough](../versions/v0.22.0/POV-243-walkthrough.md), [POV-254 walkthrough](../versions/v0.22.0/POV-254-walkthrough.md), [ADR-0014](../adr/0014-summary-embeddings-and-local-ollama.md), [ADR-0015](../adr/0015-transcript-chunk-embeddings-and-fused-search.md)
+**Preconditions**: The caller is authenticated (OIDC session or `X-API-Key`); summaries (UC-19) and transcript chunks (UC-21) have vectors.
 **Main Flow**:
 1. The caller sends `GET /api/v1/search?q=…`, optionally with `limit` (default 10, at most 50), `publishedFrom`, `publishedTo` (dates, UTC, both inclusive), `topicId` and `sourceId`.
-2. The query is embedded by the same model as the summaries, with the query template of ADR-0014.
-3. The summaries visible to the caller are ordered by cosine distance to the query (exact comparison).
-4. Each hit carries the content item id, title, URL, author, platform, publication date, duration, the summary overview and the similarity score; the full summary is read from `GET /api/v1/content-items/{id}/summary`.
+2. The query is embedded once by the same model as summaries and chunks, with the query template of ADR-0014.
+3. Among the content visible to the caller, the nearest summaries and the videos with the nearest transcript chunks are found (exact comparison, the same scope and filters for both).
+4. The union of both is ranked by each video's stronger signal (`score` = the higher of the summary similarity and the nearest chunk similarity, ties by content item id); a video found only through its transcript is included.
+5. Each hit carries the content item id, title, URL, author, platform, publication date, duration, the summary overview (null without a summary), `summaryScore` (null without an embedded summary), up to 3 nearest transcript passages (text, start second, a link to that moment, similarity; empty without an embedded chunk) and `score`; the full summary is read from `GET /api/v1/content-items/{id}/summary`.
 **Alternate Flows**:
 - Missing, blank or too long `q`, `limit` out of range, an invalid date or `publishedFrom` after `publishedTo` → 400.
 - `topicId` or `sourceId` outside the caller's scope → 404.
 - The embedding model is unreachable or fails → 503 `SEARCH_UNAVAILABLE`; there is no keyword fallback.
-- Summaries without a vector are not found; there is no similarity threshold.
+- Summaries and chunks without a vector are not found; there is no similarity threshold.
 **Postconditions**: No state changes; nothing outside the caller's scope is returned (an admin session is unrestricted, the API key never).
+
+### UC-21: Periodic Transcript Chunk Embedding & Backfill
+**Actor**: System (Quarkus Scheduler)
+**Related Stories**: US-ING-009
+**Context**: [POV-254 walkthrough](../versions/v0.22.0/POV-254-walkthrough.md), [ADR-0015](../adr/0015-transcript-chunk-embeddings-and-fused-search.md)
+**Preconditions**: `povzetkar.transcript-embedding.enabled=true` and the Ollama server of UC-19 is reachable.
+**Main Flow**:
+1. The scheduler invokes `TranscriptChunkCatchupService.runCatchup()` on a worker thread (`@Blocking`, `concurrentExecution = SKIP`, default interval `10m`).
+2. Up to `chunk-transcripts-per-run` (default `500`) stored transcripts without `transcript_chunked_at`, newest first, are split by `TranscriptChunker` (lines grouped up to 2,000 characters, ~200-character overlap, start and end second of the chunk's own lines); each video's chunks are replaced in their own transaction and the transcript is marked — also when it yields no chunk.
+3. Up to `max-chunks-per-run` (default `1500`) chunks without a vector and below 3 failed attempts, newest video first, are embedded in sub-batches of `batch-size` (default `8`) with the document template `title: <video title> | text: <chunk>`; each sub-batch is committed in its own transaction.
+4. The service refreshes the gauges `povzetkar_transcripts_chunking_missing`, `povzetkar_transcript_chunks_embedding_missing` and `povzetkar_transcript_chunks_embedding_rejected`, adds to `povzetkar_transcript_chunks_embedded_total` and emits one structured log line (no transcript text).
+**Alternate Flows**:
+- `povzetkar.transcript-embedding.enabled=false` → returns immediately without DB or Ollama calls.
+- Ollama availability or configuration failure → the run ends; no attempt is counted; the rest follows on the next tick.
+- Other sub-batch failure → item-by-item retry; a failed chunk gets one attempt when another chunk of the sub-batch succeeded; when none succeeded, a probe call decides between faulty chunks (one attempt each, the run goes on) and a faulty runner (the run ends, no attempt). A chunk whose text cannot be prepared counts as failed; a sub-batch with only such chunks needs no Ollama call and no probe. A chunk with 3 attempts leaves the queue and is counted as rejected.
+- A transcript that fails to be chunked or stored stays unmarked and is retried on the next tick; the others continue.
+- An administrator re-fetches a transcript (admin "Fetch transcript", UC-14) → the video's chunks are deleted and the marker cleared in the same transaction; the next run chunks the new transcript.
+**Postconditions**: Every stored transcript is chunked and its chunks carry 768-dimensional vectors (rejected chunks counted); summarisation is not involved.
 
 ## 4. Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 1.13    | 2026-12-23 | Povzetkar AI | POV-254: UC-20 extended to transcript passages (fused ranking, new hit fields); added UC-21 (Periodic Transcript Chunk Embedding & Backfill, US-ING-009). |
 | 1.12    | 2026-12-19 | Povzetkar AI | POV-243: added UC-20 (Semantic Search over Summaries, US-API-002). |
 | 1.11    | 2026-12-17 | Povzetkar AI | POV-242: added UC-19 (Periodic Summary Embedding Generation & Backfill, US-ING-008). |
 | 1.10    | 2026-11-21 | Povzetkar AI | POV-235: UC-16 step 6 — a video without a known duration is deferred to a later run instead of being stored as `SKIPPED_TOO_SHORT`. |

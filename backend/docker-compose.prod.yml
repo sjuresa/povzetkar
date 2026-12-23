@@ -42,6 +42,8 @@ services:
       # Summary embeddings catch-up (POV-242, ADR-0014): defaults to in-stack Ollama; switch OLLAMA_BASE_URL
       # to point at an external private-LAN or GPU host without code changes.
       - EMBEDDING_ENABLED=${EMBEDDING_ENABLED:-true}
+      # Transcript chunk catch-up (POV-254, ADR-0015): off unless the env file sets it
+      - TRANSCRIPT_EMBEDDING_ENABLED=${TRANSCRIPT_EMBEDDING_ENABLED:-false}
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
       # File log on the app_logs volume survives container recreation; enabled only here, where
       # the volume exists (rotation settings: application.properties).

@@ -22,6 +22,7 @@
 | POV-242 — RAG step 1: embeddings for summaries (ADR, new summaries, backfill, index) | [walkthrough](POV-242-walkthrough.md) |
 | POV-243 — RAG step 2: semantic search over summaries | [walkthrough](POV-243-walkthrough.md) |
 | POV-244 — Backlog cleanup: decide every entry of improvements.md | [walkthrough](POV-244-walkthrough.md) |
+| POV-254 — RAG: embeddings for transcripts, searchable as verbatim source passages | [walkthrough](POV-254-walkthrough.md) |
 
 ## Carry-Forward Review
 

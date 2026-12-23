@@ -6,6 +6,7 @@ import com.povzetkar.quarkus.builder.SummaryBuilder;
 import com.povzetkar.quarkus.builder.TopicBuilder;
 import com.povzetkar.quarkus.builder.UserBuilder;
 import com.povzetkar.quarkus.builder.YouTubeVideoBuilder;
+import com.povzetkar.quarkus.test.util.QueryCountAssert;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +31,9 @@ class SummarySearchPersistenceTest {
 
     @Inject
     EntityManager em;
+
+    @Inject
+    QueryCountAssert queryCount;
 
     @Test
     @TestTransaction
@@ -45,11 +50,30 @@ class SummarySearchPersistenceTest {
         List<SummaryMatch> matches = Summary.findMostSimilar(vector(1.0f, 0.0f), ContentScope.of(viewer), NO_FILTER, 10);
 
         assertThat(matches).extracting(SummaryMatch::id).containsExactly(exact.id, diagonal.id, orthogonal.id);
+        assertThat(matches.get(0).contentItemId()).isEqualTo(exact.contentItem.id);
         assertThat(matches.get(0).distance()).isCloseTo(0.0, within(1e-6));
         assertThat(matches.get(1).distance()).isCloseTo(1 - Math.sqrt(0.5), within(1e-6));
         assertThat(matches.get(2).distance()).isCloseTo(1.0, within(1e-6));
         assertThat(Summary.findMostSimilar(vector(1.0f, 0.0f), ContentScope.of(viewer), NO_FILTER, 2))
                 .extracting(SummaryMatch::id).containsExactly(exact.id, diagonal.id);
+    }
+
+    @Test
+    @TestTransaction
+    void equalDistancesAreCutByContentItemIdNotBySummaryId() {
+        User viewer = persistUser();
+        ContentSource source = persistSource(persistTopic(viewer));
+        YouTubeVideo older = persistVideo(source, PUBLISHED);
+        YouTubeVideo newer = persistVideo(source, PUBLISHED);
+        // the newer video's summary is written first, so the summary ids run against the item ids
+        Summary ofNewer = persistSummaryOf(newer, vector(1.0f, 0.0f));
+        Summary ofOlder = persistSummaryOf(older, vector(1.0f, 0.0f));
+        em.flush();
+        em.clear();
+
+        assertThat(ofNewer.id).isLessThan(ofOlder.id);
+        assertThat(Summary.findMostSimilar(vector(1.0f, 0.0f), ContentScope.of(viewer), NO_FILTER, 1))
+                .extracting(SummaryMatch::contentItemId).containsExactly(older.id);
     }
 
     @Test
@@ -111,23 +135,64 @@ class SummarySearchPersistenceTest {
 
     @Test
     @TestTransaction
-    void loadsSummariesWithItemAndSource() {
+    void findDistancesCoversOnlyEmbeddedSummariesOfTheGivenItems() {
         ContentSource source = persistSource(persistTopic(persistUser()));
-        Summary first = persistSummary(source, PUBLISHED, null);
-        Summary second = persistSummary(source, PUBLISHED, null);
+        Summary embedded = persistSummary(source, PUBLISHED, vector(1.0f, 1.0f));
+        Summary notEmbedded = persistSummary(source, PUBLISHED, null);
+        Summary notAsked = persistSummary(source, PUBLISHED, vector(1.0f, 0.0f));
         em.flush();
         em.clear();
 
-        List<Summary> loaded = Summary.listByIdsWithItemAndSource(List.of(first.id, second.id));
+        List<SummaryMatch> matches = Summary.findDistances(vector(1.0f, 0.0f),
+                List.of(embedded.contentItem.id, notEmbedded.contentItem.id));
+
+        assertThat(matches).singleElement().satisfies(m -> {
+            assertThat(m.id()).isEqualTo(embedded.id);
+            assertThat(m.contentItemId()).isEqualTo(embedded.contentItem.id);
+            assertThat(m.distance()).isCloseTo(1 - Math.sqrt(0.5), within(1e-6));
+        });
+        assertThat(matches).extracting(SummaryMatch::id).doesNotContain(notAsked.id);
+        assertThat(Summary.findDistances(vector(1.0f, 0.0f), List.of())).isEmpty();
+    }
+
+    @Test
+    @TestTransaction
+    void findsSummaryTextsByItemEmbeddedOrNotInASingleQuery() {
+        ContentSource source = persistSource(persistTopic(persistUser()));
+        Summary embedded = persistSummary(source, PUBLISHED, vector(1.0f, 0.0f));
+        embedded.summaryText = "Embedded text";
+        Summary notEmbedded = persistSummary(source, PUBLISHED, null);
+        notEmbedded.summaryText = "Text without a vector";
+        em.flush();
+        em.clear();
+        queryCount.reset();
+
+        Map<Long, String> texts = Summary.findTextsByContentItemIds(
+                List.of(embedded.contentItem.id, notEmbedded.contentItem.id, -1L));
+
+        assertThat(queryCount.getActualCount()).isEqualTo(1);
+        assertThat(texts).containsOnly(
+                Map.entry(embedded.contentItem.id, "Embedded text"),
+                Map.entry(notEmbedded.contentItem.id, "Text without a vector"));
+        assertThat(Summary.findTextsByContentItemIds(List.of())).isEmpty();
+    }
+
+    @Test
+    @TestTransaction
+    void loadsItemsWithTheirSource() {
+        ContentSource source = persistSource(persistTopic(persistUser()));
+        Summary first = persistSummary(source, PUBLISHED, null);
+        em.flush();
         em.clear();
 
-        assertThat(loaded).extracting(s -> s.id).containsExactlyInAnyOrder(first.id, second.id);
-        assertThat(loaded).allSatisfy(summary -> {
-            assertThat(Persistence.getPersistenceUtil().isLoaded(summary.contentItem.contentSource)).isTrue();
-            assertThat(summary.contentItem).isInstanceOf(YouTubeVideo.class);
-            assertThat(Persistence.getPersistenceUtil().isLoaded(summary, "embedding")).isFalse();
+        List<ContentItem> loaded = ContentItem.listByIdsWithSource(List.of(first.contentItem.id, -1L));
+        em.clear();
+
+        assertThat(loaded).singleElement().satisfies(item -> {
+            assertThat(item).isInstanceOf(YouTubeVideo.class);
+            assertThat(Persistence.getPersistenceUtil().isLoaded(item.contentSource)).isTrue();
         });
-        assertThat(Summary.listByIdsWithItemAndSource(List.of())).isEmpty();
+        assertThat(ContentItem.listByIdsWithSource(List.of())).isEmpty();
     }
 
     private List<Long> search(User viewer, Summary.SearchFilter filter) {
@@ -155,12 +220,20 @@ class SummarySearchPersistenceTest {
     }
 
     private Summary persistSummary(ContentSource source, Instant publishedAt, float[] embedding) {
+        return persistSummaryOf(persistVideo(source, publishedAt), embedding);
+    }
+
+    private YouTubeVideo persistVideo(ContentSource source, Instant publishedAt) {
         YouTubeVideo video = YouTubeVideoBuilder.aYouTubeVideo()
                 .withContentSource(source)
                 .withVideoId("v" + System.nanoTime())
                 .withPublishedAt(publishedAt)
                 .build();
         em.persist(video);
+        return video;
+    }
+
+    private Summary persistSummaryOf(YouTubeVideo video, float[] embedding) {
         Summary summary = SummaryBuilder.aSummary().withContentItem(video).build();
         summary.embedding = embedding;
         em.persist(summary);

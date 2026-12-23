@@ -4,6 +4,7 @@ Rules:
 - Write in English, regardless of the language of the video.
 - Cover every distinct topic, workflow, criticism and prediction in the video. Give each one its own bullet and do not merge separate points into one bullet; a long video gets more bullets than a short one.
 - Each bullet states the concrete point in one or two sentences — names, tools, numbers, examples and the speaker's reasoning — not just a topic label.
+- Attribute every claim, prediction and opinion to the person who holds it. When the speaker quotes, reads or reacts to someone else (a guest, an analyst, a post, an article), name that person or source in the bullet; if the video does not name them, say that the speaker is quoting someone. Present a view as the speaker's own only when the speaker presents it as their own. In an interview, keep the host's and the guest's statements apart.
 - Leave out sponsor segments, advertisements, self-promotion (subscribe, courses, newsletters, merchandise) and channel housekeeping.
 - Report only what the video says. If a section has nothing in the video, write the single bullet "None mentioned." (with no link)
 - End every bullet with a link to the moment the point starts: [M:SS]({{sourceUrl}}&t=SECONDSs), or [H:MM:SS](...) past one hour, where SECONDS is that moment in seconds. A transcript marks time as (MM:SS) or (H:MM:SS) before each passage; take the times from these markers and never invent one. Without a transcript, take the times from the video itself.

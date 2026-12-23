@@ -174,43 +174,55 @@ public class Summary extends BaseAuditableEntity {
      */
     public static List<SummaryMatch> findMostSimilar(float[] query, ContentScope scope, SearchFilter filter, int limit) {
         StringBuilder hql = new StringBuilder(
-                "SELECT new com.povzetkar.quarkus.model.SummaryMatch(s.id, cosine_distance(s.embedding, :query)) "
+                "SELECT new com.povzetkar.quarkus.model.SummaryMatch(s.id, c.id, cosine_distance(s.embedding, :query)) "
                         + "FROM Summary s JOIN s.contentItem c WHERE s.embedding IS NOT NULL");
         Map<String, Object> params = new HashMap<>();
         params.put("query", query);
-        if (!scope.isUnrestricted()) {
-            hql.append(" AND ").append(ContentItem.visibleToViewer("c"));
-            params.put("viewer", scope.viewer());
-        }
-        if (filter.sourceId() != null) {
-            hql.append(" AND c.contentSource.id = :sourceId");
-            params.put("sourceId", filter.sourceId());
-        }
-        if (filter.topicId() != null) {
-            hql.append(" AND EXISTS (SELECT t FROM c.contentSource.topics t WHERE t.id = :topicId)");
-            params.put("topicId", filter.topicId());
-        }
-        if (filter.publishedFrom() != null) {
-            hql.append(" AND c.publishedAt >= :publishedFrom");
-            params.put("publishedFrom", filter.publishedFrom());
-        }
-        if (filter.publishedBefore() != null) {
-            hql.append(" AND c.publishedAt < :publishedBefore");
-            params.put("publishedBefore", filter.publishedBefore());
-        }
-        hql.append(" ORDER BY cosine_distance(s.embedding, :query) + 0, s.id");
+        ContentItem.appendSearchConditions(hql, params, scope, filter);
+        // ties by content item id, as the fused ranking orders them (POV-254): the limit must not cut the other one
+        hql.append(" ORDER BY cosine_distance(s.embedding, :query) + 0, c.id");
 
         TypedQuery<SummaryMatch> typed = getEntityManager().createQuery(hql.toString(), SummaryMatch.class);
         params.forEach(typed::setParameter);
         return typed.setMaxResults(limit).getResultList();
     }
 
-    /** Summaries with their item and source, in no particular order. */
-    public static List<Summary> listByIdsWithItemAndSource(List<Long> ids) {
-        if (ids.isEmpty()) {
+    /**
+     * Distances of the embedded summaries of the given items (POV-254: fills the summary signal of videos found
+     * through their transcript). No scope or filter: the ids come from an already scoped query.
+     */
+    public static List<SummaryMatch> findDistances(float[] query, Collection<Long> contentItemIds) {
+        if (contentItemIds.isEmpty()) {
             return List.of();
         }
-        return list("SELECT s FROM Summary s JOIN FETCH s.contentItem ci LEFT JOIN FETCH ci.contentSource WHERE s.id IN ?1", ids);
+        return getEntityManager()
+                .createQuery("SELECT new com.povzetkar.quarkus.model.SummaryMatch("
+                                + "s.id, s.contentItem.id, cosine_distance(s.embedding, :query)) "
+                                + "FROM Summary s WHERE s.contentItem.id IN :ids AND s.embedding IS NOT NULL",
+                        SummaryMatch.class)
+                .setParameter("query", query)
+                .setParameter("ids", contentItemIds)
+                .getResultList();
+    }
+
+    /**
+     * The summary texts of the given items by content item id, embedded or not; items without a summary are absent.
+     * A projection, so neither the eager {@code contentItem} (with its transcript) nor the vector is loaded.
+     */
+    public static Map<Long, String> findTextsByContentItemIds(Collection<Long> contentItemIds) {
+        if (contentItemIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Object[]> rows = getEntityManager()
+                .createQuery("SELECT s.contentItem.id, s.summaryText FROM Summary s WHERE s.contentItem.id IN :ids",
+                        Object[].class)
+                .setParameter("ids", contentItemIds)
+                .getResultList();
+        Map<Long, String> texts = new HashMap<>(rows.size() * 2);
+        for (Object[] row : rows) {
+            texts.put((Long) row[0], (String) row[1]);
+        }
+        return texts;
     }
 
     public String getExecutiveSummary() {

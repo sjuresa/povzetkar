@@ -3,6 +3,7 @@ package com.povzetkar.quarkus.service;
 import com.povzetkar.quarkus.model.ContentItem;
 import com.povzetkar.quarkus.model.JobExecutionAudit;
 import com.povzetkar.quarkus.model.ProcessingStatus;
+import com.povzetkar.quarkus.model.TranscriptChunk;
 import com.povzetkar.quarkus.model.YouTubeVideo;
 import com.povzetkar.quarkus.service.ContentItemService.FetchTranscriptResult;
 import com.povzetkar.quarkus.service.transcript.TranscriptOrchestrator;
@@ -68,6 +69,7 @@ class ContentItemServiceTest {
             runTransactionsInline(tx);
             PanacheMock.mock(ContentItem.class);
             PanacheMock.mock(YouTubeVideo.class);
+            PanacheMock.mock(TranscriptChunk.class);
             Mockito.when(ContentItem.findById(7L)).thenReturn(video);
             Mockito.when(YouTubeVideo.findById(7L)).thenReturn(video);
             when(transcriptOrchestrator.fetchManual("abc")).thenReturn("the transcript");
@@ -79,6 +81,8 @@ class ContentItemServiceTest {
             assertThat(video.nextTranscriptAttemptAt).as("stored transcript → no fetch needed, due at the next run").isNull();
             assertThat(video.transcriptAttempts).as("manual actions do not reset the counter").isEqualTo(5);
             verify(transcriptOrchestrator, never()).fetch(anyString(), any());
+            // POV-254: the re-fetched transcript replaces the passages — old chunks dropped, transcript re-queued
+            PanacheMock.verify(TranscriptChunk.class).clearChunks(video);
         }
     }
 
@@ -94,6 +98,7 @@ class ContentItemServiceTest {
             runTransactionsInline(tx);
             PanacheMock.mock(ContentItem.class);
             PanacheMock.mock(YouTubeVideo.class);
+            PanacheMock.mock(TranscriptChunk.class);
             Mockito.when(ContentItem.findById(7L)).thenReturn(video);
             Mockito.when(YouTubeVideo.findById(7L)).thenReturn(video);
             when(transcriptOrchestrator.fetchManual("abc")).thenReturn("");
@@ -105,6 +110,7 @@ class ContentItemServiceTest {
             assertThat(video.errorMessage).isEqualTo("Transcript could not be retrieved after 7 automatic attempts.");
             assertThat(video.transcriptAttempts).isEqualTo(7);
             audit.verifyNoInteractions();
+            PanacheMock.verify(TranscriptChunk.class, never()).clearChunks(any());
         }
     }
 }

@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -69,6 +70,42 @@ public class ContentItem extends BaseAuditableEntity {
         return "(" + ContentSource.visibleToViewer(itemAlias + ".contentSource")
                 + " or exists (select 1 from Briefing vb join vb.summaries vbs where vbs.contentItem = " + itemAlias
                 + " and vb.topic.user = :viewer))";
+    }
+
+    /**
+     * Appends the visibility rule and the search filter (POV-243) for the item alias {@code c}; shared by the summary
+     * and the transcript chunk search (POV-254), so both apply the same scope.
+     */
+    static void appendSearchConditions(StringBuilder hql, Map<String, Object> params, ContentScope scope,
+                                       Summary.SearchFilter filter) {
+        if (!scope.isUnrestricted()) {
+            hql.append(" AND ").append(visibleToViewer("c"));
+            params.put("viewer", scope.viewer());
+        }
+        if (filter.sourceId() != null) {
+            hql.append(" AND c.contentSource.id = :sourceId");
+            params.put("sourceId", filter.sourceId());
+        }
+        if (filter.topicId() != null) {
+            hql.append(" AND EXISTS (SELECT t FROM c.contentSource.topics t WHERE t.id = :topicId)");
+            params.put("topicId", filter.topicId());
+        }
+        if (filter.publishedFrom() != null) {
+            hql.append(" AND c.publishedAt >= :publishedFrom");
+            params.put("publishedFrom", filter.publishedFrom());
+        }
+        if (filter.publishedBefore() != null) {
+            hql.append(" AND c.publishedAt < :publishedBefore");
+            params.put("publishedBefore", filter.publishedBefore());
+        }
+    }
+
+    /** Items with their source, in no particular order (search hits, POV-254). */
+    public static List<ContentItem> listByIdsWithSource(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return list("FROM ContentItem c LEFT JOIN FETCH c.contentSource WHERE c.id IN ?1", ids);
     }
 
     /**

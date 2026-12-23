@@ -494,6 +494,63 @@ class YouTubeSummarizationStrategyTest {
         }
     }
 
+    /** POV-254: the row holds what a manual re-fetch stored during the Gemini call, possibly already chunked. */
+    @Test
+    void persistSummary_keepsATranscriptStoredDuringTheRun() {
+        assertEquals("re-fetched", summarizeWithStoredTranscript("read before the call", "re-fetched"));
+    }
+
+    /** POV-254: a video summarised from its URL has no transcript; it must not erase one stored meanwhile. */
+    @Test
+    void persistSummary_doesNotEraseATranscriptStoredDuringAUrlRun() {
+        assertEquals("re-fetched", summarizeWithStoredTranscript(null, "re-fetched"));
+    }
+
+    /** The fallback for a failed persistTranscript: an empty row still gets the run's transcript. */
+    @Test
+    void persistSummary_fillsAnEmptyRow() {
+        assertEquals("read before the call", summarizeWithStoredTranscript("read before the call", null));
+    }
+
+    /**
+     * Summarises {@link #mockVideo} carrying {@code runTranscript} while the managed row holds {@code storedTranscript};
+     * persistTranscript is made to fail so that only persistSummary writes. Returns the row's transcript afterwards.
+     */
+    private String summarizeWithStoredTranscript(String runTranscript, String storedTranscript) {
+        try (MockedStatic<QuarkusTransaction> tx = mockStatic(QuarkusTransaction.class);
+             MockedStatic<JobExecutionAudit> ignored = mockStatic(JobExecutionAudit.class);
+             MockedConstruction<Summary> cons = mockConstruction(Summary.class, (mock, ctx) -> doNothing().when(mock).persist())) {
+            PanacheMock.mock(Summary.class);
+            PanacheMock.mock(YouTubeVideo.class);
+            YouTubeVideo managed = new YouTubeVideo();
+            managed.id = 1L;
+            managed.videoId = mockVideo.videoId;
+            managed.title = mockVideo.title;
+            managed.transcript = storedTranscript;
+            mockVideo.transcript = runTranscript;
+            Mockito.when(Summary.findByContentId(1L)).thenReturn(null);
+            Mockito.when(YouTubeVideo.findById(1L)).thenReturn(managed);
+            Content content = mock(Content.class);
+            when(contentCreationService.createContentForVideo(eq(mockVideo), any(ProcessingContext.class))).thenReturn(content);
+            when(videoSummaryService.generateContent(eq(mockClient), eq(content), anyString(), anyString(), anyString())).thenReturn("Success");
+            TransactionRunnerOptions runner = mock(TransactionRunnerOptions.class);
+            tx.when(QuarkusTransaction::requiringNew).thenReturn(runner);
+            when(runner.call(any(Callable.class))).thenAnswer(i -> ((Callable<?>) i.getArgument(0)).call());
+            if (runTranscript != null) {
+                // 1st run() = persistTranscript (fails), 2nd run() = persistSummary
+                doThrow(new PersistenceException("DB error"))
+                        .doAnswer(i -> { ((Runnable) i.getArgument(0)).run(); return null; })
+                        .when(runner).run(any(Runnable.class));
+            } else {
+                // persistTranscript skips a run without transcript; the only run() is persistSummary
+                doAnswer(i -> { ((Runnable) i.getArgument(0)).run(); return null; }).when(runner).run(any(Runnable.class));
+            }
+
+            assertTrue(strategy.summarize(mockClient, mockVideo, mockOrchestrationDate, runContext));
+            return managed.transcript;
+        }
+    }
+
     @Test
     void testSummarize_handlesOtherPersistenceExceptionAsFailure() {
         try (MockedStatic<QuarkusTransaction> tx = mockStatic(QuarkusTransaction.class);

@@ -78,6 +78,7 @@ erDiagram
         integer version "not null"
         integer transcript_attempts
         timestamptz next_transcript_attempt_at
+        timestamptz transcript_chunked_at
     }
     content_source_assessments {
         bigint id PK
@@ -170,6 +171,16 @@ erDiagram
         integer version "not null"
         text prompt_template
     }
+    transcript_chunks {
+        bigint id PK
+        bigint content_item_id FK "not null; unique (content_item_id, chunk_index)"
+        integer chunk_index "not null; unique (content_item_id, chunk_index)"
+        integer start_seconds "not null"
+        integer end_seconds "not null"
+        text text "not null"
+        vector(768) embedding
+        integer embedding_attempts "not null"
+    }
     transcript_provider_quota_usage {
         varchar(100) provider_name PK
         varchar(7) period_yyyy_mm PK
@@ -242,6 +253,7 @@ erDiagram
     sentiments ||--o{ summary_sentiments : "sentiment_id"
     summaries ||--o{ summary_sentiments : "summary_id"
     users ||--o{ topics : "user_id"
+    content_items ||--o{ transcript_chunks : "content_item_id"
     summaries ||--o{ trend_summaries : "summary_id"
     trends ||--o{ trend_summaries : "trend_id"
     users ||--o{ user_identities : "user_id"

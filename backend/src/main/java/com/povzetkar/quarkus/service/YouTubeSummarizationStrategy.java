@@ -199,8 +199,12 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
         QuarkusTransaction.requiringNew().run(() -> {
             YouTubeVideo attachedVideo = YouTubeVideo.findById(video.id);
             if (attachedVideo != null) {
-                // Explicitly copy the transcript from the detached object to the managed entity
-                attachedVideo.transcript = video.transcript;
+                // Fallback when persistTranscript failed: copy only into an empty row. A transcript stored meanwhile
+                // (manual re-fetch) may already be chunked and marked; overwriting it would leave its chunks
+                // standing for a transcript the row no longer holds (POV-254).
+                if (attachedVideo.transcript == null || attachedVideo.transcript.isBlank()) {
+                    attachedVideo.transcript = video.transcript;
+                }
 
                 Summary summary = new Summary(summaryText, attachedVideo, orchestrationDate);
                 summary.persist();

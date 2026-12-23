@@ -2,7 +2,6 @@ package com.povzetkar.quarkus.api;
 
 import com.povzetkar.quarkus.api.exception.BusinessRuleException;
 import com.povzetkar.quarkus.builder.ContentSourceBuilder;
-import com.povzetkar.quarkus.builder.SummaryBuilder;
 import com.povzetkar.quarkus.builder.TopicBuilder;
 import com.povzetkar.quarkus.builder.UserBuilder;
 import com.povzetkar.quarkus.builder.YouTubeVideoBuilder;
@@ -11,7 +10,7 @@ import com.povzetkar.quarkus.model.ContentSource;
 import com.povzetkar.quarkus.model.Summary;
 import com.povzetkar.quarkus.model.User;
 import com.povzetkar.quarkus.model.YouTubeVideo;
-import com.povzetkar.quarkus.service.SummarySearchService;
+import com.povzetkar.quarkus.service.ContentSearchService;
 import com.povzetkar.quarkus.service.UserContextService;
 import io.quarkus.panache.mock.PanacheMock;
 import io.quarkus.test.InjectMock;
@@ -30,6 +29,7 @@ import java.util.Optional;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -47,7 +47,7 @@ class SearchApiResourceTest {
     private static final ContentScope SCOPE = ContentScope.of(VIEWER);
 
     @InjectMock
-    SummarySearchService searchService;
+    ContentSearchService searchService;
 
     @InjectMock
     UserContextService userContextService;
@@ -69,10 +69,9 @@ class SearchApiResourceTest {
                 .withDuration(Duration.ofSeconds(90))
                 .build();
         video.id = 11L;
-        Summary summary = SummaryBuilder.aSummary().withContentItem(video)
-                .withSummaryText("The overview.\n\n### Main Topics Discussed\n* Full text").build();
         when(searchService.search(any(), any(), any(), anyInt()))
-                .thenReturn(List.of(new SummarySearchService.Hit(summary, 0.5)));
+                .thenReturn(List.of(new ContentSearchService.Hit(video, "The overview.", 0.5,
+                        List.of(new ContentSearchService.Passage("Said at one minute.", 61, 0.75)), 0.75)));
 
         given().queryParam("q", "vectors").when().get(PATH)
                 .then().statusCode(200)
@@ -85,9 +84,39 @@ class SearchApiResourceTest {
                 .body("data[0].publishedAt", equalTo("2026-05-10T12:00:00Z"))
                 .body("data[0].durationSeconds", equalTo(90))
                 .body("data[0].summaryOverview", equalTo("The overview."))
-                .body("data[0].score", equalTo(0.5f));
+                .body("data[0].summaryScore", equalTo(0.5f))
+                .body("data[0].passages", hasSize(1))
+                .body("data[0].passages[0].text", equalTo("Said at one minute."))
+                .body("data[0].passages[0].startSeconds", equalTo(61))
+                .body("data[0].passages[0].url", equalTo(video.sourceUrl + "&t=61s"))
+                .body("data[0].passages[0].score", equalTo(0.75f))
+                .body("data[0].score", equalTo(0.75f));
 
         verify(searchService).search("vectors", SCOPE, new Summary.SearchFilter(null, null, null, null), 10);
+    }
+
+    @Test
+    @TestSecurity(user = "someone", roles = { "user", "CONTENT_ITEM_VIEW" })
+    void aVideoWithoutSummaryHasNullOverviewAndScoreAndOneWithoutPassagesAnEmptyList() {
+        ContentSource source = ContentSourceBuilder.aContentSource().build();
+        YouTubeVideo noSummary = YouTubeVideoBuilder.aYouTubeVideo().withContentSource(source).withVideoId("a1").build();
+        noSummary.id = 12L;
+        YouTubeVideo noPassages = YouTubeVideoBuilder.aYouTubeVideo().withContentSource(source).withVideoId("b2").build();
+        noPassages.id = 13L;
+        when(searchService.search(any(), any(), any(), anyInt())).thenReturn(List.of(
+                new ContentSearchService.Hit(noSummary, null, null,
+                        List.of(new ContentSearchService.Passage("Words.", 0, 0.5)), 0.5),
+                new ContentSearchService.Hit(noPassages, "Overview.", 0.25, List.of(), 0.25)));
+
+        given().queryParam("q", "vectors").when().get(PATH)
+                .then().statusCode(200)
+                .body("data[0]", hasKey("summaryOverview"))
+                .body("data[0].summaryOverview", equalTo(null))
+                .body("data[0]", hasKey("summaryScore"))
+                .body("data[0].summaryScore", equalTo(null))
+                .body("data[0].passages[0].url", equalTo(noSummary.sourceUrl + "&t=0s"))
+                .body("data[1].summaryOverview", equalTo("Overview."))
+                .body("data[1].passages", hasSize(0));
     }
 
     @Test
