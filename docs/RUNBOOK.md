@@ -1098,7 +1098,10 @@ batch call runs at a time, search queries pass.
 
 Each run logs one structured line (`action="transcriptEmbeddingCatchup"`, `chunked`, `embedded`, `unchunked`,
 `missing`, `rejected`, `itemErrors`, `stopReason`, `duration_s`). The backfill is done when
-`povzetkar_transcripts_chunking_missing` and `povzetkar_transcript_chunks_embedding_missing` are 0.
+`povzetkar_transcripts_chunking_missing` and `povzetkar_transcript_chunks_embedding_missing` are 0 **and**
+`povzetkar_transcript_chunks_embedding_rejected` is 0: a rejected chunk has left the queue without a vector, so the
+first two gauges reach 0 while its passage is still unsearchable. Reset rejected chunks (below) before calling the
+backfill done.
 
 **Rejected chunks** (3 failed attempts, `povzetkar_transcript_chunks_embedding_rejected`): the run logs each failure
 with `chunkId`. After the cause is fixed, put them back into the queue:
@@ -1111,7 +1114,9 @@ job re-chunks and re-embeds every transcript (a full backfill).
 
 **Stopping and rollback:** `TRANSCRIPT_EMBEDDING_ENABLED=false` and `up -d app` stop chunking and embedding, but search
 keeps using the chunks already embedded. Summary-only search needs the previous image; it runs on the V40 schema
-unchanged, as V40 only adds a table, a nullable column and indexes.
+unchanged, as V40 only adds a table, a nullable column and indexes. The previous image does not clear chunks when a
+transcript is re-fetched, so after returning to this version run the *Changing the chunking* reset above (a full
+re-chunk) before enabling the job again, unless no transcript was re-fetched while the previous image ran.
 
 ### 14.2 How Secrets Are Provided
 

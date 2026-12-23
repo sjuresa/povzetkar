@@ -80,10 +80,13 @@ all (largest 529 k). The POV-251 spike measured `embeddinggemma` on transcript c
   0.2 GB; checked against the disk before the deploy. The backfill is estimated at 8–10 hours of CPU (not measured; POV-254 walkthrough).
 - Search time rises by the chunk scan; measured with the model loaded, unloaded and during a catch-up batch.
 - Rollback: `TRANSCRIPT_EMBEDDING_ENABLED=false` stops chunking and embedding, not the use of chunks already embedded;
-  summary-only search needs the previous image, which runs on the V40 schema unchanged (V40 only adds).
-- A concurrent manual re-fetch while a summarisation run rewrites the same transcript (`persistSummary` stores the value
-  it read) can leave the chunks of the replaced transcript; repeating the re-fetch fixes it. Summarisation was left
-  unchanged on purpose.
+  summary-only search needs the previous image, which runs on the V40 schema unchanged (V40 only adds). That image
+  does not clear chunks on a transcript re-fetch, so returning to this version needs a full re-chunk (RUNBOOK §14.1c)
+  unless no transcript was re-fetched in between.
+- Summarisation's `persistSummary` copied the transcript it read before the Gemini call over the stored one; a manual
+  re-fetch during that call would have been overwritten (or erased, for a video summarised from its URL) while its
+  chunks stayed marked, with no re-queue. It now copies only into an empty row, its role as the fallback for a failed
+  `persistTranscript` (found in the PR review; the plan had kept summarisation unchanged).
 - About 1,800 summaries have no stored transcript (Oct 2025–Mar 2026); they are found through the summary only.
 
 ## Alternatives considered
