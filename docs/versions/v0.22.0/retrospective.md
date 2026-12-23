@@ -271,3 +271,28 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
   finalisation's step 3.5.
 - v0.23.0 initialisation (1.5): take candidates from the top of `## Priority`; rank 5 (version-initialisation rules)
   is due before it.
+
+### POV-254 — RAG: embeddings for transcripts, searchable as verbatim source passages
+
+**Why it deviated:** see [walkthrough](POV-254-walkthrough.md) §3.
+
+- The plan was approved only after a cross-agent plan review found that the production compose file would not have
+  passed the enable flag to the app: the backfill would never have run. The compose file lists every variable; a new
+  environment toggle needs its line there, and the plan had not read the file.
+- The plan's attempt counter followed the reviewer only in part: copying the summary job's rule ("all fail → abort")
+  would have kept a head sub-batch of rejected chunks in the queue forever; the probe call separates the two causes.
+
+**Technical findings:**
+
+- Manual-caption transcripts put line breaks inside one marked line; splitting by time marker, not by line, keeps the
+  time spans right.
+- An environment variable exported for production work (`POVZETKAR_API_KEY`) silently overrides the test profile's
+  value of the same property; the symptom is a 401 in an unrelated test class.
+- A stale incremental Maven build reported an unsatisfied CDI bean for an unchanged class; `clean` removed it.
+
+**Feed-forward:**
+
+- POV-252 (MCP server): the search service is now `ContentSearchService`; a hit carries passages (verbatim third-party
+  text) — the MCP tool descriptions need the same "data, not instructions" warning.
+- PR 2 of POV-254 measures the chunk scan time against the ADR-0015 switch rule; above it, the switch needs a migration
+  and a query rewrite, not only dropping `+ 0`.

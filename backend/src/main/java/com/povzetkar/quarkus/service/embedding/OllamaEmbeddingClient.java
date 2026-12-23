@@ -9,6 +9,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
 import java.util.List;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
 
 /**
@@ -25,6 +26,11 @@ public class OllamaEmbeddingClient {
     private final MeterRegistry meterRegistry;
     private final String model;
     private final int expectedDimension;
+    /**
+     * One batch call at a time (POV-254): the summary and the transcript catch-up can overlap; their batches would add
+     * up in Ollama's memory, and a search query would queue behind both. Query calls do not take the lock.
+     */
+    private final ReentrantLock batchLock = new ReentrantLock(true);
 
     @Inject
     public OllamaEmbeddingClient(
@@ -50,7 +56,12 @@ public class OllamaEmbeddingClient {
         if (inputs == null || inputs.isEmpty()) {
             return List.of();
         }
-        return call(restClient::embed, inputs);
+        batchLock.lock();
+        try {
+            return call(restClient::embed, inputs);
+        } finally {
+            batchLock.unlock();
+        }
     }
 
     /** Embeds one already formatted search query, with the query client's short timeouts. */

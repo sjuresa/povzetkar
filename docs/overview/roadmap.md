@@ -331,6 +331,7 @@ This document outlines the concrete steps for implementing the features describe
 3.  **RAG, Steps 1–2:**
     *   **Embeddings** (POV-242): an ADR on the model and what is embedded; every new summary embedded, the existing ones backfilled in production; a vector index.
     *   **Semantic Search** (POV-243): an API that finds summaries by meaning, for AI clients; no search page. The in-app chat (step 3) is no longer planned: an MCP server (POV-252) and a sign-in for AI clients (POV-253) take its place.
+    *   **Transcript passages** (POV-254): transcripts embedded as timestamped passages; search ranks each video by its summary or its nearest passage and returns the passages as verbatim sources; the video summary prompt attributes quoted claims. The MCP server (POV-252) follows.
 4.  **Backlog:**
     *   **Backlog Cleanup** (POV-244): every entry of the improvement backlog kept, promoted or dropped.
 
@@ -405,6 +406,7 @@ This document outlines the concrete steps for implementing the features describe
 ## Revision History
 | Version | Date               | Author       | Changes                                                                                                                                                                  |
 |---------|--------------------|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 4.10    | 2026-12-23         | Povzetkar AI | POV-254: v0.22 RAG section gets transcript passages (search over summaries and passages); POV-252 after it. |
 | 4.9     | 2026-12-19         | Povzetkar AI | POV-243: semantic search rescoped to an API for AI clients; the in-app chat (RAG step 3) is replaced by POV-252 and POV-253 — the v1.0 chat items are no longer planned. |
 | 4.8     | 2026-12-12         | Povzetkar AI | v0.22 marked `🚧 In Progress` at version initialisation (POV-240); key tasks are the next task candidates in the PO's order (POV-246, POV-241, POV-247, POV-245, POV-242, POV-243; POV-244 any time), not a version plan; RAG steps 1–2 (embeddings, semantic search) taken from v1.0, where their items are marked `→ v0.22`; the chat stays there. |
 | 4.7     | 2026-12-05         | Povzetkar AI | v0.21 rewritten to actual delivery and marked `✅ Completed` (POV-239): retitled; the per-user isolation and privacy candidates (POV-217, POV-218, POV-227, POV-228) did not land and are no longer listed — they stay task candidates in YouTrack; no next-version section is added (candidates are not a forecast). |

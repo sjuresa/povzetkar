@@ -1,5 +1,5 @@
 package com.povzetkar.quarkus.model;
 
-/** A summary found by semantic search and its cosine distance to the query. */
-public record SummaryMatch(Long id, Double distance) {
+/** A summary found by vector search: summary id, its content item and the cosine distance to the query. */
+public record SummaryMatch(Long id, Long contentItemId, Double distance) {
 }

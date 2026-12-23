@@ -26,6 +26,14 @@ migrated database by `scripts/qa/gen-er-diagram.py` and checked in CI, so it can
   V39 for local `embeddinggemma`, indexed by `idx_summaries_embedding_hnsw` with `vector_cosine_ops` and partial queue
   index `idx_summaries_embedding_missing` on `(id DESC) WHERE embedding IS NULL`, populated asynchronously by the
   periodic embedding catch-up job; ADR-0014). `briefing_summaries` puts summaries into briefings.
+- **Transcript passages.** A video's stored transcript is split into `transcript_chunks` (V40, ADR-0015): one row per
+  passage with its position (`chunk_index`, unique per item), the time span of its own lines (`start_seconds`,
+  `end_seconds`), the text and a 768-dimensional `embedding` filled by the transcript chunk catch-up job;
+  `embedding_attempts` counts failed embeddings (3 take a chunk out of the queue, partial index
+  `idx_transcript_chunks_embedding_missing`). Chunks are deleted with their item (`ON DELETE CASCADE`) and replaced as a
+  whole. `content_items.transcript_chunked_at` marks a chunked transcript (partial index
+  `idx_content_items_transcript_unchunked` for the queue); a manual transcript re-fetch clears it. No vector index:
+  search scans the chunks exactly (switch rule in ADR-0015).
 - **Processing state.** `content_items.processing_status` (the `processing_status_enum` type) is the item's pipeline
   state — waiting, done, failed, to be retried, ignored or skipped. The values are defined by the migrations and the
   Java enum `ProcessingStatus`. Video items carry the transcript-retry state (`transcript_attempts`,
@@ -52,6 +60,7 @@ migrated database by `scripts/qa/gen-er-diagram.py` and checked in CI, so it can
 
 | Version | Date               | Author       | Changes                                                                                                                                                     |
 |---------|--------------------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 2.2     | December 23, 2026  | Povzetkar AI | POV-254 (V40, ADR-0015): `transcript_chunks` (passages with time span, text, `vector(768)` embedding, attempt counter; cascade with the item) and `content_items.transcript_chunked_at` with partial queue indexes; ER diagram regenerated. |
 | 2.1     | December 17, 2026  | Povzetkar AI | POV-242 (V39, ADR-0014): `summaries.embedding` resized to `vector(768)` with HNSW cosine-distance index (`idx_summaries_embedding_hnsw`) and partial catch-up index (`idx_summaries_embedding_missing`); ER diagram regenerated. |
 | 2.0     | December 5, 2026   | Povzetkar AI | Reduced to an overview (POV-231): the diagram is generated from the migrated schema (`er-diagram.md`, checked in CI); hand-written ER diagram, custom types and table definitions removed — the Flyway migrations are the source of truth. |
 | 1.11    | March 27, 2026     | Povzetkar AI | Maintenance sync (v0.14.0): Added V22 indexes.                                                                                                              |

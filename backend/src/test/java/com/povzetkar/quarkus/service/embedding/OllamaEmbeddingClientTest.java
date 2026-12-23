@@ -177,4 +177,40 @@ class OllamaEmbeddingClientTest {
         var found = meterRegistry.find("povzetkar_embedding_calls_total").tag("outcome", outcome).counter();
         return found == null ? 0.0 : found.count();
     }
+
+    @Test
+    void batchCallsRunOneAtATimeWhileAQueryIsNotHeldBack() throws Exception {
+        java.util.concurrent.CountDownLatch firstEntered = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger inside = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger maxInside = new java.util.concurrent.atomic.AtomicInteger();
+        when(restClient.embed(any())).thenAnswer(inv -> {
+            maxInside.accumulateAndGet(inside.incrementAndGet(), Math::max);
+            firstEntered.countDown();
+            release.await(5, java.util.concurrent.TimeUnit.SECONDS);
+            inside.decrementAndGet();
+            return new OllamaEmbedResponse(MODEL, List.of(new float[]{1, 0, 0, 0}));
+        });
+        when(queryRestClient.embed(any())).thenReturn(new OllamaEmbedResponse(MODEL, List.of(new float[]{0, 1, 0, 0})));
+
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Future<?> first = pool.submit(() -> client.embed(List.of("a")));
+            assertThat(firstEntered.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            java.util.concurrent.Future<?> second = pool.submit(() -> client.embed(List.of("b")));
+
+            // the query uses its own client and is answered while a batch call is in flight
+            assertThat(client.embedQuery("q")).hasSize(DIM);
+            Thread.sleep(200);
+            assertThat(inside.get()).as("the second batch call waits for the first").isEqualTo(1);
+
+            release.countDown();
+            first.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            second.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(maxInside.get()).isEqualTo(1);
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+    }
 }

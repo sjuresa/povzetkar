@@ -45,6 +45,12 @@ public class SummaryEmbeddingTextPreparer {
         return "title: " + safeTitle + " | text: " + cleanSummaryText(summaryText);
     }
 
+    /** A transcript passage in the same document template; the passage text is already cleaned (POV-254). */
+    public String formatPassage(String title, String passageText) {
+        String safeTitle = title == null ? "" : title.trim();
+        return "title: " + safeTitle + " | text: " + passageText.trim();
+    }
+
     /** The {@code embeddinggemma} search query template (ADR-0014). */
     public String formatQuery(String query) {
         return "task: search result | query: " + query;

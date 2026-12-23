@@ -64,6 +64,7 @@ export * from './publicShare';
 export * from './publicSummary';
 export * from './roleDTO';
 export * from './searchHit';
+export * from './searchPassage';
 export * from './statusUpdate';
 export * from './summary';
 export * from './systemMetadataDTO';

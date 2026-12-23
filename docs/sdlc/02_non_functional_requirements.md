@@ -1,7 +1,7 @@
 # Non-Functional Requirements (NFR) - Project Povzetkar
 
-**Version:** 2.3
-**Date:** December 19, 2026
+**Version:** 2.4
+**Date:** December 23, 2026
 
 ## 1. Introduction
 
@@ -56,7 +56,9 @@ IDs are stable: an entry is restated, never renumbered.
     per-item error handling in the summarization strategy, `ProcessingStatus` `FAILED`/`RETRY_LATER`, bounded
     transcript retries (POV-222), a circuit breaker for repeated GenAI failures, and decoupled periodic summary
     embedding catch-up (POV-242, ADR-0014: isolated from summarisation with zero `GenAiPool` usage, immediate abort on
-    Ollama availability errors, and item-by-item fallback on non-availability sub-batch errors).*
+    Ollama availability errors, and item-by-item fallback on non-availability sub-batch errors), and the separate
+    transcript chunk catch-up (POV-254, ADR-0015: a chunk leaves the queue after 3 failed attempts, a probe call tells
+    faulty chunks from a faulty runner, so rejected chunks cannot block the remaining transcripts).*
 *   **R-3 (Data Durability):** The database is backed up daily to storage outside the production host. *Status: Met —
     confirmed by the operator on 2026-12-05 (POV-231); the backup runs outside this repository.*
 *   **R-4 (Load Spikes):** Ingestion spikes must not crash the system: work is queued and processed as resources become
@@ -100,6 +102,7 @@ IDs are stable: an entry is restated, never renumbered.
 
 | Version | Date | Author | Changes |
 | :--- | :--- | :--- | :--- |
+| 2.4 | December 23, 2026 | Povzetkar AI | R-2: transcript chunk catch-up with attempt limit and probe (POV-254, ADR-0015). |
 | 2.3 | December 19, 2026 | Povzetkar AI | SC-2 and R-1: `US-RAG-001…004` marked as deferred (POV-243). |
 | 2.2 | December 17, 2026 | Povzetkar AI | R-2 and SEC-1: decoupled periodic summary embedding catch-up and internal-network Ollama service (POV-242, ADR-0014). |
 | 2.1 | December 14, 2026 | Povzetkar AI | SEC-4: Dependabot also proposes Maven dependency updates (POV-248). |

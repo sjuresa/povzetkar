@@ -827,7 +827,12 @@ All custom Povzetkar metrics use the `povzetkar_` prefix:
 - `povzetkar_orchestration_failed_total`: Counter for high-level manual orchestration failures.
 - `povzetkar_summaries_embedding_missing`: Gauge for summaries without a vector embedding (`summaries.embedding IS NULL`, registered only when `povzetkar.embedding.enabled=true` and updated at startup and on every catch-up run).
 - `povzetkar_embedding_calls_total`: Counter for Ollama `/api/embed` HTTP calls (with `outcome="success|error"` tag).
-- `povzetkar_search_query_seconds`: Timer for the database query of semantic search (the query embedding is not included); its growth towards 200 ms is the signal to use the HNSW index (ADR-0014).
+- `povzetkar_search_query_seconds`: Timer for the summary query of semantic search (the query embedding is not included); its growth towards 200 ms is the signal to use the HNSW index (ADR-0014).
+- `povzetkar_search_chunk_query_seconds`: Timer for the transcript chunk query of semantic search; its growth towards 200 ms is the signal to add the chunk index and rewrite the query (ADR-0015).
+- `povzetkar_transcripts_chunking_missing`: Gauge for stored transcripts not chunked yet (registered only when `povzetkar.transcript-embedding.enabled=true`, updated at startup and on every run).
+- `povzetkar_transcript_chunks_embedding_missing`: Gauge for transcript chunks without a vector below the attempt limit; reaches 0 after the backfill.
+- `povzetkar_transcript_chunks_embedding_rejected`: Gauge for chunks without a vector after 3 failed attempts (out of the queue; reset: §14.1c).
+- `povzetkar_transcript_chunks_embedded_total`: Counter for transcript chunks embedded.
 
 ### 13.5 Access Log & Request History (POV-210)
 
@@ -1076,6 +1081,37 @@ The `app` service does not declare `depends_on: ollama`, so the application cont
 2. Pull the new model in Ollama (`docker exec povzetkar-ollama ollama pull <model>`) and update `povzetkar.embedding.model` / `povzetkar.embedding.dimension` (plus a Flyway migration if the dimension changes).
 3. Clear existing vectors in PostgreSQL (`UPDATE summaries SET embedding = NULL;`).
 4. Start `app` with the new model configuration; the catch-up job backfills all summaries automatically.
+
+### 14.1c Transcript Chunk Embeddings Configuration (POV-254, ADR-0015)
+
+A second periodic catch-up (`TranscriptChunkCatchupService`) splits stored transcripts into passages (`transcript_chunks`)
+and embeds them with the model of §14.1b, for search over summaries and passages. It shares the Ollama service; one
+batch call runs at a time, search queries pass.
+
+| Config Property | Env Override | Default | Description |
+|:---|:---|:---|:---|
+| `povzetkar.transcript-embedding.enabled` | `TRANSCRIPT_EMBEDDING_ENABLED` | `false` (also in prod compose) | Enables the chunk catch-up and its metrics; the deploy that starts the backfill sets it in the env file. |
+| `povzetkar.transcript-embedding.interval` | — | `10m` | Scheduler cadence (`concurrentExecution = SKIP`). |
+| `povzetkar.transcript-embedding.chunk-transcripts-per-run` | — | `500` | Transcripts chunked per run, newest first. |
+| `povzetkar.transcript-embedding.max-chunks-per-run` | — | `1500` | Chunks embedded per run, newest video first. |
+| `povzetkar.transcript-embedding.batch-size` | — | `8` | Chunks per Ollama call and per transaction; lower it if searches time out during a run. |
+
+Each run logs one structured line (`action="transcriptEmbeddingCatchup"`, `chunked`, `embedded`, `unchunked`,
+`missing`, `rejected`, `itemErrors`, `stopReason`, `duration_s`). The backfill is done when
+`povzetkar_transcripts_chunking_missing` and `povzetkar_transcript_chunks_embedding_missing` are 0.
+
+**Rejected chunks** (3 failed attempts, `povzetkar_transcript_chunks_embedding_rejected`): the run logs each failure
+with `chunkId`. After the cause is fixed, put them back into the queue:
+`UPDATE transcript_chunks SET embedding_attempts = 0 WHERE embedding IS NULL;`
+
+**Changing the embedding model:** follow §14.1b and in step 3 also run
+`UPDATE transcript_chunks SET embedding = NULL, embedding_attempts = 0;`.
+**Changing the chunking:** `UPDATE content_items SET transcript_chunked_at = NULL WHERE transcript IS NOT NULL;` — the
+job re-chunks and re-embeds every transcript (a full backfill).
+
+**Stopping and rollback:** `TRANSCRIPT_EMBEDDING_ENABLED=false` and `up -d app` stop chunking and embedding, but search
+keeps using the chunks already embedded. Summary-only search needs the previous image; it runs on the V40 schema
+unchanged, as V40 only adds a table, a nullable column and indexes.
 
 ### 14.2 How Secrets Are Provided
 

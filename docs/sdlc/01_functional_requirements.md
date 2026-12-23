@@ -4,6 +4,7 @@
 
 | Version | Date             | Author       | Changes                                                                                         |
 |---------|------------------|--------------|-------------------------------------------------------------------------------------------------|
+| 1.12    | December 23, 2026 | Povzetkar AI | POV-254: US-ING-009 `(Future)` → `(Planned)` → `(Implemented)`, narrowed to transcripts (no other non-summary content exists); US-API-002 note on transcript passages. |
 | 1.11    | December 19, 2026 | Povzetkar AI | POV-243: minted US-API-002 (semantic search for AI clients); US-RAG-001…004 `(Deferred)` — the in-app chat is no longer planned. |
 | 1.10    | December 17, 2026 | Povzetkar AI | POV-242: narrowed US-ING-008 to summary embeddings (`(Implemented)`) and minted US-ING-009 `(Future)` for transcript and non-summary content chunk embeddings. |
 | 1.9     | October 9, 2026 | Povzetkar AI | POV-223: user roles updated to the SPA and per-user topics, actor of US-ING-001/US-UI-002/US-UI-003 corrected to User (IDs unchanged); US-17.7 text aligned with the implemented re-login (ID unchanged). |
@@ -40,7 +41,7 @@ This section breaks down the system's functionality into user-centric stories. I
 *   **US-ING-006** (Implemented) **As a System, I want to** capture and persist detailed error codes and messages when processing fails, enabling targeted troubleshooting.
 *   **US-ING-007** (Implemented) **As a System, I want to** automatically re-process content that failed due to transient errors so that the system can self-heal and ensure data completeness.
 *   **US-ING-008** (Implemented) **As a System, I want to** generate vector embeddings for all summaries to enable semantic search. *(Narrowed from all content and summaries in POV-242; transcripts and non-summary content deferred to US-ING-009.)*
-*   **US-ING-009** (Future) **As a System, I want to** generate vector embeddings for transcripts and other non-summary content chunks to enable fine-grained semantic search and RAG. *(Split from US-ING-008 in POV-242.)*
+*   **US-ING-009** (Implemented) **As a System, I want to** generate vector embeddings for transcript chunks to enable fine-grained semantic search and RAG. *(Split from US-ING-008 in POV-242; narrowed to transcripts in POV-254 — no other non-summary content exists.)*
 
 ### 3.2. Analysis & Reporting
 
@@ -77,7 +78,7 @@ This section breaks down the system's functionality into user-centric stories. I
 ### 3.6. API & Integrations
 
 *   **US-API-001** (Implemented) **As an** account owner, **I want to** have a personal read-only API key so that my automation agents can access my briefings, summaries and transcripts programmatically. *(Read-only API-Key Authentication — POV-205)*
-*   **US-API-002** (Implemented) **As an** account owner, **I want** my AI clients and automation agents to find my summaries by meaning through the API, **so that** they can answer from my collected content. *(Semantic Search API — POV-243)*
+*   **US-API-002** (Implemented) **As an** account owner, **I want** my AI clients and automation agents to find my summaries by meaning through the API, **so that** they can answer from my collected content. *(Semantic Search API — POV-243; since POV-254 also through transcript passages, returned as verbatim timestamped sources with each hit.)*
 
 ### 3.7. Administration & Hardening (migrated from v0.17 planning)
 

@@ -2,6 +2,7 @@ package com.povzetkar.quarkus.service;
 
 import com.povzetkar.quarkus.model.ContentItem;
 import com.povzetkar.quarkus.model.ProcessingStatus;
+import com.povzetkar.quarkus.model.TranscriptChunk;
 import com.povzetkar.quarkus.model.YouTubeVideo;
 import com.povzetkar.quarkus.service.transcript.TranscriptOrchestrator;
 import io.quarkus.logging.Log;
@@ -59,6 +60,8 @@ public class ContentItemService {
                         managed.errorMessage = null;
                         // POV-222: with the transcript stored no fetch is needed — due at the next run (counter kept)
                         managed.nextTranscriptAttemptAt = null;
+                        // POV-254: the new transcript replaces the passages; the chunk catch-up re-chunks it
+                        TranscriptChunk.clearChunks(managed);
                         managed.persist();
                     }
                 });

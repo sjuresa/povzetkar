@@ -53,7 +53,8 @@ graph LR
 | Transcripts | Ordered provider chain with fallback, paced YouTube fetches, bounded retries per video | `TranscriptOrchestrator`, `YouTubeLegacyTranscriptProvider`, `ProxyTranscriptProvider`, `SupadataTranscriptProvider`, `YouTubeRequestPacer`, `TranscriptRetryPolicy` |
 | Summarization | Prompt templating and Gemini calls through a pool of API keys with a circuit breaker on repeated 503s | `VideoSummaryService`, `YouTubeSummarizationStrategy`, `GenAiPool`, `GenAiClient` |
 | Embeddings | Periodic summary embedding catch-up & backfill via local Ollama (`embeddinggemma`, 768 dim), Markdown cleaning, HNSW vector storage | `SummaryEmbeddingCatchupService`, `SummaryEmbeddingTextPreparer`, `OllamaEmbeddingClient`, `SummaryEmbeddingStore` |
-| Semantic search | `GET /api/v1/search`: the query is embedded by the same local model (short timeouts), summaries are ranked by cosine distance with an exact scan inside the caller's content scope; `503 SEARCH_UNAVAILABLE` without Ollama | `SearchApiResource`, `SummarySearchService`, `Summary.findMostSimilar` |
+| Transcript passages | Periodic transcript chunking (2,000-character passages with time span) and chunk embedding catch-up with an attempt limit; one Ollama batch call at a time (ADR-0015) | `TranscriptChunkCatchupService`, `TranscriptChunker`, `TranscriptChunkStore`, `TranscriptChunk` |
+| Semantic search | `GET /api/v1/search`: the query is embedded by the same local model (short timeouts); the nearest summaries and the videos with the nearest transcript chunks (exact scans inside the caller's content scope) are ranked by each video's stronger signal, hits carry up to 3 timestamped passages; `503 SEARCH_UNAVAILABLE` without Ollama | `SearchApiResource`, `ContentSearchService`, `Summary.findMostSimilar`, `TranscriptChunk.findMostSimilarVideos` |
 | Briefings | Daily briefing per topic from the day's summaries, idempotent | `BriefingService`, `DefaultBriefingGenerator` |
 | REST API | `/api/v1/*` resources, response envelope, RFC 7807 errors, optimistic locking (`If-Match`), idempotency keys | `api.*ApiResource`, `api.filter.*`, `api.exceptionmapper.*` |
 | Real time | Server-Sent Events for job status | `EventBroadcaster`, `EventApiResource` |
@@ -62,10 +63,13 @@ graph LR
 | Legacy UI | Server-rendered Qute pages under `/ui/*`, admin-only | `ui.*` |
 
 Scheduled jobs (`application.properties`): orchestration hourly, summary embedding catch-up every 10 minutes
-(disabled by default; enabled in production), job-audit retention daily, source enrichment weekly. Persistence is
+(disabled by default; enabled in production), transcript chunk catch-up every 10 minutes (disabled by default;
+`TRANSCRIPT_EMBEDDING_ENABLED`), job-audit retention daily, source enrichment weekly. Persistence is
 Hibernate ORM with Panache (`hibernate-vector` for pgvector); the schema is owned by Flyway (`db/migration`, Java
-migrations in `db.migration`). The `pgvector` extension stores 768-dimensional summary embeddings (`summaries.embedding`,
-V39, HNSW cosine-distance index; [ADR-0014](../adr/0014-summary-embeddings-and-local-ollama.md)).
+migrations in `db.migration`). The `pgvector` extension stores 768-dimensional embeddings of summaries (`summaries.embedding`,
+V39, HNSW cosine-distance index; [ADR-0014](../adr/0014-summary-embeddings-and-local-ollama.md)) and of transcript
+chunks (`transcript_chunks.embedding`, V40, no vector index, exact scan;
+[ADR-0015](../adr/0015-transcript-chunk-embeddings-and-fused-search.md)).
 
 ## 4. Frontend (`frontend/`)
 

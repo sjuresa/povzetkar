@@ -4,7 +4,8 @@ Date: 2026-12-17
 
 ## Status
 
-Accepted (POV-242; informed by POV-251 spike).
+Accepted (POV-242; informed by POV-251 spike). Transcript chunk embeddings and search over summaries and passages:
+ADR-0015 (POV-254).
 
 ## Context
 

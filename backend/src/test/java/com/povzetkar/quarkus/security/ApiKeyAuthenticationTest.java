@@ -10,6 +10,8 @@ import com.povzetkar.quarkus.model.Briefing;
 import com.povzetkar.quarkus.model.ContentItem;
 import com.povzetkar.quarkus.model.ContentSource;
 import com.povzetkar.quarkus.model.Summary;
+import com.povzetkar.quarkus.model.TranscriptChunkDraft;
+import com.povzetkar.quarkus.model.TranscriptChunk;
 import com.povzetkar.quarkus.model.Topic;
 import com.povzetkar.quarkus.model.User;
 import com.povzetkar.quarkus.model.YouTubeVideo;
@@ -22,13 +24,18 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -260,6 +267,18 @@ class ApiKeyAuthenticationTest {
             otherBriefing.summaries.add(otherSummary);
             foreign[0] = otherTopic.id;
             foreign[1] = source.id;
+
+            // POV-254: transcript chunks closer to the query than anything of the caller, on a foreign video with a
+            // summary and on one without — neither the video nor its passage may come back
+            TranscriptChunk.replaceChunks(otherVideo.id,
+                    List.of(new TranscriptChunkDraft(0, 0, 10, "foreign passage")), Instant.now());
+            YouTubeVideo foreignWithoutSummary = YouTubeVideoBuilder.aYouTubeVideo()
+                    .withVideoId("foreign-no-summary").withContentSource(source).build();
+            foreignWithoutSummary.persist();
+            TranscriptChunk.replaceChunks(foreignWithoutSummary.id,
+                    List.of(new TranscriptChunkDraft(0, 0, 10, "foreign passage without summary")), Instant.now());
+            TranscriptChunk.<TranscriptChunk>list("contentItem.id in ?1", List.of(otherVideo.id, foreignWithoutSummary.id))
+                    .forEach(chunk -> chunk.embedding = query);
         });
 
         given()
@@ -268,7 +287,8 @@ class ApiKeyAuthenticationTest {
                 .when().get("/api/v1/search")
                 .then()
                 .statusCode(200)
-                .body("data.contentItemId", contains(video.id.intValue()));
+                .body("data.contentItemId", contains(video.id.intValue()))
+                .body("data.passages.flatten().text", not(hasItem(startsWith("foreign passage"))));
 
         given()
                 .header(API_KEY_HEADER, VALID_KEY)
