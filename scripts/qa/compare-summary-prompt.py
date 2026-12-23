@@ -58,8 +58,12 @@ def current_prompt() -> str:
     return (REPO_ROOT / PROMPT_PATH).read_text(encoding="utf-8")
 
 
-def gemini_request(model: str, key: str, prompt: str) -> urllib.request.Request:
-    body = json.dumps({"contents": [{"role": "user", "parts": [{"text": prompt}]}]}).encode("utf-8")
+def gemini_request(model: str, key: str, prompt: str, video_url: str = "") -> urllib.request.Request:
+    """A case without a transcript also sends the video itself, as the application does (Part.fromUri)."""
+    parts = [{"text": prompt}]
+    if video_url:
+        parts.append({"fileData": {"mimeType": "video/mp4", "fileUri": video_url}})
+    body = json.dumps({"contents": [{"role": "user", "parts": parts}]}).encode("utf-8")
     return urllib.request.Request(GEMINI_URL.format(model=model), data=body, method="POST",
                                   headers={"x-goog-api-key": key, "Content-Type": "application/json",
                                            "User-Agent": USER_AGENT})
@@ -80,11 +84,14 @@ def _open(request: urllib.request.Request, timeout: int) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
-def _send(request: urllib.request.Request, timeout: int) -> dict:
+def _send(request: urllib.request.Request, timeout: int, absent_ok: bool = False) -> dict | None:
+    """With absent_ok, a 404 answer returns None instead of ending the run."""
     for attempt in range(1, ATTEMPTS + 1):
         try:
             return _open(request, timeout)
         except urllib.error.HTTPError as e:
+            if absent_ok and e.code == 404:
+                return None
             if e.code not in _TRANSIENT or attempt == ATTEMPTS:
                 raise SystemExit(f"request failed: HTTP {e.code} (attempt {attempt} of {ATTEMPTS})") from None
             wait = BACKOFF_SECONDS[attempt - 1]
@@ -93,8 +100,8 @@ def _send(request: urllib.request.Request, timeout: int) -> dict:
     raise AssertionError("unreachable")
 
 
-def generate(model: str, key: str, prompt: str) -> str:
-    return answer_text(_send(gemini_request(model, key, prompt), timeout=600))
+def generate(model: str, key: str, prompt: str, video_url: str = "") -> str:
+    return answer_text(_send(gemini_request(model, key, prompt, video_url), timeout=600))
 
 
 def _key(name: str) -> str:
@@ -109,7 +116,10 @@ def cmd_export(args) -> int:
     cases = []
     for item_id in args.ids:
         summary = _send(povzetkar_request(args.base_url, key, f"/content-items/{item_id}/summary"), 60)["data"]
-        transcript = _send(povzetkar_request(args.base_url, key, f"/content-items/{item_id}/transcript"), 60)["data"]
+        # a video summarised from its URL has no stored transcript: the endpoint answers 404
+        answer = _send(povzetkar_request(args.base_url, key, f"/content-items/{item_id}/transcript"), 60,
+                       absent_ok=True)
+        transcript = (answer or {}).get("data") or {}
         cases.append({"contentItemId": item_id, "title": summary["title"], "sourceUrl": summary["sourceUrl"],
                       "transcript": transcript.get("transcript") or "", "productionSummary": summary["summaryText"]})
         print(f"{item_id}: exported")
@@ -127,8 +137,9 @@ def cmd_run(args) -> int:
         if target.exists():
             print(f"{case['contentItemId']}: already written, skipped (delete the file to redo it)")
             continue
-        old = generate(args.model, key, fill_template(old_template, case))
-        new = generate(args.model, key, fill_template(new_template, case))
+        video_url = "" if (case.get("transcript") or "").strip() else case.get("sourceUrl") or ""
+        old = generate(args.model, key, fill_template(old_template, case), video_url)
+        new = generate(args.model, key, fill_template(new_template, case), video_url)
         text = (f"# {case['contentItemId']} — {case.get('title', '')}\n\n"
                 f"## Old prompt ({args.base_ref})\n\n{old}\n\n## New prompt (working tree)\n\n{new}\n")
         target.write_text(text, encoding="utf-8")

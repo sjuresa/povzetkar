@@ -60,6 +60,24 @@ class SummarySearchPersistenceTest {
 
     @Test
     @TestTransaction
+    void equalDistancesAreCutByContentItemIdNotBySummaryId() {
+        User viewer = persistUser();
+        ContentSource source = persistSource(persistTopic(viewer));
+        YouTubeVideo older = persistVideo(source, PUBLISHED);
+        YouTubeVideo newer = persistVideo(source, PUBLISHED);
+        // the newer video's summary is written first, so the summary ids run against the item ids
+        Summary ofNewer = persistSummaryOf(newer, vector(1.0f, 0.0f));
+        Summary ofOlder = persistSummaryOf(older, vector(1.0f, 0.0f));
+        em.flush();
+        em.clear();
+
+        assertThat(ofNewer.id).isLessThan(ofOlder.id);
+        assertThat(Summary.findMostSimilar(vector(1.0f, 0.0f), ContentScope.of(viewer), NO_FILTER, 1))
+                .extracting(SummaryMatch::contentItemId).containsExactly(older.id);
+    }
+
+    @Test
+    @TestTransaction
     void aViewerSeesTopicAndBriefingItemsButNobodyElses() {
         User viewer = persistUser();
         User other = persistUser();
@@ -202,12 +220,20 @@ class SummarySearchPersistenceTest {
     }
 
     private Summary persistSummary(ContentSource source, Instant publishedAt, float[] embedding) {
+        return persistSummaryOf(persistVideo(source, publishedAt), embedding);
+    }
+
+    private YouTubeVideo persistVideo(ContentSource source, Instant publishedAt) {
         YouTubeVideo video = YouTubeVideoBuilder.aYouTubeVideo()
                 .withContentSource(source)
                 .withVideoId("v" + System.nanoTime())
                 .withPublishedAt(publishedAt)
                 .build();
         em.persist(video);
+        return video;
+    }
+
+    private Summary persistSummaryOf(YouTubeVideo video, float[] embedding) {
         Summary summary = SummaryBuilder.aSummary().withContentItem(video).build();
         summary.embedding = embedding;
         em.persist(summary);

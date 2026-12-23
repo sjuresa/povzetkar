@@ -2,6 +2,7 @@ package com.povzetkar.quarkus.model;
 
 import com.povzetkar.quarkus.builder.ContentSourceBuilder;
 import com.povzetkar.quarkus.builder.YouTubeVideoBuilder;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -12,6 +13,11 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -206,6 +212,69 @@ class TranscriptChunkPersistenceTest {
         YouTubeVideo reloaded = YouTubeVideo.findById(video.id);
         assertThat(reloaded.title).isEqualTo("Changed by another writer");
         assertThat(reloaded.transcriptChunkedAt).isEqualTo(NOW);
+    }
+
+    /**
+     * A manual re-fetch that overlaps a chunking run (separate transactions): the re-fetch waits for the chunker's
+     * row lock and then removes the chunks of the old transcript and re-queues the new one.
+     */
+    @Test
+    void aReFetchDuringChunkingRemovesTheOldChunksAndRequeuesTheNewTranscript() throws Exception {
+        Long[] ids = QuarkusTransaction.requiringNew().call(() -> {
+            YouTubeVideo video = persistVideo("Overlap", "(00:00) old transcript");
+            return new Long[] {video.id, video.contentSource.id};
+        });
+        Long videoId = ids[0];
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<Boolean> chunking = pool.submit(() -> QuarkusTransaction.requiringNew().call(() ->
+                    TranscriptChunk.chunkIfUnmarked(videoId, text -> {
+                        locked.countDown();
+                        awaitQuietly(release);
+                        return List.of(chunk(0, 0, 1, text));
+                    }, NOW)));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            // the write of ContentItemService.fetchTranscript
+            Future<?> reFetch = pool.submit(() -> QuarkusTransaction.requiringNew().run(() -> {
+                YouTubeVideo managed = YouTubeVideo.findById(videoId);
+                managed.transcript = "(00:00) new transcript";
+                TranscriptChunk.clearChunks(managed);
+            }));
+            Thread.sleep(500);
+            assertThat(reFetch.isDone()).as("the re-fetch waits for the chunker's row lock").isFalse();
+            release.countDown();
+            assertThat(chunking.get(10, TimeUnit.SECONDS)).isTrue();
+            reFetch.get(10, TimeUnit.SECONDS);
+
+            QuarkusTransaction.requiringNew().run(() -> {
+                YouTubeVideo video = YouTubeVideo.findById(videoId);
+                assertThat(video.transcript).isEqualTo("(00:00) new transcript");
+                assertThat(video.transcriptChunkedAt).isNull();
+                assertThat(TranscriptChunk.count("contentItem.id", videoId)).isZero();
+            });
+            QuarkusTransaction.requiringNew().run(() -> assertThat(
+                    TranscriptChunk.chunkIfUnmarked(videoId, text -> List.of(chunk(0, 0, 1, text)), NOW)).isTrue());
+            QuarkusTransaction.requiringNew().run(() -> assertThat(
+                    TranscriptChunk.<TranscriptChunk>find("contentItem.id", videoId).firstResult().text)
+                    .isEqualTo("(00:00) new transcript"));
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+            QuarkusTransaction.requiringNew().run(() -> {
+                YouTubeVideo.deleteById(videoId);
+                ContentSource.deleteById(ids[1]);
+            });
+        }
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private YouTubeVideo persistVideo(String title, String transcript) {

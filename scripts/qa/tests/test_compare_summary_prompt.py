@@ -34,7 +34,13 @@ class RequestTest(unittest.TestCase):
         self.assertNotIn("secret", req.full_url)
         self.assertEqual(req.get_header("X-goog-api-key"), "secret")
         self.assertIn("/models/gemini-x:generateContent", req.full_url)
-        self.assertEqual(json.loads(req.data)["contents"][0]["parts"][0]["text"], "prompt text")
+        self.assertEqual(json.loads(req.data)["contents"][0]["parts"], [{"text": "prompt text"}])
+
+    def test_a_video_url_is_sent_as_a_video_part_after_the_prompt(self):
+        req = cmp.gemini_request("gemini-x", "secret", "prompt text", "https://youtu.be/x?v=1")
+        self.assertEqual(json.loads(req.data)["contents"][0]["parts"], [
+            {"text": "prompt text"},
+            {"fileData": {"mimeType": "video/mp4", "fileUri": "https://youtu.be/x?v=1"}}])
 
     def test_povzetkar_key_only_in_header(self):
         req = cmp.povzetkar_request("https://example.test/api/v1", "secret", "/content-items/7/transcript")
@@ -63,8 +69,9 @@ class RunTest(unittest.TestCase):
             prompts = {"old": "OLD {{title}}", "new": "NEW {{title}}"}
             calls = []
 
-            def fake_generate(model, key, prompt):
+            def fake_generate(model, key, prompt, video_url):
                 calls.append(prompt)
+                self.assertEqual(video_url, "")
                 return "summary for " + prompt.split()[0]
 
             with mock.patch.dict("os.environ", {"GEMINI_API_KEY": "secret"}), \
@@ -86,6 +93,40 @@ class RunTest(unittest.TestCase):
         with mock.patch.dict("os.environ", {}, clear=True):
             with self.assertRaises(SystemExit):
                 cmp.main(["run", "--cases", "c.json", "--base-ref", "abc", "--out", "o"])
+
+
+    def test_a_case_without_transcript_sends_the_video_with_both_prompts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = Path(tmp, "cases.json")
+            cases.write_text(json.dumps([CASE | {"transcript": ""}]), encoding="utf-8")
+            with mock.patch.dict("os.environ", {"GEMINI_API_KEY": "secret"}), \
+                    mock.patch.object(cmp, "prompt_at", return_value="OLD"), \
+                    mock.patch.object(cmp, "current_prompt", return_value="NEW"), \
+                    mock.patch.object(cmp, "generate", return_value="s") as generate:
+                with redirect_stdout(io.StringIO()):
+                    cmp.main(["run", "--cases", str(cases), "--base-ref", "abc", "--out", str(Path(tmp, "o"))])
+            self.assertEqual([c.args[3] for c in generate.call_args_list], [CASE["sourceUrl"]] * 2)
+
+
+class ExportTest(unittest.TestCase):
+    def test_a_video_without_stored_transcript_is_exported_with_an_empty_one(self):
+        summary = {"data": {"title": "T", "sourceUrl": "https://youtu.be/x?v=1", "summaryText": "S"}}
+        missing = cmp.urllib.error.HTTPError("u", 404, "x", {}, None)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp, "cases.json")
+            with mock.patch.dict("os.environ", {"POVZETKAR_API_KEY": "secret"}), \
+                    mock.patch.object(cmp, "_open", side_effect=[summary, missing]):
+                with redirect_stdout(io.StringIO()):
+                    code = cmp.main(["export", "7", "--out", str(out)])
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(out.read_text(encoding="utf-8"))[0]["transcript"], "")
+
+    def test_a_missing_summary_still_stops_the_export(self):
+        missing = cmp.urllib.error.HTTPError("u", 404, "x", {}, None)
+        with mock.patch.dict("os.environ", {"POVZETKAR_API_KEY": "secret"}), \
+                mock.patch.object(cmp, "_open", side_effect=[missing]):
+            with self.assertRaises(SystemExit):
+                cmp.main(["export", "7", "--out", "unused.json"])
 
 
 class RetryTest(unittest.TestCase):

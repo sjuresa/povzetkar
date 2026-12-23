@@ -36,7 +36,8 @@ all (largest 529 k). The POV-251 spike measured `embeddinggemma` on transcript c
   the mark is written only by bulk statements, never by an entity flush, so a stale copy of the video cannot reset
   it; phase (b) embeds up to
   1,500 chunks without a vector in sub-batches of 8, newest video first. Summarisation is not touched. A manual
-  transcript re-fetch deletes the video's chunks and clears the marker in the same transaction.
+  transcript re-fetch clears the marker and then deletes the video's chunks in the same transaction: clearing the
+  marker first waits for a running chunker's row lock, so the delete also removes the chunks that run has just stored.
 - **Attempt limit instead of ADR-0014's accepted head-of-queue risk:** an availability error ends the run and counts no
   attempt. A failed sub-batch is retried item by item; failed chunks get one attempt when another chunk of the sub-batch
   succeeded. When none succeeded, one probe call with a fixed text decides: probe works → the chunks are at fault (one

@@ -179,7 +179,8 @@ public class Summary extends BaseAuditableEntity {
         Map<String, Object> params = new HashMap<>();
         params.put("query", query);
         ContentItem.appendSearchConditions(hql, params, scope, filter);
-        hql.append(" ORDER BY cosine_distance(s.embedding, :query) + 0, s.id");
+        // ties by content item id, as the fused ranking orders them (POV-254): the limit must not cut the other one
+        hql.append(" ORDER BY cosine_distance(s.embedding, :query) + 0, c.id");
 
         TypedQuery<SummaryMatch> typed = getEntityManager().createQuery(hql.toString(), SummaryMatch.class);
         params.forEach(typed::setParameter);

@@ -90,12 +90,13 @@ public class TranscriptChunk extends PanacheEntityBase {
 
     /** Drops the video's chunks and puts its transcript back into the chunking queue (manual re-fetch). */
     public static void clearChunks(YouTubeVideo video) {
-        delete("contentItem.id", video.id);
-        // a bulk statement: the entity never writes the mark (see YouTubeVideo.transcriptChunkedAt)
+        // the row first, by a bulk statement (the entity never writes the mark, see YouTubeVideo.transcriptChunkedAt):
+        // it waits for a running chunkIfUnmarked, so the delete below also sees the chunks that run has committed
         getEntityManager()
                 .createQuery("UPDATE YouTubeVideo v SET v.transcriptChunkedAt = NULL WHERE v.id = :id")
                 .setParameter("id", video.id)
                 .executeUpdate();
+        delete("contentItem.id", video.id);
     }
 
     /**
