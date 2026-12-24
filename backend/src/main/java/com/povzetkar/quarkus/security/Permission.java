@@ -35,7 +35,10 @@ public enum Permission {
     SOURCE_DELETE,
 
     // Content Items
-    CONTENT_ITEM_VIEW;
+    CONTENT_ITEM_VIEW,
+
+    // Summary writer (POV-255): only the writer key's identity, not even admin
+    SUMMARY_WRITE;
 
     // String constants for annotations (@RolesAllowed)
     public static final String V_ADMIN_DASHBOARD_VIEW = "ADMIN_DASHBOARD_VIEW";
@@ -63,10 +66,14 @@ public enum Permission {
 
     public static final String V_CONTENT_ITEM_VIEW = "CONTENT_ITEM_VIEW";
 
+    public static final String V_SUMMARY_WRITE = "SUMMARY_WRITE";
+
     // Standard Roles
     public static final String ROLE_ADMIN = "admin";
     public static final String ROLE_USER = "user";
     public static final String ROLE_DEMO = "demo";
     // Synthetic role for API-key authenticated agents; not stored in the DB (see ApiKeyAuthenticationMechanism)
     public static final String ROLE_API_READONLY = "api-readonly";
+    // Synthetic role of the summary writer key (POV-255); not stored in the DB
+    public static final String ROLE_SUMMARY_WRITER = "summary-writer";
 }

@@ -9,13 +9,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RolePermissionsMapTest {
 
     @Test
-    void testAdminRoleHasAllPermissions() {
+    void testAdminRoleHasAllPermissionsExceptSummaryWrite() {
         Set<Permission> adminPermissions = RolePermissionsMap.getPermissionsForRole("admin");
 
+        // POV-255: an admin session must not reach the summary writer endpoints
         assertThat(adminPermissions)
                 .isNotNull()
-                .hasSize(Permission.values().length)
-                .containsExactlyInAnyOrder(Permission.values());
+                .hasSize(Permission.values().length - 1)
+                .doesNotContain(Permission.SUMMARY_WRITE);
+    }
+
+    @Test
+    void onlyTheSummaryWriterRoleHasSummaryWrite() {
+        assertThat(RolePermissionsMap.getPermissionsForRole(Permission.ROLE_SUMMARY_WRITER))
+                .containsExactly(Permission.SUMMARY_WRITE);
+        for (String role : new String[] {Permission.ROLE_ADMIN, Permission.ROLE_USER, Permission.ROLE_DEMO,
+                Permission.ROLE_API_READONLY}) {
+            assertThat(RolePermissionsMap.getPermissionsForRole(role)).as(role).doesNotContain(Permission.SUMMARY_WRITE);
+        }
     }
 
     @Test

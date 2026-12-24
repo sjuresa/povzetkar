@@ -57,6 +57,7 @@ public class OrchestrationManager {
     private final MeterRegistry registry;
     private final Clock clock;
     private final Duration timeBudget;
+    private final BriefingSwitch briefingSwitch;
     private final AtomicInteger activeOrchestrations = new AtomicInteger(0);
 
     @Inject
@@ -68,7 +69,8 @@ public class OrchestrationManager {
                                 EventBroadcaster eventBroadcaster,
                                 MeterRegistry registry,
                                 Clock clock,
-                                @ConfigProperty(name = "povzetkar.orchestration.time-budget", defaultValue = "15m") Duration timeBudget) {
+                                @ConfigProperty(name = "povzetkar.orchestration.time-budget", defaultValue = "15m") Duration timeBudget,
+                                BriefingSwitch briefingSwitch) {
         this.orchestrationLockService = orchestrationLockService;
         this.topicProcessor = topicProcessor;
         this.briefingService = briefingService;
@@ -81,6 +83,7 @@ public class OrchestrationManager {
             throw new IllegalArgumentException("povzetkar.orchestration.time-budget must be positive: " + timeBudget);
         }
         this.timeBudget = timeBudget;
+        this.briefingSwitch = briefingSwitch;
         
         // Register the gauge
         this.registry.gauge("povzetkar_active_orchestrations_current", activeOrchestrations);
@@ -149,6 +152,7 @@ public class OrchestrationManager {
             DURATION_S, durationSeconds,
             "youtubeFetches", context.youtubeFetches(),
             "skippedItems", context.skippedItems(),
+            "awaitingSummary", context.awaitingSummary(),
             "budgetExhausted", context.budgetExhausted(now),
             MESSAGE, "Orchestration run summarization finished."
         );
@@ -501,7 +505,11 @@ public class OrchestrationManager {
         });
     }
 
-    private Uni<Void> generateBriefingsForDate(LocalDate briefingDate, Long topicId) {
+    Uni<Void> generateBriefingsForDate(LocalDate briefingDate, Long topicId) {
+        if (!briefingSwitch.enabled()) {
+            logBriefingsDisabled(briefingDate, topicId);
+            return Uni.createFrom().voidItem();
+        }
         logger.info(
             ACTION, BRIEFING_GENERATION,
             STATUS, STARTED,
@@ -552,7 +560,22 @@ public class OrchestrationManager {
                 });
     }
 
+    /** POV-255: briefings are switched off — the step is skipped, nothing is queried or generated. */
+    private void logBriefingsDisabled(LocalDate briefingDate, Long topicId) {
+        logger.info(
+            ACTION, BRIEFING_GENERATION,
+            STATUS, SKIPPED,
+            DATE, briefingDate,
+            TOPIC_ID, topicId,
+            REASON, "briefings_disabled"
+        );
+    }
+
     public Uni<Void> generateBriefingForTopicUni(Long topicId, LocalDate briefingDate) {
+        if (!briefingSwitch.enabled()) {
+            logBriefingsDisabled(briefingDate, topicId);
+            return Uni.createFrom().voidItem();
+        }
         return Uni.createFrom().completionStage(managedExecutor.runAsync(() -> {
             Topic topic = null;
             try {

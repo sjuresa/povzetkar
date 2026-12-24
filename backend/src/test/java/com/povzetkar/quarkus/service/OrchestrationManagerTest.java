@@ -427,7 +427,7 @@ class OrchestrationManagerTest {
         // POV-222: a zero or negative budget would make every run skip everything — rejected at startup (@Startup)
         for (java.time.Duration budget : List.of(java.time.Duration.ZERO, java.time.Duration.ofMinutes(-1))) {
             assertThrows(IllegalArgumentException.class, () -> new OrchestrationManager(null, null, null, null, null, null,
-                    new io.micrometer.core.instrument.simple.SimpleMeterRegistry(), java.time.Clock.systemUTC(), budget));
+                    new io.micrometer.core.instrument.simple.SimpleMeterRegistry(), java.time.Clock.systemUTC(), budget, null));
         }
     }
 

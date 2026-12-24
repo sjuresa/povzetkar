@@ -12,6 +12,10 @@ FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 
 if str(QA_DIR) not in sys.path:
     sys.path.insert(0, str(QA_DIR))
+# POV-255: shared host scripts (claude_cli, summary_writer) live one level up, in scripts/
+SCRIPTS_DIR = QA_DIR.parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
 
 def load_qa_script(module_name: str, filename: str) -> ModuleType:

@@ -46,6 +46,7 @@ public class BackgroundJobService {
     private final JustInTimeSummarizationScheduler summarizationScheduler;
     private final Event<JobStatusChangedEvent> jobStatusEvent;
     private final Event<JobTriggerInternalEvent> jobTriggerEvent;
+    private final BriefingSwitch briefingSwitch;
     private static final Logger logger = LoggerFactory.getLogger(BackgroundJobService.class);
 
     @Inject
@@ -54,13 +55,15 @@ public class BackgroundJobService {
                                 java.time.Clock clock,
                                 JustInTimeSummarizationScheduler summarizationScheduler,
                                 Event<JobStatusChangedEvent> jobStatusEvent,
-                                Event<JobTriggerInternalEvent> jobTriggerEvent) {
+                                Event<JobTriggerInternalEvent> jobTriggerEvent,
+                                BriefingSwitch briefingSwitch) {
         this.orchestrationManager = orchestrationManager;
         this.backgroundJobMapper = backgroundJobMapper;
         this.clock = clock;
         this.summarizationScheduler = summarizationScheduler;
         this.jobStatusEvent = jobStatusEvent;
         this.jobTriggerEvent = jobTriggerEvent;
+        this.briefingSwitch = briefingSwitch;
     }
 
     @Transactional
@@ -70,6 +73,9 @@ public class BackgroundJobService {
 
     @Transactional
     public BackgroundJob triggerJob(JobType type, Long userId) {
+        if (type == JobType.GENERATE_BRIEFINGS) {
+            briefingSwitch.requireEnabled(); // POV-255: before the job row exists (also for a restart)
+        }
         BackgroundJob job = new BackgroundJob(type);
         job.userId = userId;
         job.persist();
@@ -82,6 +88,7 @@ public class BackgroundJobService {
 
     @Transactional
     public BackgroundJob triggerTopicBriefingJob(Topic topic, Long userId) {
+        briefingSwitch.requireEnabled(); // POV-255: before the job row exists (also for a restart)
         BackgroundJob job = new BackgroundJob(JobType.GENERATE_TOPIC_BRIEFING);
         job.userId = userId;
         job.topicId = topic.id;

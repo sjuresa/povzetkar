@@ -345,6 +345,30 @@ class YouTubeSummarizationStrategyTest {
         }
     }
 
+    /** POV-255: the summary writer stored a summary while the Gemini call was in flight; its COMPLETED stands. */
+    @Test
+    void geminiFailsAfterTheWriterStoredASummary_videoStaysCompleted() {
+        try (MockedStatic<QuarkusTransaction> tx = mockStatic(QuarkusTransaction.class);
+             MockedStatic<JobExecutionAudit> audit = mockStatic(JobExecutionAudit.class)) {
+            PanacheMock.mock(Summary.class);
+            PanacheMock.mock(ContentItem.class);
+            Mockito.when(Summary.findByContentId(1L)).thenReturn(null, new Summary());
+            Content content = mock(Content.class);
+            when(contentCreationService.createContentForVideo(eq(mockVideo), any(ProcessingContext.class))).thenReturn(content);
+            when(videoSummaryService.generateContent(eq(mockClient), eq(content), anyString(), anyString(), anyString()))
+                    .thenThrow(new ApiException(429, "rate limited", null));
+            mockVideo.processingStatus = ProcessingStatus.COMPLETED;
+            Mockito.when(ContentItem.findById(1L)).thenReturn(mockVideo);
+            mockTransactions(tx);
+
+            assertFalse(strategy.summarize(mockClient, mockVideo, mockOrchestrationDate, runContext));
+
+            assertEquals(ProcessingStatus.COMPLETED, mockVideo.processingStatus);
+            assertNull(mockVideo.errorCode);
+            audit.verify(() -> JobExecutionAudit.logItem(anyLong(), anyString(), any(), anyString()), never());
+        }
+    }
+
     @Test
     void testSummarize_success() {
         try (MockedStatic<QuarkusTransaction> tx = mockStatic(QuarkusTransaction.class);

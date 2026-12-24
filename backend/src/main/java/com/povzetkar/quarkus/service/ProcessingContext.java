@@ -26,6 +26,7 @@ public final class ProcessingContext {
     private final Instant deadline;
     private final AtomicInteger youtubeFetches = new AtomicInteger();
     private final AtomicInteger skippedItems = new AtomicInteger();
+    private final AtomicInteger awaitingSummary = new AtomicInteger();
 
     private ProcessingContext(Mode mode, Instant start, Instant deadline) {
         this.mode = mode;
@@ -71,6 +72,15 @@ public final class ProcessingContext {
     /** An item was left unchanged because the time budget was used up. */
     public void recordSkippedItem() {
         skippedItems.incrementAndGet();
+    }
+
+    /** POV-255: an item has its transcript and waits for the local summary writer (Gemini summaries off). */
+    public void recordAwaitingSummary() {
+        awaitingSummary.incrementAndGet();
+    }
+
+    public int awaitingSummary() {
+        return awaitingSummary.get();
     }
 
     public int youtubeFetches() {

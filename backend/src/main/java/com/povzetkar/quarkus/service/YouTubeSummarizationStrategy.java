@@ -11,13 +11,14 @@ import com.povzetkar.quarkus.model.Summary;
 import com.povzetkar.quarkus.model.YouTubeVideo;
 import com.povzetkar.quarkus.service.transcript.TranscriptSkippedException;
 import com.povzetkar.quarkus.util.LogKeys;
+import com.povzetkar.quarkus.util.PersistenceExceptions;
 import com.povzetkar.quarkus.util.StructuredLogger;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.PersistenceException;
-import org.hibernate.exception.ConstraintViolationException;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -33,14 +34,18 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
     private final VideoSummaryService videoSummaryService;
     private final TranscriptRetryPolicy retryPolicy;
     private final Clock clock;
+    private final boolean geminiSummariesEnabled;
 
     @Inject
     public YouTubeSummarizationStrategy(ContentCreationService contentCreationService, VideoSummaryService videoSummaryService,
-                                        TranscriptRetryPolicy retryPolicy, Clock clock) {
+                                        TranscriptRetryPolicy retryPolicy, Clock clock,
+                                        @ConfigProperty(name = "povzetkar.gemini.summaries.enabled")
+                                        boolean geminiSummariesEnabled) {
         this.contentCreationService = contentCreationService;
         this.videoSummaryService = videoSummaryService;
         this.retryPolicy = retryPolicy;
         this.clock = clock;
+        this.geminiSummariesEnabled = geminiSummariesEnabled;
     }
 
     @Override
@@ -79,7 +84,11 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
             return false;
         }
 
-        persistTranscript(video);
+        boolean transcriptNewlyStored = persistTranscript(video);
+
+        if (!geminiSummariesEnabled) {
+            return leaveForSummaryWriter(video, context, transcriptNewlyStored);
+        }
 
         try {
             String summaryText = generateSummary(client, video, content);
@@ -179,6 +188,74 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
         );
     }
 
+    /**
+     * POV-255: Gemini summaries are off. A video with a transcript waits ({@code PENDING}) for the local summary writer;
+     * one without (the URL path for short videos) stays as it is. Returns {@code false}: no summary was made.
+     */
+    private boolean leaveForSummaryWriter(YouTubeVideo video, ProcessingContext context, boolean transcriptNewlyStored) {
+        if (video.transcript == null || video.transcript.isBlank()) {
+            // not counted as a skipped item: that counter means "left over by the time budget" (POV-222)
+            logger.info(
+                LogKeys.ACTION, LogKeys.GENERATE_SUMMARY,
+                LogKeys.STATUS, LogKeys.SKIPPED,
+                LogKeys.VIDEO_ID, video.videoId,
+                LogKeys.REASON, "gemini_disabled"
+            );
+            return false;
+        }
+        if (markAwaitingSummary(video, context, transcriptNewlyStored)) {
+            context.recordAwaitingSummary();
+        }
+        return false;
+    }
+
+    /**
+     * Stores the transcript if the row has none yet (persistTranscript swallows its own failure, and with Gemini off
+     * persistSummary's fallback never runs), then sets {@code PENDING} with the errors and the transcript retry time
+     * cleared. An automatic run does not rewrite a video that already waited with its transcript stored before this
+     * run (no audit line on every re-pick); a transcript stored in this run is always audited, also on a fresh
+     * {@code PENDING} video. The row is re-read: a video that got a summary meanwhile, or that an automatic run finds
+     * no longer {@code PENDING}/{@code RETRY_LATER} (e.g. the writer reported it {@code FAILED} while the run was
+     * working through its list), is left as it is. A failed write escapes: the video stays as it was. Returns whether
+     * the video waits for the writer.
+     */
+    private boolean markAwaitingSummary(YouTubeVideo video, ProcessingContext context, boolean transcriptNewlyStored) {
+        boolean waits = QuarkusTransaction.requiringNew().call(() -> {
+            YouTubeVideo managed = YouTubeVideo.findById(video.id);
+            if (managed == null || Summary.findByContentId(managed.id) != null) {
+                return false;
+            }
+            if (context.isAutomatic() && managed.processingStatus != ProcessingStatus.PENDING
+                    && managed.processingStatus != ProcessingStatus.RETRY_LATER) {
+                return false;
+            }
+            boolean storedNow = transcriptNewlyStored;
+            if (managed.transcript == null || managed.transcript.isBlank()) {
+                managed.transcript = video.transcript;
+                storedNow = true;
+            }
+            boolean alreadyWaiting = !storedNow && managed.processingStatus == ProcessingStatus.PENDING
+                    && managed.errorCode == null && managed.nextTranscriptAttemptAt == null;
+            if (context.isAutomatic() && alreadyWaiting) {
+                return true;
+            }
+            managed.processingStatus = ProcessingStatus.PENDING;
+            managed.errorCode = null;
+            managed.errorMessage = null;
+            managed.nextTranscriptAttemptAt = null;
+            JobExecutionAudit.logItem(managed.id, managed.title, ProcessingStatus.PENDING,
+                    "Transcript stored; waiting for a summary");
+            return true;
+        });
+        logger.info(
+            LogKeys.ACTION, LogKeys.GENERATE_SUMMARY,
+            LogKeys.STATUS, LogKeys.SKIPPED,
+            LogKeys.VIDEO_ID, video.videoId,
+            LogKeys.REASON, waits ? "awaiting_summary_writer" : "already_processed_meanwhile"
+        );
+        return waits;
+    }
+
     private boolean isAlreadySummarized(Long videoId) {
         return QuarkusTransaction.requiringNew().call(() -> Summary.findByContentId(videoId) != null);
     }
@@ -227,7 +304,7 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
     }
 
     private boolean handlePersistenceException(YouTubeVideo video, PersistenceException e) {
-        if (e.getCause() instanceof ConstraintViolationException) {
+        if (PersistenceExceptions.isConstraintViolation(e)) {
             logger.info(
                 LogKeys.ACTION, LogKeys.PERSIST_SUMMARY,
                 LogKeys.STATUS, LogKeys.SKIPPED,
@@ -284,10 +361,12 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
         return false;
     }
 
-    private void persistTranscript(YouTubeVideo video) {
+    /** Returns {@code true} when this call stored the transcript into an empty row (POV-255: drives the audit line). */
+    private boolean persistTranscript(YouTubeVideo video) {
         if (video.transcript == null || video.transcript.isBlank()) {
-            return;
+            return false;
         }
+        boolean[] stored = {false};
         try {
             QuarkusTransaction.requiringNew().run(() -> {
                 YouTubeVideo attachedVideo = YouTubeVideo.findById(video.id);
@@ -296,8 +375,10 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
                     attachedVideo.transcript = video.transcript;
                     // POV-222: with the transcript stored no fetch is needed — due at the next run (counter kept)
                     attachedVideo.nextTranscriptAttemptAt = null;
+                    stored[0] = true;
                 }
             });
+            return stored[0];
         } catch (Exception e) {
             logger.warn(
                 LogKeys.ACTION, LogKeys.PERSIST_TRANSCRIPT,
@@ -305,12 +386,23 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
                 LogKeys.VIDEO_ID, video.videoId,
                 LogKeys.ERROR_MESSAGE, e.getMessage()
             );
+            return false;
         }
     }
 
     private void updateStatusInNewTransaction(Long videoId, String title, ProcessingStatus status, ContentProcessingError errorCode, String errorMessage) {
         QuarkusTransaction.requiringNew().run(() -> {
             ContentItem item = ContentItem.findById(videoId);
+            if (item != null && Summary.findByContentId(videoId) != null) {
+                // POV-255: the summary writer stored a summary while this call was in flight — its COMPLETED stands
+                logger.info(
+                    LogKeys.ACTION, LogKeys.GENERATE_SUMMARY,
+                    LogKeys.STATUS, LogKeys.SKIPPED,
+                    LogKeys.VIDEO_ID, videoId,
+                    LogKeys.REASON, "summary_stored_meanwhile"
+                );
+                return;
+            }
             if (item != null) {
                 item.processingStatus = status;
                 if (errorCode != null) {

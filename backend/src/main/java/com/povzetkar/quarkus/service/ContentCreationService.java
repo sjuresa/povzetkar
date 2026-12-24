@@ -97,6 +97,14 @@ public class ContentCreationService {
     }
 
     private Part createVideoSummaryTextPart(YouTubeVideo video, String transcript) {
+        return Part.fromText(buildVideoSummaryPrompt(video, transcript));
+    }
+
+    /**
+     * The video summary prompt of the deployed template filled for {@code video} — the one template path for the
+     * Gemini pipeline and the local summary writer (POV-255). A blank transcript gives the URL form.
+     */
+    public String buildVideoSummaryPrompt(YouTubeVideo video, String transcript) {
         String safeTranscript = transcript != null ? transcript : "";
         String sourceType = safeTranscript.isBlank() ? "video url" : "video transcript";
         String template = Prompts.VIDEO_SUMMARY_PROMPT;
@@ -137,6 +145,6 @@ public class ContentCreationService {
                     safeTranscript
             );
         }
-        return Part.fromText(finalPrompt);
+        return finalPrompt;
     }
 }

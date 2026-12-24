@@ -5,6 +5,8 @@ import { useThemeStore } from '../../store/themeStore';
 import type { Topic } from '../../api/generated/model';
 import { usePostApiV1OrchestratorRun } from '../../api/generated/orchestrator/orchestrator';
 import { useOnboardingStore } from '../../store/onboardingStore';
+import { toast } from 'sonner';
+import { apiErrorCode, BRIEFINGS_DISABLED } from '../../util/apiError';
 
 interface TriggerOrchestrationModalProps {
   isOpen: boolean;
@@ -54,6 +56,9 @@ export function TriggerOrchestrationModal({ isOpen, onClose, topic, onSuccess }:
       onClose();
     } catch (error) {
       console.error('Failed to trigger orchestration:', error);
+      toast.error(apiErrorCode(error) === BRIEFINGS_DISABLED
+        ? t('errors.briefings_disabled')
+        : t('topics.form.trigger_modal.run_failed'));
     }
   };
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { apiErrorCode, BRIEFINGS_DISABLED } from '../../util/apiError';
 import { JobType } from '../../api/generated/model';
 import type { BackgroundJobDTO, JobStatus } from '../../api/generated/model';
 import {
@@ -64,8 +65,10 @@ export function AdminJobsTable({ jobs, sort, onSortChange }: AdminJobsTableProps
         toast.success(t('admin.jobs.toast.restarted'));
         invalidateJobs();
       },
-      onError: () => {
-        toast.error(t('admin.jobs.toast.restart_failed'));
+      onError: (error) => {
+        toast.error(apiErrorCode(error) === BRIEFINGS_DISABLED
+          ? t('errors.briefings_disabled')
+          : t('admin.jobs.toast.restart_failed'));
         invalidateJobs();
       },
     },

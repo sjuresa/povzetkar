@@ -98,6 +98,7 @@ public class AdminApiResource extends BaseApiResource {
             description = "Job triggered successfully",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = BackgroundJobDTO.class))
     )
+    @APIResponse(responseCode = "409", description = "GENERATE_BRIEFINGS while briefings are switched off (BRIEFINGS_DISABLED); no job is created")
     public Response triggerJob(JobTriggerRequest request, @Context UriInfo uriInfo) {
         BackgroundJob job = backgroundJobService.triggerJob(request.jobType());
         
@@ -160,6 +161,7 @@ public class AdminApiResource extends BaseApiResource {
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = BackgroundJobDTO.class)))
     @APIResponse(responseCode = "400", description = "Job is not in FAILED state or is an item-level job")
     @APIResponse(responseCode = "404", description = "Job not found")
+    @APIResponse(responseCode = "409", description = "A briefing job while briefings are switched off (BRIEFINGS_DISABLED); no job is created")
     @Parameter(name = "id", in = ParameterIn.PATH, required = true, description = "The ID of the FAILED job to restart")
     public Response restartJob(@PathParam("id") UUID id) {
         User admin = getAuthenticatedUser();

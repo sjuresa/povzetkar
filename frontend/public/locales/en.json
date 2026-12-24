@@ -237,7 +237,8 @@
         "preview_only_label": "Preview Mode Only",
         "preview_only_tip": "Only fetch items, don't generate summaries",
         "submit_button": "Start Orchestration",
-        "triggering": "Triggering..."
+        "triggering": "Triggering...",
+        "run_failed": "Failed to start the run."
       },
       "removeSource": "Remove source"
     }
@@ -746,7 +747,8 @@
       "title": "Something went wrong",
       "message": "An unexpected error has occurred and the application was unable to continue.",
       "home": "Go to Home"
-    }
+    },
+    "briefings_disabled": "Briefings are switched off."
   },
   "shell": {
     "brandLabel": "Povzetkar Dashboard",

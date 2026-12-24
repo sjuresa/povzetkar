@@ -281,7 +281,7 @@ public class TopicApiResource extends BaseApiResource {
             content = @Content(mediaType = MediaType.APPLICATION_JSON, schema = @Schema(implementation = BackgroundJobDTO.class))
     )
     @APIResponse(responseCode = "404", description = "Topic not found")
-    @APIResponse(responseCode = "409", description = "Conflict or already running")
+    @APIResponse(responseCode = "409", description = "Conflict or already running; BRIEFINGS_DISABLED while briefings are switched off")
     @Parameter(name = "id", in = ParameterIn.PATH, required = true, description = "The ID of the topic to trigger", schema = @Schema(type = SchemaType.INTEGER))
     public Response triggerTopicRun(@PathParam("id") Long id, @Context UriInfo uriInfo) {
         User user = getAuthenticatedUser();
