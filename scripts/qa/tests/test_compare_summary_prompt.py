@@ -108,6 +108,49 @@ class RunTest(unittest.TestCase):
             self.assertEqual([c.args[3] for c in generate.call_args_list], [CASE["sourceUrl"]] * 2)
 
 
+class ClaudeTargetTest(unittest.TestCase):
+    """POV-255: --target claude writes both summaries with the local CLI; URL-only cases stay on Gemini."""
+
+    def _run(self, case, env):
+        with tempfile.TemporaryDirectory() as tmp:
+            cases = Path(tmp, "cases.json")
+            cases.write_text(json.dumps([case]), encoding="utf-8")
+            out = Path(tmp, "out")
+            outcome = cmp.claude_cli.Outcome(cmp.claude_cli.OK, text="claude summary", model="m")
+            with mock.patch.dict("os.environ", env, clear=True), \
+                    mock.patch.object(cmp, "prompt_at", return_value="OLD {{title}}"), \
+                    mock.patch.object(cmp, "current_prompt", return_value="NEW {{title}}"), \
+                    mock.patch.object(cmp.claude_cli, "run", return_value=outcome) as claude, \
+                    mock.patch.object(cmp, "generate", return_value="gemini summary") as gemini:
+                with redirect_stdout(io.StringIO()):
+                    code = cmp.main(["run", "--cases", str(cases), "--base-ref", "abc", "--out", str(out),
+                                     "--target", "claude"])
+                text = Path(out, f"{case['contentItemId']}.md").read_text(encoding="utf-8")
+            return code, claude, gemini, text
+
+    def test_transcript_case_uses_the_cli_without_a_gemini_key(self):
+        code, claude, gemini, text = self._run(CASE, {})
+        self.assertEqual(code, 0)
+        self.assertEqual([c.args[0] for c in claude.call_args_list], ["OLD A title", "NEW A title"])
+        gemini.assert_not_called()
+        self.assertIn("Generated with: Claude CLI", text)
+
+    def test_url_only_case_goes_to_gemini_and_is_marked(self):
+        code, claude, gemini, text = self._run(CASE | {"transcript": ""}, {"GEMINI_API_KEY": "secret"})
+        claude.assert_not_called()
+        self.assertEqual(gemini.call_count, 2)
+        self.assertIn("Gemini (URL-only case)", text)
+
+    def test_url_only_case_without_gemini_key_fails(self):
+        with self.assertRaises(SystemExit):
+            self._run(CASE | {"transcript": ""}, {})
+
+    def test_a_failed_cli_call_ends_the_run(self):
+        failed = cmp.claude_cli.Outcome(cmp.claude_cli.STOP, reason="CLI error: usage limit")
+        with self.assertRaises(SystemExit):
+            cmp.generate_claude("p", run=lambda prompt, model=None: failed)
+
+
 class ExportTest(unittest.TestCase):
     def test_a_video_without_stored_transcript_is_exported_with_an_empty_one(self):
         summary = {"data": {"title": "T", "sourceUrl": "https://youtu.be/x?v=1", "summaryText": "S"}}

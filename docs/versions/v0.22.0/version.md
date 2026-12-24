@@ -23,6 +23,7 @@
 | POV-243 — RAG step 2: semantic search over summaries | [walkthrough](POV-243-walkthrough.md) |
 | POV-244 — Backlog cleanup: decide every entry of improvements.md | [walkthrough](POV-244-walkthrough.md) |
 | POV-254 — RAG: embeddings for transcripts, searchable as verbatim source passages | [walkthrough](POV-254-walkthrough.md) |
+| POV-255 — Video summaries by a local Claude CLI script instead of the Gemini API; briefings off | [walkthrough](POV-255-walkthrough.md) |
 
 ## Carry-Forward Review
 

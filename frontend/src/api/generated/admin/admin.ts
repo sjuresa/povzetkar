@@ -393,10 +393,15 @@ export type postApiV1AdminJobsTriggerResponse403 = {
   status: 403
 }
 
+export type postApiV1AdminJobsTriggerResponse409 = {
+  data: void
+  status: 409
+}
+
 export type postApiV1AdminJobsTriggerResponseSuccess = (postApiV1AdminJobsTriggerResponse202) & {
   headers: Headers;
 };
-export type postApiV1AdminJobsTriggerResponseError = (postApiV1AdminJobsTriggerResponse400 | postApiV1AdminJobsTriggerResponse401 | postApiV1AdminJobsTriggerResponse403) & {
+export type postApiV1AdminJobsTriggerResponseError = (postApiV1AdminJobsTriggerResponse400 | postApiV1AdminJobsTriggerResponse401 | postApiV1AdminJobsTriggerResponse403 | postApiV1AdminJobsTriggerResponse409) & {
   headers: Headers;
 };
 
@@ -768,10 +773,15 @@ export type postApiV1AdminJobsIdRestartResponse404 = {
   status: 404
 }
 
+export type postApiV1AdminJobsIdRestartResponse409 = {
+  data: void
+  status: 409
+}
+
 export type postApiV1AdminJobsIdRestartResponseSuccess = (postApiV1AdminJobsIdRestartResponse202) & {
   headers: Headers;
 };
-export type postApiV1AdminJobsIdRestartResponseError = (postApiV1AdminJobsIdRestartResponse400 | postApiV1AdminJobsIdRestartResponse401 | postApiV1AdminJobsIdRestartResponse403 | postApiV1AdminJobsIdRestartResponse404) & {
+export type postApiV1AdminJobsIdRestartResponseError = (postApiV1AdminJobsIdRestartResponse400 | postApiV1AdminJobsIdRestartResponse401 | postApiV1AdminJobsIdRestartResponse403 | postApiV1AdminJobsIdRestartResponse404 | postApiV1AdminJobsIdRestartResponse409) & {
   headers: Headers;
 };
 

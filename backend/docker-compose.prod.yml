@@ -39,6 +39,14 @@ services:
       - TRANSCRIPT_PROXY_URL=${TRANSCRIPT_PROXY_URL:-https://proxy.invalid}
       - POVZETKAR_API_KEY=${POVZETKAR_API_KEY:-}
       - POVZETKAR_API_KEY_USER_EMAIL=${POVZETKAR_API_KEY_USER_EMAIL:-}
+      # Summary writer key (POV-255): the local script writes video summaries through /api/v1/summary-writer;
+      # blank = writer off. Gemini summaries and briefings are on unless switched off (false).
+      - POVZETKAR_SUMMARY_WRITER_KEY=${POVZETKAR_SUMMARY_WRITER_KEY:-}
+      - POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL=${POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL:-}
+      - GEMINI_SUMMARIES_ENABLED=${GEMINI_SUMMARIES_ENABLED:-true}
+      - BRIEFINGS_ENABLED=${BRIEFINGS_ENABLED:-true}
+      # Videos shorter than this many minutes get no transcript (application.properties default 3)
+      - TRANSCRIPT_THRESHOLD_MINUTES=${TRANSCRIPT_THRESHOLD_MINUTES:-3}
       # Summary embeddings catch-up (POV-242, ADR-0014): defaults to in-stack Ollama; switch OLLAMA_BASE_URL
       # to point at an external private-LAN or GPU host without code changes.
       - EMBEDDING_ENABLED=${EMBEDDING_ENABLED:-true}

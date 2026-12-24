@@ -9,6 +9,7 @@ export * from './orchestrator/orchestrator';
 export * from './public-insight-resolver/public-insight-resolver';
 export * from './roles/roles';
 export * from './search/search';
+export * from './summary-writer/summary-writer';
 export * from './system/system';
 export * from './topics/topics';
 export * from './users/users';

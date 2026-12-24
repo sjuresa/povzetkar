@@ -6,6 +6,7 @@ import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.subscription.UniEmitter;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.context.ManagedExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,16 +26,20 @@ public class JustInTimeSummarizationScheduler {
     private final SummarizationWorker summarizationWorker;
     private final ManagedExecutor managedExecutor;
     private final Clock clock;
+    private final boolean geminiSummariesEnabled;
 
     @Inject
     public JustInTimeSummarizationScheduler(VideoSummaryService videoSummaryService,
                                             SummarizationWorker summarizationWorker,
                                             ManagedExecutor managedExecutor,
-                                            Clock clock) {
+                                            Clock clock,
+                                            @ConfigProperty(name = "povzetkar.gemini.summaries.enabled")
+                                            boolean geminiSummariesEnabled) {
         this.videoSummaryService = videoSummaryService;
         this.summarizationWorker = summarizationWorker;
         this.managedExecutor = managedExecutor;
         this.clock = clock;
+        this.geminiSummariesEnabled = geminiSummariesEnabled;
     }
 
     /** Summarizes the items; {@code context} states how (POV-222: automatic run or manual per-item job). */
@@ -87,6 +92,11 @@ public class JustInTimeSummarizationScheduler {
             return;
         }
 
+        if (!geminiSummariesEnabled) {
+            executeWithoutGemini(batch, currentItem, index);
+            return;
+        }
+
         GenAiClient client;
         try {
             // 1. Block and acquire the client.
@@ -123,6 +133,28 @@ public class JustInTimeSummarizationScheduler {
             logger.error("An error occurred during the summarization of item id: {}", currentItem.id, e);
         } finally {
             // Decrement latch for this item, regardless of summarization success/failure.
+            if (batch.latch().decrementAndGet() == 0) {
+                batch.emitter().complete(null);
+            }
+        }
+    }
+
+    /**
+     * POV-255: with Gemini summaries off no client is acquired (no cooldown wait per item) and the items run one after
+     * another — the next item is submitted only after this one finished. Without the cooldown that spaced them, every
+     * item of the batch would otherwise be submitted at once and hold executor threads while the transcript pacer
+     * blocks them.
+     */
+    private void executeWithoutGemini(Batch batch, ContentItem currentItem, int index) {
+        try {
+            summarizationWorker.summarize(null, currentItem, batch.date(), batch.context());
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            logger.error("An error occurred during the processing of item id: {}", currentItem.id, e);
+        } finally {
+            scheduleNext(batch, index + 1);
             if (batch.latch().decrementAndGet() == 0) {
                 batch.emitter().complete(null);
             }

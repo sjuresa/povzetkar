@@ -9,7 +9,9 @@ are not touched. Cases and outputs are private data: keep them outside this repo
   run     Generate the old and the new summary per case.
 
 Keys come from environment variables (POVZETKAR_API_KEY, GEMINI_API_KEY) and are sent only as headers. Gemini is
-called with its default generation settings, as the application does. Transient HTTP errors (429, 5xx) are retried
+called with its default generation settings, as the application does. With --target claude (POV-255) the summaries
+come from the local Claude Code CLI (scripts/claude_cli.py, the summary writer's call); a case without a transcript
+still goes to Gemini (the CLI cannot watch a video) and is marked as such, and only then is GEMINI_API_KEY needed. Transient HTTP errors (429, 5xx) are retried
 with waits; a case whose output file exists is skipped, so a rerun continues where a failed run stopped.
 """
 
@@ -25,6 +27,11 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+# scripts/ holds claude_cli.py, shared with the summary writer
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import claude_cli  # noqa: E402
 
 PROMPT_PATH = "backend/src/main/resources/video_summary_prompt.txt"
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -104,6 +111,13 @@ def generate(model: str, key: str, prompt: str, video_url: str = "") -> str:
     return answer_text(_send(gemini_request(model, key, prompt, video_url), timeout=600))
 
 
+def generate_claude(prompt: str, model: str | None = None, run=None) -> str:
+    outcome = (run or claude_cli.run)(prompt, model=model)
+    if outcome.kind != claude_cli.OK:
+        raise SystemExit(f"Claude CLI: {outcome.kind} ({outcome.reason})")
+    return outcome.text
+
+
 def _key(name: str) -> str:
     value = os.environ.get(name)
     if not value:
@@ -128,7 +142,7 @@ def cmd_export(args) -> int:
 
 
 def cmd_run(args) -> int:
-    key = _key("GEMINI_API_KEY")
+    writer = getattr(args, "target", "gemini")
     old_template, new_template = prompt_at(args.base_ref), current_prompt()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -138,12 +152,21 @@ def cmd_run(args) -> int:
             print(f"{case['contentItemId']}: already written, skipped (delete the file to redo it)")
             continue
         video_url = "" if (case.get("transcript") or "").strip() else case.get("sourceUrl") or ""
-        old = generate(args.model, key, fill_template(old_template, case), video_url)
-        new = generate(args.model, key, fill_template(new_template, case), video_url)
+        if writer == "claude" and not video_url:
+            old = generate_claude(fill_template(old_template, case), args.claude_model)
+            new = generate_claude(fill_template(new_template, case), args.claude_model)
+            source = "Claude CLI"
+        else:
+            # the key is read only when a case actually goes to Gemini
+            key = _key("GEMINI_API_KEY")
+            old = generate(args.model, key, fill_template(old_template, case), video_url)
+            new = generate(args.model, key, fill_template(new_template, case), video_url)
+            source = "Gemini (URL-only case)" if writer == "claude" else "Gemini"
         text = (f"# {case['contentItemId']} — {case.get('title', '')}\n\n"
+                f"Generated with: {source}\n\n"
                 f"## Old prompt ({args.base_ref})\n\n{old}\n\n## New prompt (working tree)\n\n{new}\n")
         target.write_text(text, encoding="utf-8")
-        print(f"{case['contentItemId']}: written")
+        print(f"{case['contentItemId']}: written ({source})")
     return 0
 
 
@@ -159,9 +182,13 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--base-ref", required=True, help="git ref with the old prompt, e.g. the task's base commit")
     run.add_argument("--out", required=True, help="output directory (private)")
     run.add_argument("--model", default="gemini-3.8-flash", help="the model of application.properties")
+    run.add_argument("--target", choices=("gemini", "claude"), default="gemini",
+                     help="who writes the summaries; claude = the local Claude Code CLI (POV-255)")
+    run.add_argument("--claude-model", default=None, help="optional --model for the Claude CLI")
     args = parser.parse_args(argv)
     if args.command == "run":
-        _key("GEMINI_API_KEY")
+        if args.target == "gemini":
+            _key("GEMINI_API_KEY")
         return cmd_run(args)
     return cmd_export(args)
 

@@ -116,3 +116,13 @@ Slovenian plural forms added for the existing key `briefingDetail.sourcesCount` 
 | two | {{count}} analizirana vira |
 | few | {{count}} analizirani viri |
 | other | {{count}} analiziranih virov |
+
+## POV-255 — Briefings switched off
+
+Two new keys; no other UI text changed. The server's English `detail` is not shown (rule in `util/apiError.ts`):
+the SPA maps the error code `BRIEFINGS_DISABLED` to a translated text.
+
+| Key | EN | SL |
+| --- | --- | --- |
+| `errors.briefings_disabled` | Briefings are switched off. | Dnevni pregledi so izklopljeni. |
+| `topics.form.trigger_modal.run_failed` | Failed to start the run. | Zagona ni bilo mogoče začeti. |

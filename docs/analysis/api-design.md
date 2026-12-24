@@ -31,14 +31,17 @@ when the two drift ([RUNBOOK](../RUNBOOK.md) §8.3). When a task changes a conve
     `status`, `detail`, plus a machine-readable `errorCode` and an optional `fieldErrors` array
     (`{ "field": "...", "message": "..." }`) for form binding. Produced by the mappers in `api.exceptionmapper`.
 *   **Authentication:** a browser session from Google sign-in (OIDC) in an HTTP-only session cookie
-    (`SameSite=Lax`), or an optional `X-API-Key` header that grants a read-only identity. An unauthenticated XHR
+    (`SameSite=Lax`), or an optional `X-API-Key` header that grants a read-only identity, or an optional
+    `X-Summary-Writer-Key` header (POV-255, ADR-0016) valid only under `/api/v1/summary-writer`. An unauthenticated XHR
     request returns `401 Unauthorized` (`security.XhrAuthenticationChallenge`); a browser navigation is redirected to
-    the Google sign-in.
+    the Google sign-in. Summary-writer paths always answer `401` without a valid writer key, never the redirect.
 *   **Authorization:** permission-based (PBAC): an endpoint that reads or changes domain data requires a permission
     (`@RolesAllowed` on the `Permission` constants); a missing permission returns `403 Forbidden`. The exceptions are
     public endpoints (`@PermitAll`: `/api/v1/public/resolve/{uuid}` and `/api/v1/system/metadata`) and self-service endpoints that need
     only a signed-in user (`@Authenticated` or `Permission.ROLE_USER`: `/api/v1/users/me` and its onboarding state,
-    the user's own jobs `/api/v1/jobs`, the SSE stream). The read-only API key cannot call a mutating method.
+    the user's own jobs `/api/v1/jobs`, the SSE stream). The read-only API key cannot call a mutating method. The
+    summary writer key holds only `SUMMARY_WRITE` (not even the admin role has it) and is refused (`403`) outside its
+    prefix; every other identity is refused (`403`) on it (`security.SummaryWriterPathPolicy`).
 *   **Date/time format:** ISO-8601 (`YYYY-MM-DD`, `YYYY-MM-DDTHH:mm:ssZ`).
 *   **Lists, filters and sorting:** paginated lists take `?page=0&size=20` (0-based; `size` clamped to 1–100,
     `ApiConstants.MAX_PAGE_SIZE`); filters combine with **logical AND**; sorting repeats the parameter
@@ -65,7 +68,10 @@ when the two drift ([RUNBOOK](../RUNBOOK.md) §8.3). When a task changes a conve
     (`service.EventBroadcaster`).
 *   **GenAI calls:** summaries and briefings are produced by background processing, never inside a request. A failed
     item gets a failure or retry status and does not stop the run; a briefing is built from the summaries that
-    exist.
+    exist. Since POV-255 each can be switched off (both on by default): with Gemini summaries off, video summaries are
+    written outside the app by a local script through `/api/v1/summary-writer` (a video with a transcript waits as
+    `PENDING`; no new status value); with briefings off, every briefing-only trigger answers `409` with `errorCode`
+    `BRIEFINGS_DISABLED`. The writer API also works while Gemini summaries are on.
 *   **Processing status:** `model.ProcessingStatus` (`PENDING`, `COMPLETED`, `FAILED`, `RETRY_LATER`, `IGNORED`,
     `SKIPPED_TOO_SHORT`) is a status, not a strict state machine: background processing and admin overrides set it.
 
@@ -92,6 +98,7 @@ are not renamed or removed without a matching frontend change and the versioning
 ## 2. Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 2.1     | December 24, 2026 | Povzetkar AI | Summary writer key and path rule, summaries written outside the app, `BRIEFINGS_DISABLED` (POV-255). |
 | 2.0     | December 5, 2026 | Povzetkar AI | Reduced to the API conventions (POV-231): the v0.11 endpoint catalogue (§2–§3) removed — the endpoints are the generated OpenAPI document; every convention checked against the code and restated as implemented (cookie `SameSite=Lax` + read-only API key, `428` without `If-Match`, optional idempotency key, real job and processing states, 404 for foreign topics/briefings); soft delete, ETag caching, the GenAI timeout rule and response-time budgets removed (not implemented). |
 | 1.3.1   | April 01, 2026 | Povzetkar AI | Added `GET /api/v1/summaries` and exposed `summaryId` in DTOs. |
 | 1.3     | April 01, 2026 | Povzetkar AI | Added Section 3.9 for Individual Summary Sharing (POV-172). |

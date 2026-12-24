@@ -37,7 +37,8 @@ migrated database by `scripts/qa/gen-er-diagram.py` and checked in CI, so it can
 - **Processing state.** `content_items.processing_status` (the `processing_status_enum` type) is the item's pipeline
   state — waiting, done, failed, to be retried, ignored or skipped. The values are defined by the migrations and the
   Java enum `ProcessingStatus`. Video items carry the transcript-retry state (`transcript_attempts`,
-  `next_transcript_attempt_at`, V38).
+  `next_transcript_attempt_at`, V38). A video waiting for the summary writer has no status of its
+  own: it is `PENDING` or `RETRY_LATER` with a non-blank transcript and no summary (ADR-0016).
 - **Public sharing.** A shared summary or briefing has a random `uuid` (V25 briefings, V26 summaries); unsharing
   clears it. The UUID is the capability in the public link.
 - **Onboarding.** `user_onboarding` (V36) holds one row per user with the guide's progress.
@@ -60,6 +61,7 @@ migrated database by `scripts/qa/gen-er-diagram.py` and checked in CI, so it can
 
 | Version | Date               | Author       | Changes                                                                                                                                                     |
 |---------|--------------------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 2.3     | December 24, 2026  | Povzetkar AI | POV-255 (ADR-0016, no schema change): the waiting state of the summary writer. |
 | 2.2     | December 23, 2026  | Povzetkar AI | POV-254 (V40, ADR-0015): `transcript_chunks` (passages with time span, text, `vector(768)` embedding, attempt counter; cascade with the item) and `content_items.transcript_chunked_at` with partial queue indexes; ER diagram regenerated. |
 | 2.1     | December 17, 2026  | Povzetkar AI | POV-242 (V39, ADR-0014): `summaries.embedding` resized to `vector(768)` with HNSW cosine-distance index (`idx_summaries_embedding_hnsw`) and partial catch-up index (`idx_summaries_embedding_missing`); ER diagram regenerated. |
 | 2.0     | December 5, 2026   | Povzetkar AI | Reduced to an overview (POV-231): the diagram is generated from the migrated schema (`er-diagram.md`, checked in CI); hand-written ER diagram, custom types and table definitions removed — the Flyway migrations are the source of truth. |

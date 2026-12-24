@@ -213,7 +213,8 @@ class ScheduledOrchestrationIntegrationTest {
                         RetentionService.class.getName() + "#purgeOldAuditLogs",
                         IdempotencyCleanupTask.class.getName() + "#cleanupOldIdempotencyRequests",
                         SummaryEmbeddingCatchupService.class.getName() + "#runCatchup",
-                        TranscriptChunkCatchupService.class.getName() + "#runCatchup"),
+                        TranscriptChunkCatchupService.class.getName() + "#runCatchup",
+                        SummaryWriterMetrics.class.getName() + "#refresh"),
                 jobs.stream().map(Trigger::getMethodDescription).collect(Collectors.toSet()));
         // the ${...} crons of every job (incl. retention and enrichment) parse - without asserting their values
         jobs.forEach(job -> assertNotNull(job.getNextFireTime(), job.getId()));

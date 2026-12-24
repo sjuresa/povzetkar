@@ -7,7 +7,7 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import org.hibernate.exception.ConstraintViolationException;
+import com.povzetkar.quarkus.util.PersistenceExceptions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -56,7 +56,7 @@ public class ApiKeyUsageService {
         try {
             updateOrCreateUsageTransactional(apiKeyName, counterType);
         } catch (PersistenceException e) {
-            if (e.getCause() instanceof ConstraintViolationException) {
+            if (PersistenceExceptions.isConstraintViolation(e)) {
                 logger.warn("Race condition detected when creating ApiKeyUsage for {}. Retrying operation.", apiKeyName);
                 // Retry the operation. This time, the record will exist.
                 updateOrCreateUsageTransactional(apiKeyName, counterType);

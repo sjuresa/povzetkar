@@ -12,7 +12,8 @@ import java.util.function.Consumer;
  */
 public class RolePermissionsMap {
 
-    private static final Set<Permission> ADMIN_PERMISSIONS = EnumSet.allOf(Permission.class);
+    // POV-255: everything except the summary writer's permission, which only the writer key's identity holds
+    private static final Set<Permission> ADMIN_PERMISSIONS = EnumSet.complementOf(EnumSet.of(Permission.SUMMARY_WRITE));
 
     private RolePermissionsMap() {
         // Utility class, do not instantiate
@@ -42,11 +43,14 @@ public class RolePermissionsMap {
             Permission.CONTENT_ITEM_VIEW,
             Permission.SOURCE_VIEW);
 
+    private static final Set<Permission> SUMMARY_WRITER_PERMISSIONS = EnumSet.of(Permission.SUMMARY_WRITE);
+
     private static final Map<String, Set<Permission>> ROLE_PERMISSIONS = Map.of(
             Permission.ROLE_ADMIN, ADMIN_PERMISSIONS,
             Permission.ROLE_USER, USER_PERMISSIONS,
             Permission.ROLE_DEMO, DEMO_PERMISSIONS,
-            Permission.ROLE_API_READONLY, API_READONLY_PERMISSIONS);
+            Permission.ROLE_API_READONLY, API_READONLY_PERMISSIONS,
+            Permission.ROLE_SUMMARY_WRITER, SUMMARY_WRITER_PERMISSIONS);
 
     /**
      * Resolves the granular permissions for a given system role.

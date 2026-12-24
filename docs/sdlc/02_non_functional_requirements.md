@@ -58,7 +58,10 @@ IDs are stable: an entry is restated, never renumbered.
     embedding catch-up (POV-242, ADR-0014: isolated from summarisation with zero `GenAiPool` usage, immediate abort on
     Ollama availability errors, and item-by-item fallback on non-availability sub-batch errors), and the separate
     transcript chunk catch-up (POV-254, ADR-0015: a chunk leaves the queue after 3 failed attempts, a probe call tells
-    faulty chunks from a faulty runner, so rejected chunks cannot block the remaining transcripts).*
+    faulty chunks from a faulty runner, so rejected chunks cannot block the remaining transcripts), and the summary
+    writer (POV-255, ADR-0016: with Gemini summaries off, a video waits as `PENDING`; the local script tries a
+    timeout or an empty answer once more, then reports the video, which ends `FAILED` at once; errors not caused by the video stop the run
+    without touching any video).*
 *   **R-3 (Data Durability):** The database is backed up daily to storage outside the production host. *Status: Met —
     confirmed by the operator on 2026-12-05 (POV-231); the backup runs outside this repository.*
 *   **R-4 (Load Spikes):** Ingestion spikes must not crash the system: work is queued and processed as resources become
@@ -75,12 +78,14 @@ IDs are stable: an entry is restated, never renumbered.
     ([ADR-0012](../adr/0012-cloudflare-tunnel-only-edge.md), [ADR-0014](../adr/0014-summary-embeddings-and-local-ollama.md)). *Status: Met (restated in POV-214; the original wording
     required TLS between all internal services).*
 *   **SEC-2 (Secrets):** Credentials and API keys for external services (database, Google sign-in, YouTube, GenAI,
-    transcript proxy) come only from the environment and are never stored in the database or the repository.
+    transcript proxy) and the app's own keys (read-only API key, summary writer key) come only from the environment and are never stored in the database or the repository.
     *Status: Met — `application.properties` reads them from environment variables; the database holds no secret
     (`api_key_usage` stores key names and counts only). (Restated in POV-231; the original wording required encrypting
     API keys stored in the database.)*
 *   **SEC-3 (Authentication & Authorization):** Users authenticate through a standard protocol and every endpoint is
-    authorized. *Status: Met — Google sign-in (OIDC) with a session cookie, an optional read-only API key, and
+    authorized. *Status: Met — Google sign-in (OIDC) with a session cookie, an optional read-only API key, an optional
+    summary writer key valid only on its own path prefix (POV-255; a global policy keeps every other identity off
+    that prefix), and
     permission-based access control on the domain endpoints; public share links and system metadata are `@PermitAll`
     and the user's own profile, jobs and event stream need only a signed-in user (`api-design.md` §1); per-user
     instance scoping (`api-design.md` §1.2).*
@@ -102,6 +107,7 @@ IDs are stable: an entry is restated, never renumbered.
 
 | Version | Date | Author | Changes |
 | :--- | :--- | :--- | :--- |
+| 2.5 | December 24, 2026 | Povzetkar AI | R-2, SEC-2 and SEC-3: summary writer and its key (POV-255, ADR-0016). |
 | 2.4 | December 23, 2026 | Povzetkar AI | R-2: transcript chunk catch-up with attempt limit and probe (POV-254, ADR-0015). |
 | 2.3 | December 19, 2026 | Povzetkar AI | SC-2 and R-1: `US-RAG-001…004` marked as deferred (POV-243). |
 | 2.2 | December 17, 2026 | Povzetkar AI | R-2 and SEC-1: decoupled periodic summary embedding catch-up and internal-network Ollama service (POV-242, ADR-0014). |

@@ -237,7 +237,8 @@
         "preview_only_label": "Samo predogled",
         "preview_only_tip": "Samo pridobi elemente, ne generiraj povzetkov",
         "submit_button": "Zaženi orkestracijo",
-        "triggering": "Sprožanje..."
+        "triggering": "Sprožanje...",
+        "run_failed": "Zagona ni bilo mogoče začeti."
       },
       "removeSource": "Odstrani vir"
     }
@@ -755,7 +756,8 @@
       "title": "Nekaj je šlo narobe",
       "message": "Prišlo je do nepričakovane napake in aplikacija ne more nadaljevati.",
       "home": "Na začetno stran"
-    }
+    },
+    "briefings_disabled": "Dnevni pregledi so izklopljeni."
   },
   "shell": {
     "brandLabel": "Povzetkar – Nadzorna plošča",
