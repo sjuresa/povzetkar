@@ -84,7 +84,7 @@ public class SummaryWriterResource {
     @PUT
     @Path("/videos/{id}/summary")
     @Consumes(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Store the summary of a waiting video", description = "The video becomes COMPLETED; the summary is dated on its publish day (UTC).")
+    @Operation(summary = "Store the summary of a waiting video", description = "The video becomes COMPLETED; the summary is dated as a scheduled run would date it: today for a video published today (UTC), otherwise yesterday.")
     @APIResponse(responseCode = "201", description = "Stored")
     @APIResponse(responseCode = "400", description = "Invalid body")
     @APIResponse(responseCode = "404", description = "Not a video of the key user's topics")

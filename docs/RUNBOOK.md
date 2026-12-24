@@ -1233,7 +1233,7 @@ already has a summary or does not wait; 404 outside the key user's topics), `POS
 video becomes `FAILED` with `SUMMARY_WRITER_FAILED` and the reason; same 409/404 guards).
 
 **Running the script:** `python scripts/summary_writer.py [--limit 10] [--max-videos N] [--timeout 900]` with
-`POVZETKAR_SUMMARY_WRITER_URL` (API base, ending in `/api/v1`) and `POVZETKAR_SUMMARY_WRITER_KEY` set;
+`POVZETKAR_SUMMARY_WRITER_URL` (API base, ending in `/api/v1`; `https`, plain `http` only for localhost) and `POVZETKAR_SUMMARY_WRITER_KEY` set;
 `SUMMARY_WRITER_MODEL` optionally picks the CLI model. One instance at a time (an OS lock on a file in the temp directory,
 released when the process ends, also after a crash or a shutdown). Exit codes: 0 done or another instance running, 2 stopped by the CLI (usage limit, sign-in,
 unknown output — the next run retries), 3 API error, 4 configuration missing. A timeout or an empty answer is tried

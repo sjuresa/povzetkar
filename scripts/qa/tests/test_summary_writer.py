@@ -210,6 +210,30 @@ class MainTest(unittest.TestCase):
         with unittest.mock.patch.dict(os.environ, env, clear=True):
             self.assertEqual(summary_writer.main([]), 4)
 
+    def _main_with(self, url, *argv):
+        env = {"POVZETKAR_SUMMARY_WRITER_URL": url, "POVZETKAR_SUMMARY_WRITER_KEY": "k"}
+        with unittest.mock.patch.dict(os.environ, env, clear=True), \
+                unittest.mock.patch.object(summary_writer, "write_summaries") as run:
+            code = summary_writer.main(list(argv))
+        return code, run
+
+    def test_remote_plain_http_is_refused_before_the_key_is_sent(self):
+        code, run = self._main_with("http://povzetkar.example/api/v1")
+        self.assertEqual(code, 4)
+        run.assert_not_called()
+
+    def test_https_and_local_http_are_accepted(self):
+        self.assertTrue(summary_writer._safe_url("https://povzetkar.example/api/v1"))
+        self.assertTrue(summary_writer._safe_url("http://localhost:8080/api/v1"))
+        self.assertFalse(summary_writer._safe_url("http://localhost.evil.example/api/v1"))
+        self.assertFalse(summary_writer._safe_url("ftp://povzetkar.example/api/v1"))
+
+    def test_nonpositive_timeout_is_a_configuration_error(self):
+        for argv in (["--timeout", "0"], ["--timeout", "-5"], ["--limit", "0"], ["--max-videos", "-1"]):
+            code, run = self._main_with("https://povzetkar.example/api/v1", *argv)
+            self.assertEqual(code, 4, argv)
+            run.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

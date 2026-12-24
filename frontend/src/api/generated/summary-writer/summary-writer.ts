@@ -354,7 +354,7 @@ export const getPutApiV1SummaryWriterVideosIdSummaryUrl = (id: number,) => {
 }
 
 /**
- * The video becomes COMPLETED; the summary is dated on its publish day (UTC).
+ * The video becomes COMPLETED; the summary is dated as a scheduled run would date it: today for a video published today (UTC), otherwise yesterday.
  * @summary Store the summary of a waiting video
  */
 export const putApiV1SummaryWriterVideosIdSummary = async (id: number,
@@ -408,7 +408,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutApiV1SummaryWriterVideosIdSummaryMutationVariables = {id: number;data: SummaryWriterSummaryRequest}
 
     /**
- * The video becomes COMPLETED; the summary is dated on its publish day (UTC).
+ * The video becomes COMPLETED; the summary is dated as a scheduled run would date it: today for a video published today (UTC), otherwise yesterday.
  * @summary Store the summary of a waiting video
  */
 export const usePutApiV1SummaryWriterVideosIdSummary = <TError = void,

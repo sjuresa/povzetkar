@@ -26,6 +26,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -203,6 +204,13 @@ def _store(api: Api, video: int, outcome) -> int | None:
         return e.status
 
 
+def _safe_url(base_url: str) -> bool:
+    parsed = urllib.parse.urlsplit(base_url)
+    if parsed.scheme == "https":
+        return bool(parsed.hostname)
+    return parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1", "::1")
+
+
 def _fail(api: Api, video: int, reason: str) -> int | None:
     try:
         return api.fail(video, reason)
@@ -223,6 +231,12 @@ def main(argv: list[str] | None = None) -> int:
     key = os.environ.get("POVZETKAR_SUMMARY_WRITER_KEY", "").strip()
     if not base_url or not key:
         print("POVZETKAR_SUMMARY_WRITER_URL and POVZETKAR_SUMMARY_WRITER_KEY must be set")
+        return 4
+    if not _safe_url(base_url):
+        print("POVZETKAR_SUMMARY_WRITER_URL must use https (plain http only for localhost): the key travels in a header")
+        return 4
+    if args.timeout <= 0 or args.limit <= 0 or args.max_videos < 0:
+        print("--timeout and --limit must be positive, --max-videos zero or positive")
         return 4
     model = os.environ.get("SUMMARY_WRITER_MODEL", "").strip() or None
 

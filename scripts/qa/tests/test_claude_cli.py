@@ -111,6 +111,15 @@ class RunTest(unittest.TestCase):
         for pipe in (process.stdin, process.stdout, process.stderr):
             pipe.close.assert_called_once_with()
 
+    def test_interruption_kills_the_process_tree_and_propagates(self):
+        popen, process = self._popen()
+        process.communicate.side_effect = KeyboardInterrupt()
+        with mock.patch.object(claude_cli.shutil, "which", return_value="/bin/claude"), \
+                mock.patch.object(claude_cli, "_kill_tree") as kill:
+            with self.assertRaises(KeyboardInterrupt):
+                claude_cli.run("p", timeout=1, environ={}, popen=popen)
+        kill.assert_called_once_with(process)
+
     def test_an_empty_environment_stays_empty(self):
         popen, _ = self._popen(_answer())
         with mock.patch.object(claude_cli.shutil, "which", return_value="/bin/claude"), \

@@ -369,6 +369,33 @@ class YouTubeSummarizationStrategyTest {
         }
     }
 
+    /** POV-255: the writer reported the video FAILED while the Gemini call was in flight; its FAILED stands. */
+    @Test
+    void geminiFailsAfterTheWriterReportedTheVideo_videoStaysFailed() {
+        try (MockedStatic<QuarkusTransaction> tx = mockStatic(QuarkusTransaction.class);
+             MockedStatic<JobExecutionAudit> audit = mockStatic(JobExecutionAudit.class)) {
+            PanacheMock.mock(Summary.class);
+            PanacheMock.mock(ContentItem.class);
+            Mockito.when(Summary.findByContentId(1L)).thenReturn(null);
+            Content content = mock(Content.class);
+            when(contentCreationService.createContentForVideo(eq(mockVideo), any(ProcessingContext.class))).thenReturn(content);
+            when(videoSummaryService.generateContent(eq(mockClient), eq(content), anyString(), anyString(), anyString()))
+                    .thenAnswer(i -> {
+                        mockVideo.processingStatus = ProcessingStatus.FAILED;
+                        mockVideo.errorCode = ContentProcessingError.SUMMARY_WRITER_FAILED.name();
+                        throw new ApiException(503, "unavailable", null);
+                    });
+            Mockito.when(ContentItem.findById(1L)).thenReturn(mockVideo);
+            mockTransactions(tx);
+
+            assertFalse(strategy.summarize(mockClient, mockVideo, mockOrchestrationDate, runContext));
+
+            assertEquals(ProcessingStatus.FAILED, mockVideo.processingStatus);
+            assertEquals(ContentProcessingError.SUMMARY_WRITER_FAILED.name(), mockVideo.errorCode);
+            audit.verify(() -> JobExecutionAudit.logItem(anyLong(), anyString(), eq(ProcessingStatus.RETRY_LATER), anyString()), never());
+        }
+    }
+
     @Test
     void testSummarize_success() {
         try (MockedStatic<QuarkusTransaction> tx = mockStatic(QuarkusTransaction.class);

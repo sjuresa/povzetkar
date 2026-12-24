@@ -59,8 +59,8 @@ IDs are stable: an entry is restated, never renumbered.
     Ollama availability errors, and item-by-item fallback on non-availability sub-batch errors), and the separate
     transcript chunk catch-up (POV-254, ADR-0015: a chunk leaves the queue after 3 failed attempts, a probe call tells
     faulty chunks from a faulty runner, so rejected chunks cannot block the remaining transcripts), and the summary
-    writer (POV-255, ADR-0016: with Gemini summaries off, a video waits as `PENDING`; the local script reports a
-    failure per video and the video ends `FAILED` after 3 reports; errors not caused by the video stop the run
+    writer (POV-255, ADR-0016: with Gemini summaries off, a video waits as `PENDING`; the local script tries a
+    timeout or an empty answer once more, then reports the video, which ends `FAILED` at once; errors not caused by the video stop the run
     without touching any video).*
 *   **R-3 (Data Durability):** The database is backed up daily to storage outside the production host. *Status: Met —
     confirmed by the operator on 2026-12-05 (POV-231); the backup runs outside this repository.*

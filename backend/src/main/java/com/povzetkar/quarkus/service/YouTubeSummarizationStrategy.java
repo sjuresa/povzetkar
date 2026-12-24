@@ -393,13 +393,16 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
     private void updateStatusInNewTransaction(Long videoId, String title, ProcessingStatus status, ContentProcessingError errorCode, String errorMessage) {
         QuarkusTransaction.requiringNew().run(() -> {
             ContentItem item = ContentItem.findById(videoId);
-            if (item != null && Summary.findByContentId(videoId) != null) {
-                // POV-255: the summary writer stored a summary while this call was in flight — its COMPLETED stands
+            boolean writerFailed = item != null && item.processingStatus == ProcessingStatus.FAILED
+                    && ContentProcessingError.SUMMARY_WRITER_FAILED.name().equals(item.errorCode);
+            if (item != null && (writerFailed || Summary.findByContentId(videoId) != null)) {
+                // POV-255: the summary writer stored a summary or reported the video while this call was in flight —
+                // its COMPLETED or FAILED stands (a FAILED video is no longer due; only the admin puts it back)
                 logger.info(
                     LogKeys.ACTION, LogKeys.GENERATE_SUMMARY,
                     LogKeys.STATUS, LogKeys.SKIPPED,
                     LogKeys.VIDEO_ID, videoId,
-                    LogKeys.REASON, "summary_stored_meanwhile"
+                    LogKeys.REASON, writerFailed ? "writer_failed_meanwhile" : "summary_stored_meanwhile"
                 );
                 return;
             }

@@ -147,6 +147,12 @@ def run(prompt: str, *, executable: str = "claude", model: str | None = None,
             _kill_tree(process)
             _close_pipes(process)
             return classify(None, "", timed_out=True)
+        except BaseException:
+            # Ctrl-C or another interruption: do not leave the CLI running (and using the subscription) after the
+            # writer has exited and released its lock
+            _kill_tree(process)
+            _close_pipes(process)
+            raise
         return classify(process.returncode, stdout, timed_out=False)
 
 
