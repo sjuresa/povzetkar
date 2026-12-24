@@ -1,0 +1,76 @@
+# 16. Video Summaries Pulled and Written by a Local Script (temporary)
+
+Date: 2026-12-24
+
+## Status
+
+Accepted (POV-255). Temporary: replaced when the MCP server (POV-252) lets each user write summaries with their own AI
+client. Changes the summary and briefing steps of the processing pipeline (architecture overview); the writer key's
+user must be ENABLED as in ADR-0008.
+
+## Context
+
+Video summaries came from the Gemini API free tier. In December 2026 it failed daily: 503 answers, then 429 once the
+quota of about 20 requests per key and day was spent, and the app retried every failed summary each hour without a
+limit (backlog Priority 1). Briefings are built from summaries with the same API. The product owner has a Claude
+subscription and runs Claude Code headless (`claude -p`) in other projects. Transcript fetching works and is not part
+of the problem.
+
+Options weighed in the definition: a host bridge called by the container (the container would call the host; a
+provider abstraction and carry-over code mostly thrown away with MCP), a message broker (a second queue next to the
+database's state), the agy CLI as a fallback (its terms forbid a raw model proxy; not used) and an API key instead of
+the subscription (recommended by the author; the product owner chose the subscription, see Consequences).
+
+## Decision
+
+- **Pull model, the database is the queue.** The app keeps fetching and storing transcripts. With
+  `povzetkar.gemini.summaries.enabled=false` (default `true`, PO decision of 2026-12-24 after Gemini answered again)
+  it makes no model call: a video with a transcript is left
+  `PENDING` and waits. A local script on a computer signed in to Claude Code (`scripts/summary_writer.py`, run on a
+  host schedule) pulls the waiting videos, writes each summary with `claude -p` and stores it. The container never calls
+  the host; no broker.
+- **Waiting rule, in one place (`SummaryWriterService.WAITING`):** a `YouTubeVideo` that is `PENDING` or
+  `RETRY_LATER`, has a non-blank transcript and no summary, and whose source is in a topic of the writer key's user.
+  No new `ProcessingStatus` value: a temporary state would have needed an enum migration, client and labels.
+- **Narrow write API (`/api/v1/summary-writer`):** `GET /videos` (cursor `after`, `limit` up to `max-batch`, each item
+  with the prompt the server fills from the deployed `video_summary_prompt.txt`), `PUT /videos/{id}/summary` (first
+  summary only, dated as a scheduled run would date it — today for a video published today in UTC, otherwise
+  yesterday, so that it reaches a briefing — the video becomes `COMPLETED`) and `POST /videos/{id}/failure`
+  (the video becomes `FAILED` with `SUMMARY_WRITER_FAILED` at once; the script tries a timeout or an empty answer once
+  more in the same run before it reports, so no failure count is stored). Both writes re-check the
+  waiting rule under a row lock; 404 for a video outside the key user's topics, 409 for one that does not wait.
+- **Own credential, least privilege:** header `X-Summary-Writer-Key`, compared as SHA-256 in constant time, acting as
+  one configured ENABLED user; role `summary-writer` with the single permission `SUMMARY_WRITE`, which not even the
+  admin role holds. A global policy keeps the writer identity on its path prefix and every other identity off it;
+  writer paths always answer 401, never the login redirect. The read-only key (POV-205) is unchanged; one key with two
+  capabilities would have weakened its read-only guarantee.
+- **Each user's summaries only with that user's subscription:** the work list holds only videos of the key user's
+  topics; videos of other users keep their transcript and wait for MCP.
+- **Hardened CLI call (`scripts/claude_cli.py`):** no tools, no MCP servers, no settings or hooks, no CLAUDE.md,
+  auto-memory, skills or plugins (`--safe-mode`; the operator's own instructions must not shape summaries), no slash
+  commands, no saved session, an empty temporary working directory, an allow-listed environment (no API keys), prompt on stdin,
+  a timeout that kills the process tree. The transcript is third-party text; without tools an injected instruction can
+  only change the summary text. Outcomes: stored, a failure of the video (timeout, prompt too long, empty answer —
+  reported), or stop (usage limit, sign-in, anything unrecognised — the run ends, the next run retries).
+- **Briefings switch** (`povzetkar.briefings.enabled`, default `true`): briefings call the Gemini API, so with Gemini summaries off they are switched off too. Every
+  briefing-only trigger answers 409 `BRIEFINGS_DISABLED`; the scheduled and combined runs skip the step.
+- **Waiting metric:** `povzetkar_summaries_awaiting` and `povzetkar_summaries_awaiting_oldest_age_seconds` (from the
+  item's creation), refreshed every 5 minutes, so a stalled script is visible.
+
+## Consequences
+
+- Summaries arrive when the writer's computer runs and the subscription has room; otherwise videos wait. No
+  fallback model.
+- **Terms:** consumer subscriptions are meant for personal use of the product; the terms point products to API keys.
+  The product owner accepted this risk for his own account and his own topics (definition question 4); this is why
+  the work list is limited to the key user's topics.
+- Short videos: with Gemini off nothing summarises a video from its URL; the deploy lowers
+  `transcript.threshold.minutes` to 2 so videos from 150 s on get a transcript. Videos under 150 s are skipped at fetch
+  time as before.
+- Switches: `GEMINI_SUMMARIES_ENABLED` and `BRIEFINGS_ENABLED` (both default `true`) change the behaviour without a
+  new image or migration.
+- With Gemini summaries **on** and the writer configured, both can work on the same video: the writer's list also holds
+  a video the hourly run is summarising, and a video Gemini left `RETRY_LATER`. The first stored summary wins (the
+  writer gets 409, or Gemini's insert meets the unique constraint, treated as done); the cost is a duplicate model call.
+  The writer then acts as a fallback for videos Gemini failed.
+- Removed with POV-252: the writer API, key and script; the waiting rule may move to the MCP server.

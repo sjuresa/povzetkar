@@ -227,6 +227,12 @@ npm run test
 ./mvnw test -pl backend
 ```
 
+A `POVZETKAR_API_KEY` or `POVZETKAR_API_KEY_USER_EMAIL` set in the shell (for example the production key used for
+content questions) overrides the `%test` key, and `ApiKeyAuthenticationTest` then fails with 401. The same holds for
+`POVZETKAR_SUMMARY_WRITER_KEY` and `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` (set on the summary writer's host; the
+`SummaryWriter*Test` classes then fail with 401). Unset all four for the test run (PowerShell:
+`Remove-Item Env:POVZETKAR_API_KEY, Env:POVZETKAR_API_KEY_USER_EMAIL, Env:POVZETKAR_SUMMARY_WRITER_KEY, Env:POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL -ErrorAction SilentlyContinue`).
+
 **Frontend (Vitest):**
 ```bash
 cd frontend
@@ -833,6 +839,8 @@ All custom Povzetkar metrics use the `povzetkar_` prefix:
 - `povzetkar_transcript_chunks_embedding_missing`: Gauge for transcript chunks without a vector below the attempt limit; reaches 0 after the backfill.
 - `povzetkar_transcript_chunks_embedding_rejected`: Gauge for chunks without a vector after 3 failed attempts (out of the queue; reset: §14.1c).
 - `povzetkar_transcript_chunks_embedded_total`: Counter for transcript chunks embedded.
+- `povzetkar_summaries_awaiting`: Gauge for videos waiting for the summary writer (registered only while the writer key is configured, updated at startup and every 5 minutes; §14.7).
+- `povzetkar_summaries_awaiting_oldest_age_seconds`: Gauge for how long the oldest waiting video has been in the app; 0 when none waits.
 
 ### 13.5 Access Log & Request History (POV-210)
 
@@ -881,7 +889,7 @@ old format (without `ray`/`user`/`host`/`ref`).
 - Field order: only the timestamp and values set by Cloudflare or the server precede the request line; the
   client-controlled fields come after the status, so a forged `cf-ip=` or log prefix in a URL or header cannot
   shift them. (`%h` — the client's own first `X-Forwarded-For` value — is deliberately not logged.)
-- The `X-API-Key` header is never logged. The logs therefore hold **client IPs, countries, Google subjects,
+- The `X-API-Key` and `X-Summary-Writer-Key` headers are never logged. The logs therefore hold **client IPs, countries, Google subjects,
   query strings (including the text of semantic search queries, `q`) and public share UUIDs** (`/api/v1/public/resolve/{uuid}` and the SPA share routes carry
   the share's capability token in the path — a leaked log grants access to a share until it is
   unshared; privacy notice: backlog).
@@ -1192,6 +1200,57 @@ docker exec povzetkar-prometheus wget -qO- "http://app:9000/q/openapi?format=jso
 ```
 
 Alternatively build it from the repo: `./mvnw package -pl backend -DskipTests` writes `backend/target/openapi.json` (build output, not committed — `target/` is gitignored).
+
+### 14.7 Summary Writer: Video Summaries by a Local Script (POV-255, ADR-0016)
+
+Temporary until the MCP server (POV-252). A script on a computer signed in to Claude Code (`scripts/summary_writer.py`)
+pulls the videos of its user's topics that wait with a transcript and no summary, writes each summary with the local
+Claude Code CLI (`claude -p`, subscription sign-in) and stores it. Gemini summaries and briefings stay on by default;
+with `GEMINI_SUMMARIES_ENABLED=false` the app makes no Gemini call and the writer alone writes summaries (then also set
+`BRIEFINGS_ENABLED=false`: briefings call Gemini). With both on, the writer also takes videos Gemini is working on or
+left `RETRY_LATER`; the first stored summary wins (ADR-0016).
+
+| Config Property | Env Override | Default | Description |
+|:---|:---|:---|:---|
+| `povzetkar.gemini.summaries.enabled` | `GEMINI_SUMMARIES_ENABLED` | `true` | `false` = no Gemini call; a video with a transcript waits for the writer. |
+| `povzetkar.briefings.enabled` | `BRIEFINGS_ENABLED` | `true` | `false` = no briefings; every briefing-only trigger answers 409 `BRIEFINGS_DISABLED`. |
+| `povzetkar.summary-writer.key` | `POVZETKAR_SUMMARY_WRITER_KEY` | blank (off) | Secret of the `X-Summary-Writer-Key` header (`openssl rand -hex 32`). |
+| `povzetkar.summary-writer.key-user-email` | `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` | blank (off) | Existing `ENABLED` user the key acts as; only videos of this user's topics are listed. |
+| `povzetkar.summary-writer.max-batch` | — | `20` | Largest page of the work list. |
+| `transcript.threshold.minutes` | `TRANSCRIPT_THRESHOLD_MINUTES` | `3` | Shorter videos get no transcript. Production sets `2`, so videos from 150 s (`povzetkar.content.video.min-duration`) get one — with Gemini off nothing summarises a video from its URL. |
+
+All five environment variables are passed through `backend/docker-compose.prod.yml`; the env file sets the writer key,
+its user and `TRANSCRIPT_THRESHOLD_MINUTES=2`. Like the read-only key (§14.6), the writer is off unless both key values
+are set, a half configuration logs a `WARN` at startup naming the missing property, and the key is never logged.
+
+**Key scope:** the writer key works only on `/api/v1/summary-writer` (403 elsewhere); no other identity — session,
+read-only key, admin — works there (403); a writer path without a valid key answers 401 (never the login redirect);
+both headers at once answer 401.
+
+**Endpoints** (enveloped, documented in OpenAPI under *Summary writer*): `GET /videos?after=&limit=` (oldest first,
+each item with the filled prompt; `nextAfter` for the next page), `PUT /videos/{id}/summary` (201; 409 when the video
+already has a summary or does not wait; 404 outside the key user's topics), `POST /videos/{id}/failure` (204; the
+video becomes `FAILED` with `SUMMARY_WRITER_FAILED` and the reason; same 409/404 guards).
+
+**Running the script:** `python scripts/summary_writer.py [--limit 10] [--max-videos N] [--timeout 900]` with
+`POVZETKAR_SUMMARY_WRITER_URL` (API base, ending in `/api/v1`) and `POVZETKAR_SUMMARY_WRITER_KEY` set;
+`SUMMARY_WRITER_MODEL` optionally picks the CLI model. One instance at a time (an OS lock on a file in the temp directory,
+released when the process ends, also after a crash or a shutdown). Exit codes: 0 done or another instance running, 2 stopped by the CLI (usage limit, sign-in,
+unknown output — the next run retries), 3 API error, 4 configuration missing. A timeout or an empty answer is tried
+once more in the same run before the video is reported; a prompt that is too long, or a summary the API refuses
+(400), is reported at once; a 404 or 409 on store means the video no longer waits. The log names videos by id only.
+Host setup and schedule are in the private operations runbook.
+
+**Watching it:** `povzetkar_summaries_awaiting` and `povzetkar_summaries_awaiting_oldest_age_seconds` (from the item's
+creation) every 5 minutes; a growing age means the script is not running or stops. A video at `FAILED` with
+`SUMMARY_WRITER_FAILED` is put back with the admin's *Generate summary*. A stored summary is dated as a scheduled
+run would date it — today for a video published today (UTC), otherwise yesterday — so it reaches a briefing.
+
+**Deploy:** no migration. Videos that Gemini left `RETRY_LATER` with a stored transcript already fit the waiting rule
+and are on the work list after the deploy.
+
+**Rollback:** remove `GEMINI_SUMMARIES_ENABLED=false` / `BRIEFINGS_ENABLED=false` from the env file (or set `true`),
+recreate the app container — no new image. The previous image runs on the same schema.
 
 ## 18. Account Activation & User Onboarding
 

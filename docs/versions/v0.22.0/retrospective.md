@@ -296,3 +296,37 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
   text) — the MCP tool descriptions need the same "data, not instructions" warning.
 - PR 2 of POV-254 measures the chunk scan time against the ADR-0015 switch rule; above it, the switch needs a migration
   and a query rewrite, not only dropping `+ 0`.
+
+### POV-255 — Video summaries by a local Claude CLI script instead of the Gemini API; briefings off
+
+**Why it deviated:** see [walkthrough](POV-255-walkthrough.md) §2/§3.
+
+- The first definition (a bridge from the app to the host) was reviewed and then replaced: the pull model was not
+  offered when the PO first asked how the app reaches the host. A temporary solution should be judged by what is left
+  once its successor (POV-252) lands; the bridge would mostly have been thrown away.
+- In planning the author recommended a new status and overstated the cost of the alternative (seven queries); the PO's
+  question showed that one rule in one service was enough. A cost argument needs the code read before it is stated.
+- Phase 0 was not test-first (migrations before their test), and the plan named an i18n namespace that does not exist;
+  both were small, but the plan had not been checked against the files it cited.
+
+**Technical findings:**
+
+- `@Authenticated` endpoints admit any authenticated identity: a narrow key needs a global path policy, not only a role
+  on its own endpoints; an admin role built from `EnumSet.allOf` silently gains every new permission.
+- The Gemini client cooldown (60 s per key) was what spaced the summarisation items; without a client the items run
+  one after another, so switching the model call off changed the pacing too.
+- A unique-constraint violation can arrive wrapped more than one level deep; checking only `getCause()` misread a
+  stored summary as a failure. Walk the cause chain.
+- A shell variable named like a property (`POVZETKAR_SUMMARY_WRITER_KEY`, as `POVZETKAR_API_KEY` in POV-254) overrides
+  the `%test` value; every new key of this kind joins the RUNBOOK §7.1 unset list.
+- Python: `value or default` falls back on an empty dict too (an explicit empty environment became the host's); Windows
+  `ctypes` calls returning a `HANDLE` need explicit `restype`/`argtypes`.
+
+**Feed-forward:**
+
+- POV-252 (MCP server): the writer API, its key, the gauges and `scripts/summary_writer.py` are temporary
+  (ADR-0016) and go once each user writes summaries with their own client; the shared prompt builder and the
+  cause-chain check stay.
+- Backlog Priority 1 stays open for a circuit breaker on the Gemini path, should Gemini summaries be switched on again.
+- The deploy waits for AC 9: the POV-254 prompt comparison run on Claude and the PO's go/no-go
+  ([walkthrough](POV-255-walkthrough.md) §1, *Verification*).

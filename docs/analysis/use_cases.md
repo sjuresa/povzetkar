@@ -226,8 +226,8 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 **Main Flow**:
 1. The scheduler triggers `runScheduledOrchestration` on a worker thread (`@Blocking`, `void` return — `Uni<Void>` would be invoked on the IO thread and crash).
 2. The orchestration lock is acquired; a concurrent run is skipped.
-3. The run fetches and summarizes new content for yesterday, then for today (`executeSummarizationStepForDate`).
-4. The run generates briefings for yesterday (idempotent — existing briefings are not duplicated).
+3. The run fetches and summarizes new content for yesterday, then for today (`executeSummarizationStepForDate`). With Gemini summaries switched off (`povzetkar.gemini.summaries.enabled=false`, POV-255; default on) it fetches and stores the transcript only: the video stays `PENDING` and waits for the local summary writer (ADR-0016, RUNBOOK §14.7); no model is called.
+4. The run generates briefings for yesterday (idempotent — existing briefings are not duplicated). With briefings switched off (`povzetkar.briefings.enabled=false`, POV-255; default on) the step is skipped and logged.
 5. Items marked `SKIPPED_TOO_SHORT` are excluded from summarization.
 6. A video without a known duration (YouTube reports none, or zero, while it is live or upcoming) is not stored in that run; a later run within the fetch window (yesterday, today) stores it once it has a duration (POV-235).
 **Postconditions**: New content is ingested, summarized, and rolled into briefings without any manual trigger; the lock is released.
@@ -246,6 +246,7 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 - Any non-GET request with a valid key → 403 (`ApiKeyReadOnlyPolicy`).
 - Admin/orchestrator paths → 403 (no admin role).
 - No `X-API-Key` header → the OIDC/session flow behaves exactly as before.
+- A valid `X-API-Key` on `/api/v1/summary-writer` → 403: those paths accept only the separate summary writer key (POV-255, `X-Summary-Writer-Key`, RUNBOOK §14.7), which in turn is refused on every other path.
 **Postconditions**: No state change is possible via the key; the browser login flow is unaffected.
 
 ### UC-18: Evaluate Povzetkar and Request Early Access
@@ -321,6 +322,7 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 ## 4. Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 1.14    | 2026-12-24 | Povzetkar AI | POV-255: UC-16 steps 3–4 when Gemini summaries or briefings are switched off; UC-17 next to the summary writer key. |
 | 1.13    | 2026-12-23 | Povzetkar AI | POV-254: UC-20 extended to transcript passages (fused ranking, new hit fields); added UC-21 (Periodic Transcript Chunk Embedding & Backfill, US-ING-009). |
 | 1.12    | 2026-12-19 | Povzetkar AI | POV-243: added UC-20 (Semantic Search over Summaries, US-API-002). |
 | 1.11    | 2026-12-17 | Povzetkar AI | POV-242: added UC-19 (Periodic Summary Embedding Generation & Backfill, US-ING-008). |
