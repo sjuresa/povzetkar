@@ -73,7 +73,7 @@ public class BackgroundJobService {
 
     @Transactional
     public BackgroundJob triggerJob(JobType type, Long userId) {
-        if (type == JobType.GENERATE_BRIEFINGS) {
+        if (type == JobType.GENERATE_BRIEFINGS || type == JobType.GENERATE_TOPIC_BRIEFING) {
             briefingSwitch.requireEnabled(); // POV-255: before the job row exists (also for a restart)
         }
         BackgroundJob job = new BackgroundJob(type);

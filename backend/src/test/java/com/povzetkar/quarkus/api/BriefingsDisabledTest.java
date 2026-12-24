@@ -96,9 +96,11 @@ class BriefingsDisabledTest {
     @Test
     @TestSecurity(user = "admin", roles = {"admin", "ADMIN_SYSTEM_TRIGGER"})
     void adminBriefingJobIsRefused() {
-        given().contentType(ContentType.JSON).body("{\"jobType\": \"GENERATE_BRIEFINGS\"}")
-                .when().post("/api/v1/admin/jobs/trigger")
-                .then().statusCode(409).body("error.errorCode", equalTo(BriefingSwitch.CODE_DISABLED));
+        for (String type : new String[] {"GENERATE_BRIEFINGS", "GENERATE_TOPIC_BRIEFING"}) {
+            given().contentType(ContentType.JSON).body("{\"jobType\": \"" + type + "\"}")
+                    .when().post("/api/v1/admin/jobs/trigger")
+                    .then().statusCode(409).body("error.errorCode", equalTo(BriefingSwitch.CODE_DISABLED));
+        }
         assertThat(jobs()).isZero();
     }
 

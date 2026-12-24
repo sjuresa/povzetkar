@@ -41,6 +41,18 @@ HEADER = "X-Summary-Writer-Key"
 DEFAULT_LOCK = Path(tempfile.gettempdir()) / "povzetkar-summary-writer.lock"
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is answered as an HTTP error: urllib would send the key header on to the new location, which may be
+    another origin or plain http."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _open_without_redirects(request, timeout):
+    return urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout)
+
+
 class ApiError(Exception):
     def __init__(self, status: int | None, message: str):
         super().__init__(message)
@@ -51,7 +63,7 @@ class ApiError(Exception):
 class Api:
     base_url: str
     key: str
-    opener: object = urllib.request.urlopen
+    opener: object = _open_without_redirects
 
     def _call(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict | None]:
         data = json.dumps(body).encode("utf-8") if body is not None else None

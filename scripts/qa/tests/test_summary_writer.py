@@ -174,6 +174,47 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(data, {"items": [], "nextAfter": None})
 
 
+class RedirectTest(unittest.TestCase):
+    """A redirect is not followed, so the key header never reaches the redirect target."""
+
+    def test_redirect_is_refused_and_the_key_stays_home(self):
+        import http.server
+        import threading
+
+        seen = []
+
+        class Target(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append(self.headers.get(summary_writer.HEADER))
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        target = http.server.HTTPServer(("127.0.0.1", 0), Target)
+
+        class Redirect(Target):
+            def do_GET(self):
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{target.server_port}/stolen")
+                self.end_headers()
+
+        origin = http.server.HTTPServer(("127.0.0.1", 0), Redirect)
+        for server in (target, origin):
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            api = summary_writer.Api(f"http://127.0.0.1:{origin.server_port}/api/v1", "secret-key")
+            with self.assertRaises(summary_writer.ApiError) as raised:
+                api.waiting(0, 10)
+            self.assertEqual(raised.exception.status, 302)
+            self.assertEqual(seen, [])
+        finally:
+            for server in (target, origin):
+                server.shutdown()
+                server.server_close()
+
+
 class LockTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
