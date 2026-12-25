@@ -17,7 +17,7 @@ v0.18.0 was declared retrospectively around a single spine: **make transcript in
 **Pattern A — Invisible third-party behavior repeatedly invalidated our assumptions.** Three independent tasks were derailed or reshaped by behavior that was real but undocumented in our plans:
 - POV-195: the Google GenAI SDK silently retried up to 5× (`RetryInterceptor` default), inflating real RPD ~4–5× and masking failures from our own circuit breaker.
 - POV-193: the planned `youtube-transcript-api` version and method signatures were fictional; the maintained 1.x line has a different API.
-- POV-196: the new proxy host shipped Python 3.8 (not the assumed 3.12), `/tmp` was `noexec`, and its Python had no `pip`.
+- POV-196: a self-hosted machine can ship Python 3.8 (not the assumed 3.12), mount `/tmp` as `noexec` and have a Python without `pip`.
 
 The throughline: **a network-touching or runtime-touching dependency has hidden contracts (retries, versions, mount flags, runtimes) that must be verified against the real surface, not assumed from memory.** The "Know The API" principle now demonstrably extends to PyPI libraries, vendor SDKs, and the deploy host itself.
 
@@ -45,7 +45,7 @@ Both are the same lesson — a side-effect that must outlive a fallible operatio
 
 These are version-level threads, not individual backlog items (those live in `improvements.md`):
 
-- **Transcript pipeline is resilient but unsupervised.** The proxy now resists IP throttling, but it has no crash-restart supervision, no log rotation, no automated tests, and a single residential egress IP that can still be soft-throttled under burst. The "refetch waste on retry" lever (partially addressed by POV-198) and a transcript cache table remain the structural fixes if throttling reappears.
+- **Transcript pipeline is resilient but unsupervised.** The proxy now resists IP throttling, but it has no crash-restart supervision, no log rotation, no automated tests, and a single egress IP that can still be soft-throttled under burst. The "refetch waste on retry" lever (partially addressed by POV-198) and a transcript cache table remain the structural fixes if throttling reappears.
 - **GenAI cost is now *measured* accurately but not *enforced*.** POV-195 fixed the meter; there is still no pre-call RPD gate. If RPD exhaustion becomes real, that's a new enforcement mechanism (a `TranscriptProviderQuotaService` analog for GenAI), not a counter tweak.
 - **Scheduler/integration-boundary test coverage is the standing blind spot.** Three tasks this version hit bugs that mocks hid. An integration-test variant that uses real lock/DB services for `@Scheduled` paths would close the class of defect POV-197 exposed.
 - **The `.trivyignore` libexpat entries are recurring debt.** Three CVEs are suppressed pending Debian Trixie backports; this needs periodic monitoring, not a one-time fix.

@@ -52,7 +52,7 @@ default, can write the summaries of waiting videos with `claude -p`; the app kee
 ## 2. Planned vs. actual scope
 
 As planned (plan approved after a cross-agent plan review, round 2), with the deviations below. Planning decisions
-P1–P4 (no new status, the switch stops every Gemini call, older waiting videos let in) are recorded in the task file.
+P1–P4 (no new status, the summary switch stops every Gemini call for summaries, older waiting videos let in) are recorded in the task file.
 
 ## 3. Deviations
 

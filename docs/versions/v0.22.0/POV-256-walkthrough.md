@@ -65,10 +65,15 @@ separation of defaults and the author's choices, extended from the living docume
   parts unlabelled; about ten more records described the author's installation; the v1.0 title and goal still announced the dropped chat.
 - **The three code findings** (the optional writer can stop at one video; a manual summary can lose a Gemini error; the writer
   also takes videos of disabled topics) predate this task and are in the backlog: this task changes no application code.
-
 - **Security review in a fresh context:** no high or medium finding; the `setup-node` commit, the lockfiles, the locale texts and the
-  security statements checked against the code. Three low findings, all statements about the author's installation: two fixed; the
-  third, the general description of the proxy host in the POV-196 records, stays because the technical findings depend on it.
+  security statements checked against the code. Three low findings, all statements about the author's installation: all fixed, the description of the
+  proxy hosting in the POV-196 records after the PR review.
+
+- **PR review (#333, two bots):** 14 findings, two of them the same, all minor and all fixed: the roadmap listed the sign-in for AI clients
+  as if delivered and did not say when summaries are embedded; the threshold advice for the optional writer now depends on the configured
+  minimum duration; the rest were statements in older
+  records. The records of POV-196 now describe self-hosting of the transcript proxy as an option (PO decision), also where other documents
+  refer to that task; the measurements and technical findings stay.
 
 ## 4. Traceability
 

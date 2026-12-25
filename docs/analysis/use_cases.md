@@ -198,7 +198,7 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 **Preconditions**: A `ContentItem` requires transcript fetching (a stored transcript or a video shorter than `transcript.threshold.minutes` needs none); `TranscriptOrchestrator` is configured with an ordered provider chain (default `youtube-legacy,proxy,supadata` via `transcript.providers.order`; disabled providers are skipped — `proxy` and `supadata` are off by default).
 **Main Flow**:
 1. Orchestrator invokes the first provider in the chain: `YouTubeLegacyTranscriptProvider` waits for the app-wide fetch slot — one YouTube fetch at a time, after a random pause since the previous one — and selects English captions, else captions in any language (POV-222).
-2. On a failure the provider raises `ProviderUnavailableException` and the orchestrator falls through to the next provider (`proxy` — the self-hosted transcript proxy — then `supadata`).
+2. On a failure the provider raises `ProviderUnavailableException` and the orchestrator falls through to the next provider (`proxy` — the optional transcript proxy — then `supadata`).
 3. `QuotaExhausted` and timeouts likewise trigger fall-through; each successful fetch is recorded in `transcript_provider_quota_usage` for monitoring.
 4. On success, the transcript is persisted to the `ContentItem` **before** summarization is invoked, and orchestration continues.
 5. If all providers fail during an orchestration run, the item is set to `RETRY_LATER` with the next attempt time per `transcript.retry.intervals`; the 7th failed automatic attempt marks it `FAILED` (`TRANSCRIPT_UNAVAILABLE`). A failed manual attempt changes nothing.

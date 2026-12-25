@@ -1217,7 +1217,7 @@ left `RETRY_LATER`; the first stored summary wins (ADR-0016).
 | `povzetkar.summary-writer.key` | `POVZETKAR_SUMMARY_WRITER_KEY` | blank (off) | Secret of the `X-Summary-Writer-Key` header (`openssl rand -hex 32`). |
 | `povzetkar.summary-writer.key-user-email` | `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` | blank (off) | Existing `ENABLED` user the key acts as; only videos of this user's topics are listed. |
 | `povzetkar.summary-writer.max-batch` | — | `20` | Largest page of the work list. |
-| `transcript.threshold.minutes` | `TRANSCRIPT_THRESHOLD_MINUTES` | `3` | Shorter videos get no transcript. With Gemini summaries off set `2`, so that videos from 150 s (`povzetkar.content.video.min-duration`) get one: nothing then summarises a video from its URL. |
+| `transcript.threshold.minutes` | `TRANSCRIPT_THRESHOLD_MINUTES` | `3` | Shorter videos get no transcript. With Gemini summaries off set it no higher than `povzetkar.content.video.min-duration` in whole minutes (`2` for the default 150 s), so that every stored video gets one: nothing then summarises a video from its URL. |
 
 All five environment variables are passed through `backend/docker-compose.prod.yml`; an installation that
 uses the writer sets the two key values in its env file, and the other three only if it switches Gemini off. Like the read-only key (§14.6), the writer is off unless both key values

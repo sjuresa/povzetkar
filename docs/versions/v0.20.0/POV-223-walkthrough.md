@@ -156,6 +156,6 @@ close-out from 22:57; review round 1 failed on a rate limit and was restarted on
 ## 5. Traceability
 
 N/A for requirements — documentation/process task (repository publication). The one behaviour change (transcript
-proxy off by default) changes no user-visible function: production already got every transcript from
-youtube-legacy. The release-note wording in the locale files changes text, not functionality; US-17.7's text was
+proxy off by default) changes no user-visible function: without a configured URL no transcript came through the
+proxy. The release-note wording in the locale files changes text, not functionality; US-17.7's text was
 aligned with the implemented behaviour (ID and status unchanged).

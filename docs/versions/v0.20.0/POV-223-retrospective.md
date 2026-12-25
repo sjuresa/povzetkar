@@ -54,8 +54,8 @@ publication (Phase 7) follows the commit.
   private operations repository). `sync_metadata.py` regenerates `en.json` from CHANGELOG and keeps a differing
   Slovenian description in `sl.json`.
 - **Next deploy:** the transcript proxy is off by default (`TRANSCRIPT_PROXY_ENABLED`); no `.env.docker` change is
-  needed. Before the proxy is used again, the PO gives it a new key (the old one was sent to the former host's
-  address, which anyone can now claim).
+  needed. An installation that had a proxy key set without its own URL replaces the key before using the proxy (it was
+  sent to the former default address, which anyone can now claim).
 - **Repository settings (Phase 7):** enable private vulnerability reporting right after the visibility flip —
   `SECURITY.md` points to it.
 - **Every task from now on** writes walkthroughs, retrospectives, commit messages and PR replies for a public

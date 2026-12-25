@@ -245,7 +245,7 @@ This document outlines the concrete steps for implementing the features describe
 1.  **Transcript Ingestion Resilience:**
     *   **Transcript Proxy Service** (POV-193): standalone, stateless FastAPI proxy fetching a single YouTube transcript per request, deployable on a non-blocked host.
     *   **`ProxyTranscriptProvider`** (POV-194): Quarkus integration as the now-primary `TranscriptProvider`, with caller-side skip-first jitter throttle.
-    *   **Proxy Relocation to a Self-Hosted Host** (POV-196): moved from a PaaS host (soft-throttled shared egress IP) to a self-hosted box reached over a VPN; the PaaS host kept as passive fallback.
+    *   **Self-Hosting for the Transcript Proxy** (POV-196): the proxy can run on a self-hosted machine, because YouTube soft-throttles shared PaaS egress IPs; failure logging per cause.
     *   **Persist Transcript Before Gemini Call** (POV-198): best-effort pre-write so 503/429 retries no longer re-fetch from scratch.
 2.  **Scheduler Correctness:**
     *   **Scheduled Orchestration Fix & Periodic Cron** (POV-197): fixed orchestration that had never run on a schedule (`BlockingOperationNotAllowedException`); consolidated into a single hourly periodic cron.
@@ -324,9 +324,9 @@ This document outlines the concrete steps for implementing the features describe
 ### Key Tasks & Implementation Steps:
 1.  **Semantic Search & AI Clients:**
     *   **Embedding Provider Comparison** (POV-251): six models of three providers compared on real summaries and transcripts; a local model chosen.
-    *   **Embeddings** (POV-242): every summary embedded by the local model in a background job (ADR-0014).
-    *   **Semantic Search** (POV-243): an API that finds summaries by meaning, for AI clients; no search page. The in-app chat is no longer planned: the MCP server and a sign-in for AI clients (POV-253) take its place.
-    *   **Transcript Passages** (POV-254): optional, off by default: transcripts embedded as timestamped passages; search then ranks each video by its summary and its nearest passage and returns the passages as verbatim sources (ADR-0015).
+    *   **Embeddings** (POV-242): summaries embedded by the local model in a background job, off by default in the application and on in the production compose file (ADR-0014).
+    *   **Semantic Search** (POV-243): an API that finds summaries by meaning, for AI clients; no search page. The in-app chat is no longer planned: the MCP server takes its place; a sign-in for AI clients (POV-253) is a candidate, not delivered.
+    *   **Transcript Passages** (POV-254): optional, off by default: transcripts embedded as timestamped passages; search then ranks each video by its summary and its nearest passage, or by the one it has, and returns the passages as verbatim sources (ADR-0015).
     *   **MCP Server** (POV-252): optional, off without the read-only API key: AI clients search and read summaries and transcripts through four read-only tools, with the existing API key (ADR-0017).
 2.  **Summaries:**
     *   **Explicit Model Choice** (POV-248): `google-genai` 2.9.0 and `gemini-3.8-flash` after Google retired the previous model; a revised prompt; the answering model is logged.
@@ -355,7 +355,7 @@ This document outlines the concrete steps for implementing the features describe
 1.  **Evolve the Persistence Layer:**
     *   *(delivered in v0.22, POV-242, as `vector(768)`)* Update the `Summary` JPA entity to include the `embedding` field (`vector(1536)`).
     *   Implement the `Category` and `Sentiment` entities and their relationships with `Summary`.
-    *   *(delivered in v0.22, POV-242)* Configure `pgvector` indexing on the `embedding` column for efficient similarity searches.
+    *   *(delivered in v0.22, POV-242; the index exists, the search still uses an exact scan, ADR-0014)* Configure `pgvector` indexing on the `embedding` column for efficient similarity searches.
 
 2.  **Enhance the Processing & Enrichment Service:**
     *   *(replaced in v0.22, POV-242: a direct call of a local Ollama model, no LangChain4j)* Integrate `LangChain4j` for embedding generation.
