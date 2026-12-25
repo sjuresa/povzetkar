@@ -24,6 +24,7 @@
 | POV-244 — Backlog cleanup: decide every entry of improvements.md | [walkthrough](POV-244-walkthrough.md) |
 | POV-254 — RAG: embeddings for transcripts, searchable as verbatim source passages | [walkthrough](POV-254-walkthrough.md) |
 | POV-255 — Video summaries by a local Claude CLI script instead of the Gemini API; briefings off | [walkthrough](POV-255-walkthrough.md) |
+| POV-252 — MCP server: Povzetkar data for AI clients (search, summary, transcript) | [walkthrough](POV-252-walkthrough.md) |
 
 ## Carry-Forward Review
 

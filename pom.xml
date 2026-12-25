@@ -41,6 +41,7 @@
         <spotbugs.plugin.version>4.10.4.1</spotbugs.plugin.version>
 
         <quarkus-mapstruct.version>1.1.0</quarkus-mapstruct.version>
+        <quarkus-mcp-server.version>2.1.1</quarkus-mcp-server.version>
         <javadoc.plugin.version>3.12.0</javadoc.plugin.version>
         <compiler.plugin.version>3.16.0</compiler.plugin.version>
         <resources.plugin.version>3.3.1</resources.plugin.version>
@@ -107,6 +108,11 @@
                 <groupId>io.quarkiverse.mapstruct</groupId>
                 <artifactId>quarkus-mapstruct</artifactId>
                 <version>${quarkus-mapstruct.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.quarkiverse.mcp</groupId>
+                <artifactId>quarkus-mcp-server-http</artifactId>
+                <version>${quarkus-mcp-server.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.mapstruct</groupId>

@@ -20,6 +20,7 @@ a **Cloudflare tunnel**, its only public entry ([ADR-0012](../adr/0012-cloudflar
 graph LR
     User((User)) -->|HTTPS| CF[Cloudflare tunnel<br/>cloudflared]
     Writer[Summary writer<br/>local claude -p script] -->|HTTPS /api/v1/summary-writer| CF
+    AI[AI clients<br/>Claude Code · agy] -->|HTTPS /api/v1/mcp| CF
     CF -->|app:8080| App
 
     subgraph Stack ["Docker Compose stack"]
@@ -45,7 +46,7 @@ graph LR
 - **Management interface:** `/q/metrics`, `/q/health`, `/q/openapi` are served only on port 9000 inside the Docker
   network (`quarkus.management.enabled=true`); port 8080 answers 404 for them.
 - **Authentication:** Google OIDC (`quarkus-oidc`, browser session), an optional read-only API key
-  (`X-API-Key`) for automation and an optional summary writer key (`X-Summary-Writer-Key`, valid only on
+  (`X-API-Key`) for automation and AI clients and an optional summary writer key (`X-Summary-Writer-Key`, valid only on
   `/api/v1/summary-writer`, POV-255); permissions are derived from roles (`RolePermissionsMap`).
 
 ## 3. Backend (`backend/`, package `com.povzetkar.quarkus`)
@@ -56,7 +57,8 @@ graph LR
 | Content fetching | YouTube Data API: new videos per channel, channel resolution and enrichment | `YouTubeContentFetcherService`, `YouTubeFetchingStrategy`, `YouTubeDetailEnrichmentStrategy` |
 | Transcripts | Ordered provider chain with fallback, paced YouTube fetches, bounded retries per video | `TranscriptOrchestrator`, `YouTubeLegacyTranscriptProvider`, `ProxyTranscriptProvider`, `SupadataTranscriptProvider`, `YouTubeRequestPacer`, `TranscriptRetryPolicy` |
 | Summarization | Prompt templating and Gemini calls through a pool of API keys with a circuit breaker on repeated 503s — can be switched off (`povzetkar.gemini.summaries.enabled`, default on): a video with a transcript then waits as `PENDING` | `VideoSummaryService`, `YouTubeSummarizationStrategy`, `GenAiPool`, `GenAiClient`, `ContentCreationService` |
-| Summary writer (temporary, until POV-252) | Work list of waiting videos with the filled prompt, summary store and failure report for a local `claude -p` script (`scripts/summary_writer.py`), waiting gauges ([ADR-0016](../adr/0016-summaries-pulled-by-a-local-writer.md)) | `SummaryWriterResource`, `SummaryWriterService`, `SummaryWriterMetrics`, `security.SummaryWriter*` |
+| Summary writer | Work list of waiting videos with the filled prompt, summary store and failure report for a local `claude -p` script (`scripts/summary_writer.py`), waiting gauges ([ADR-0016](../adr/0016-summaries-pulled-by-a-local-writer.md)) | `SummaryWriterResource`, `SummaryWriterService`, `SummaryWriterMetrics`, `security.SummaryWriter*` |
+| MCP server | Four read-only tools for AI clients at `/api/v1/mcp`, only with the read-only API key ([ADR-0017](../adr/0017-mcp-server-for-ai-clients.md)) | `mcp.McpTools`, `TranscriptTimeRange`, `security.McpPathPolicy` |
 | Embeddings | Periodic summary embedding catch-up & backfill via local Ollama (`embeddinggemma`, 768 dim), Markdown cleaning, HNSW vector storage | `SummaryEmbeddingCatchupService`, `SummaryEmbeddingTextPreparer`, `OllamaEmbeddingClient`, `SummaryEmbeddingStore` |
 | Transcript passages | Periodic transcript chunking (2,000-character passages with time span) and chunk embedding catch-up with an attempt limit; one Ollama batch call at a time (ADR-0015) | `TranscriptChunkCatchupService`, `TranscriptChunker`, `TranscriptChunkStore`, `TranscriptChunk` |
 | Semantic search | `GET /api/v1/search`: the query is embedded by the same local model (short timeouts); the nearest summaries and the videos with the nearest transcript chunks (exact scans inside the caller's content scope) are ranked by each video's stronger signal, hits carry up to 3 timestamped passages; `503 SEARCH_UNAVAILABLE` without Ollama | `SearchApiResource`, `ContentSearchService`, `Summary.findMostSimilar`, `TranscriptChunk.findMostSimilarVideos` |
@@ -64,7 +66,7 @@ graph LR
 | REST API | `/api/v1/*` resources, response envelope, RFC 7807 errors, optimistic locking (`If-Match`), idempotency keys | `api.*ApiResource`, `api.filter.*`, `api.exceptionmapper.*` |
 | Real time | Server-Sent Events for job status | `EventBroadcaster`, `EventApiResource` |
 | Background jobs | Job records, audit trail, retention | `BackgroundJobService`, `RetentionService` |
-| Security | OIDC identity augmentation, API-key and summary-writer mechanisms, read-only and writer path policies, XHR-aware 401 | `security.*` |
+| Security | OIDC identity augmentation, API-key and summary-writer mechanisms, read-only, writer and MCP path policies, XHR-aware 401 | `security.*` |
 | Legacy UI | Server-rendered Qute pages under `/ui/*`, admin-only | `ui.*` |
 
 Scheduled jobs (`application.properties`): orchestration hourly, summary writer waiting gauges every 5 minutes,

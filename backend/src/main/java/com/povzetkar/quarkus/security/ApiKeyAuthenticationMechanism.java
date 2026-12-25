@@ -16,7 +16,8 @@ import java.util.Set;
  * Authenticates requests carrying an X-API-Key header as the configured user with a
  * read-only identity (POV-205). Requests without the header — and all requests when the
  * feature is unconfigured — are delegated untouched to the OIDC/session mechanism, so
- * the browser login flow is unaffected.
+ * the browser login flow is unaffected. The MCP endpoint and everything below it (POV-252) is
+ * always challenged with a plain 401, also while the feature is off: its clients are not browsers.
  */
 @ApplicationScoped
 public class ApiKeyAuthenticationMechanism implements HttpAuthenticationMechanism {
@@ -44,8 +45,9 @@ public class ApiKeyAuthenticationMechanism implements HttpAuthenticationMechanis
     public Uni<ChallengeData> getChallenge(RoutingContext context) {
         // Challenge only requests that attempted API-key auth against an enabled feature;
         // anything else (no header, or feature off) falls through to the OIDC mechanism's
-        // challenge (login redirect for browsers).
-        if (!shouldHandle(context)) {
+        // challenge (login redirect for browsers). The MCP paths never redirect.
+        String path = context.normalizedPath();
+        if (!shouldHandle(context) && !McpPathPolicy.isMcpPath(path) && !McpPathPolicy.isBelowMcpPath(path)) {
             return Uni.createFrom().nullItem();
         }
         return Uni.createFrom().item(new ChallengeData(401, null, null));

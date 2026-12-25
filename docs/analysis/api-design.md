@@ -34,12 +34,16 @@ when the two drift ([RUNBOOK](../RUNBOOK.md) §8.3). When a task changes a conve
     (`SameSite=Lax`), or an optional `X-API-Key` header that grants a read-only identity, or an optional
     `X-Summary-Writer-Key` header (POV-255, ADR-0016) valid only under `/api/v1/summary-writer`. An unauthenticated XHR
     request returns `401 Unauthorized` (`security.XhrAuthenticationChallenge`); a browser navigation is redirected to
-    the Google sign-in. Summary-writer paths always answer `401` without a valid writer key, never the redirect.
+    the Google sign-in. Summary-writer paths always answer `401` without a valid writer key, never the redirect;
+    so does the MCP endpoint `/api/v1/mcp` without a valid API key (POV-252, ADR-0017).
 *   **Authorization:** permission-based (PBAC): an endpoint that reads or changes domain data requires a permission
     (`@RolesAllowed` on the `Permission` constants); a missing permission returns `403 Forbidden`. The exceptions are
     public endpoints (`@PermitAll`: `/api/v1/public/resolve/{uuid}` and `/api/v1/system/metadata`) and self-service endpoints that need
     only a signed-in user (`@Authenticated` or `Permission.ROLE_USER`: `/api/v1/users/me` and its onboarding state,
-    the user's own jobs `/api/v1/jobs`, the SSE stream). The read-only API key cannot call a mutating method. The
+    the user's own jobs `/api/v1/jobs`, the SSE stream). The read-only API key cannot call a mutating method;
+    POST and DELETE on exactly `/api/v1/mcp` are the protocol of the MCP server, whose tools only read, and that path
+    refuses (`403`) every other identity (`security.McpPathPolicy`). It speaks JSON-RPC, without the envelope, and is not in
+    the OpenAPI document. The
     summary writer key holds only `SUMMARY_WRITE` (not even the admin role has it) and is refused (`403`) outside its
     prefix; every other identity is refused (`403`) on it (`security.SummaryWriterPathPolicy`).
 *   **Date/time format:** ISO-8601 (`YYYY-MM-DD`, `YYYY-MM-DDTHH:mm:ssZ`).
@@ -98,6 +102,7 @@ are not renamed or removed without a matching frontend change and the versioning
 ## 2. Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 2.2     | December 25, 2026 | Povzetkar AI | MCP endpoint: key only, 401 without redirect, no envelope (POV-252). |
 | 2.1     | December 24, 2026 | Povzetkar AI | Summary writer key and path rule, summaries written outside the app, `BRIEFINGS_DISABLED` (POV-255). |
 | 2.0     | December 5, 2026 | Povzetkar AI | Reduced to the API conventions (POV-231): the v0.11 endpoint catalogue (§2–§3) removed — the endpoints are the generated OpenAPI document; every convention checked against the code and restated as implemented (cookie `SameSite=Lax` + read-only API key, `428` without `If-Match`, optional idempotency key, real job and processing states, 404 for foreign topics/briefings); soft delete, ETag caching, the GenAI timeout rule and response-time budgets removed (not implemented). |
 | 1.3.1   | April 01, 2026 | Povzetkar AI | Added `GET /api/v1/summaries` and exposed `summaryId` in DTOs. |

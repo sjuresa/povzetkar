@@ -33,6 +33,7 @@ High-level layout of the repository and where to find things. The architecture i
   - `service/` — business logic: orchestration, content fetching, summarization, briefings, background jobs;
     `transcript/` (provider chain and pacing), `event/` (CDI events for SSE)
   - `model/` — JPA entities (Hibernate ORM with Panache)
+  - `mcp/` — the read-only tools of the MCP server for AI clients (ADR-0017)
   - `security/` — OIDC identity augmentation, API-key authentication, permissions
   - `ai/` — Gemini client and key pool
   - `config/`, `health/`, `exception/`, `util/` — configuration checks, liveness check, shared helpers

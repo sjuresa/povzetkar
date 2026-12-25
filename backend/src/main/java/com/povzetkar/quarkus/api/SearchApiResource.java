@@ -3,6 +3,7 @@ package com.povzetkar.quarkus.api;
 import com.povzetkar.quarkus.api.dto.SearchHitDTO;
 import com.povzetkar.quarkus.api.filter.Enveloped;
 import com.povzetkar.quarkus.api.mapper.SummaryMapper;
+import com.povzetkar.quarkus.api.util.PublishedRange;
 import com.povzetkar.quarkus.model.ContentScope;
 import com.povzetkar.quarkus.model.ContentSource;
 import com.povzetkar.quarkus.model.Summary;
@@ -29,9 +30,6 @@ import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 
 @Path("/api/v1/search")
@@ -42,8 +40,9 @@ import java.util.List;
 public class SearchApiResource extends BaseApiResource {
 
     private static final int DEFAULT_LIMIT = 10;
-    private static final int MAX_LIMIT = 50;
-    private static final int MAX_QUERY_LENGTH = 500;
+    /** Also the limits of the MCP search tool (POV-252). */
+    public static final int MAX_LIMIT = 50;
+    public static final int MAX_QUERY_LENGTH = 500;
 
     private final ContentSearchService searchService;
     private final SummaryMapper summaryMapper;
@@ -81,11 +80,7 @@ public class SearchApiResource extends BaseApiResource {
             @QueryParam("sourceId") Long sourceId) {
 
         int maxHits = parseLimit(limit);
-        LocalDate from = parseDate("publishedFrom", publishedFrom);
-        LocalDate to = parseDate("publishedTo", publishedTo);
-        if (from != null && to != null && from.isAfter(to)) {
-            throw new BadRequestException("publishedFrom must not be after publishedTo");
-        }
+        PublishedRange published = PublishedRange.parse(publishedFrom, publishedTo);
 
         ContentScope scope = getContentScope();
         if (sourceId != null && ContentSource.findVisibleById(sourceId, scope).isEmpty()) {
@@ -96,8 +91,7 @@ public class SearchApiResource extends BaseApiResource {
         }
 
         Summary.SearchFilter filter = new Summary.SearchFilter(sourceId, topicId,
-                from == null ? null : from.atStartOfDay(ZoneOffset.UTC).toInstant(),
-                to == null ? null : to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant());
+                published.from(), published.before());
 
         return searchService.search(query, scope, filter, maxHits).stream()
                 .map(summaryMapper::toSearchHit)
@@ -117,21 +111,5 @@ public class SearchApiResource extends BaseApiResource {
             // reported below
         }
         throw new BadRequestException("limit must be an integer from 1 to " + MAX_LIMIT);
-    }
-
-    private static LocalDate parseDate(String name, String value) {
-        if (value == null) {
-            return null;
-        }
-        try {
-            LocalDate date = LocalDate.parse(value);
-            // the upper bound also keeps plusDays(1) inside what LocalDate and the database can hold
-            if (date.getYear() >= 1 && date.getYear() <= 9999) {
-                return date;
-            }
-        } catch (DateTimeParseException _) {
-            // reported below
-        }
-        throw new BadRequestException(name + " must be a date in the form yyyy-MM-dd");
     }
 }

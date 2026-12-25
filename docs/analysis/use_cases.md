@@ -243,7 +243,7 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 3. The resource returns the same user-scoped data the mapped user would see in the browser (briefings, summaries, content items incl. `GET /api/v1/content-items/{id}/transcript`, topics, sources, dashboard). Sources and content items are limited to the mapped user's topics and briefings — also when the mapped user is an administrator (POV-219).
 **Alternate Flows**:
 - Wrong or unconfigured key → 401 (no login redirect for API-key attempts).
-- Any non-GET request with a valid key → 403 (`ApiKeyReadOnlyPolicy`).
+- Any non-GET request with a valid key → 403 (`ApiKeyReadOnlyPolicy`), except on the MCP endpoint (UC-22).
 - Admin/orchestrator paths → 403 (no admin role).
 - No `X-API-Key` header → the OIDC/session flow behaves exactly as before.
 - A valid `X-API-Key` on `/api/v1/summary-writer` → 403: those paths accept only the separate summary writer key (POV-255, `X-Summary-Writer-Key`, RUNBOOK §14.7), which in turn is refused on every other path.
@@ -319,9 +319,25 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 - An administrator re-fetches a transcript (admin "Fetch transcript", UC-14) → the video's chunks are deleted and the marker cleared in the same transaction; the next run chunks the new transcript.
 **Postconditions**: Every stored transcript is chunked and its chunks carry 768-dimensional vectors (rejected chunks counted); summarisation is not involved.
 
+### UC-22: Read Collected Content from an AI Client (MCP)
+**Actor**: Automation Agent (an AI client)
+**Related Stories**: US-API-003
+**Context**: [POV-252 walkthrough](../versions/v0.22.0/POV-252-walkthrough.md), [ADR-0017](../adr/0017-mcp-server-for-ai-clients.md)
+**Preconditions**: The API key of UC-17 is configured, and the client has the address `/api/v1/mcp` and the key (RUNBOOK §14.8).
+**Main Flow**:
+1. The client connects over Streamable HTTP with the `X-API-Key` header and lists four read-only tools.
+2. `search_videos` finds videos by meaning (UC-20) with an optional limit, publication date range and topic name.
+3. `list_recent_videos` lists videos newest first with the same filters, and names only the caller's own topics.
+4. `get_video_summary` returns the whole summary; `get_video_transcript` the whole transcript, or the lines spoken between `fromSeconds` and `toSeconds`.
+**Alternate Flows**:
+- Invalid argument, a video or topic that is unknown or outside the caller's scope, no summary, no transcript, no line in the time range, search unavailable → a tool error that says what is wrong, without the value sent.
+- No key, a wrong key, or no key configured → 401; any other identity, or a path below the endpoint → 403.
+**Postconditions**: No state changes; query and content are not logged by the MCP layer.
+
 ## 4. Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 1.15    | 2026-12-25 | Povzetkar AI | POV-252: added UC-22 (Read Collected Content from an AI Client, US-API-003); UC-17 exception for the MCP endpoint. |
 | 1.14    | 2026-12-24 | Povzetkar AI | POV-255: UC-16 steps 3–4 when Gemini summaries or briefings are switched off; UC-17 next to the summary writer key. |
 | 1.13    | 2026-12-23 | Povzetkar AI | POV-254: UC-20 extended to transcript passages (fused ranking, new hit fields); added UC-21 (Periodic Transcript Chunk Embedding & Backfill, US-ING-009). |
 | 1.12    | 2026-12-19 | Povzetkar AI | POV-243: added UC-20 (Semantic Search over Summaries, US-API-002). |

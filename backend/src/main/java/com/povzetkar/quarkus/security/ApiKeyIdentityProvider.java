@@ -16,7 +16,8 @@ import jakarta.enterprise.context.ApplicationScoped;
  * establishes a read-only identity for the configured user (POV-205).
  *
  * The identity carries the synthetic {@link Permission#ROLE_API_READONLY} role and its
- * VIEW permissions only; ApiKeyReadOnlyPolicy additionally rejects all non-GET requests.
+ * VIEW permissions only; ApiKeyReadOnlyPolicy additionally rejects all non-GET requests,
+ * except POST and DELETE on the MCP endpoint (McpPathPolicy).
  */
 @ApplicationScoped
 public class ApiKeyIdentityProvider implements IdentityProvider<ApiKeyAuthenticationRequest> {

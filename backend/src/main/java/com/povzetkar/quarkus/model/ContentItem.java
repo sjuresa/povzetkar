@@ -100,6 +100,20 @@ public class ContentItem extends BaseAuditableEntity {
         }
     }
 
+    /**
+     * Ids of the newest items visible in the scope that match the filter, newest first, equal times by id (POV-252).
+     * Load them with {@link #listByIdsWithAssociations}. The item alias is {@code c}.
+     */
+    public static List<Long> findNewestVisibleIds(ContentScope scope, Summary.SearchFilter filter, int limit) {
+        StringBuilder hql = new StringBuilder("SELECT c.id FROM ContentItem c WHERE 1 = 1");
+        Map<String, Object> params = new HashMap<>();
+        appendSearchConditions(hql, params, scope, filter);
+        hql.append(" ORDER BY c.publishedAt DESC, c.id DESC");
+        TypedQuery<Long> typed = getEntityManager().createQuery(hql.toString(), Long.class);
+        params.forEach(typed::setParameter);
+        return typed.setMaxResults(limit).getResultList();
+    }
+
     /** Items with their source, in no particular order (search hits, POV-254). */
     public static List<ContentItem> listByIdsWithSource(Collection<Long> ids) {
         if (ids.isEmpty()) {

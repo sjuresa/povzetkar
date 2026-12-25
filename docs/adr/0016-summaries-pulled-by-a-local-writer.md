@@ -1,11 +1,11 @@
-# 16. Video Summaries Pulled and Written by a Local Script (temporary)
+# 16. Video Summaries Pulled and Written by a Local Script
 
 Date: 2026-12-24
 
 ## Status
 
-Accepted (POV-255). Temporary: replaced when the MCP server (POV-252) lets each user write summaries with their own AI
-client. Changes the summary and briefing steps of the processing pipeline (architecture overview); the writer key's
+Accepted (POV-255). Stays after the MCP server (POV-252, ADR-0017), which is read-only: an earlier version of this text
+expected that server to let each user write summaries and to replace the writer. Changes the summary and briefing steps of the processing pipeline (architecture overview); the writer key's
 user must be ENABLED as in ADR-0008.
 
 ## Context
@@ -45,7 +45,7 @@ the subscription (recommended by the author; the product owner chose the subscri
   writer paths always answer 401, never the login redirect. The read-only key (POV-205) is unchanged; one key with two
   capabilities would have weakened its read-only guarantee.
 - **Each user's summaries only with that user's subscription:** the work list holds only videos of the key user's
-  topics; videos of other users keep their transcript and wait for MCP.
+  topics; videos of other users keep their transcript and wait.
 - **Hardened CLI call (`scripts/claude_cli.py`):** no tools, no MCP servers, no settings or hooks, no CLAUDE.md,
   auto-memory, skills or plugins (`--safe-mode`; the operator's own instructions must not shape summaries), no slash
   commands, no saved session, an empty temporary working directory, an allow-listed environment (no API keys), prompt on stdin,
@@ -73,4 +73,4 @@ the subscription (recommended by the author; the product owner chose the subscri
   a video the hourly run is summarising, and a video Gemini left `RETRY_LATER`. The first stored summary wins (the
   writer gets 409, or Gemini's insert meets the unique constraint, treated as done); the cost is a duplicate model call.
   The writer then acts as a fallback for videos Gemini failed.
-- Removed with POV-252: the writer API, key and script; the waiting rule may move to the MCP server.
+- The writer API, key and script stay after POV-252 (ADR-0017); no date or task for their removal is set.

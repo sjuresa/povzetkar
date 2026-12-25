@@ -1,7 +1,7 @@
 # Non-Functional Requirements (NFR) - Project Povzetkar
 
-**Version:** 2.4
-**Date:** December 23, 2026
+**Version:** 2.6
+**Date:** December 25, 2026
 
 ## 1. Introduction
 
@@ -83,7 +83,8 @@ IDs are stable: an entry is restated, never renumbered.
     (`api_key_usage` stores key names and counts only). (Restated in POV-231; the original wording required encrypting
     API keys stored in the database.)*
 *   **SEC-3 (Authentication & Authorization):** Users authenticate through a standard protocol and every endpoint is
-    authorized. *Status: Met — Google sign-in (OIDC) with a session cookie, an optional read-only API key, an optional
+    authorized. *Status: Met — Google sign-in (OIDC) with a session cookie, an optional read-only API key (also the only
+    identity admitted to the MCP endpoint, POV-252), an optional
     summary writer key valid only on its own path prefix (POV-255; a global policy keeps every other identity off
     that prefix), and
     permission-based access control on the domain endpoints; public share links and system metadata are `@PermitAll`
@@ -107,6 +108,7 @@ IDs are stable: an entry is restated, never renumbered.
 
 | Version | Date | Author | Changes |
 | :--- | :--- | :--- | :--- |
+| 2.6 | December 25, 2026 | Povzetkar AI | SEC-3: the read-only API key also opens the MCP endpoint (POV-252, ADR-0017). |
 | 2.5 | December 24, 2026 | Povzetkar AI | R-2, SEC-2 and SEC-3: summary writer and its key (POV-255, ADR-0016). |
 | 2.4 | December 23, 2026 | Povzetkar AI | R-2: transcript chunk catch-up with attempt limit and probe (POV-254, ADR-0015). |
 | 2.3 | December 19, 2026 | Povzetkar AI | SC-2 and R-1: `US-RAG-001…004` marked as deferred (POV-243). |
