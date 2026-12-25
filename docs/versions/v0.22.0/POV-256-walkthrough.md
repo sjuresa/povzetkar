@@ -31,7 +31,7 @@ task record.
 
 - Backend `./mvnw clean verify` on JDK 25: 1,008 tests, 0 failures, 3 skipped; SpotBugs 0.
 - Frontend: Vitest 190 tests in 42 files passed; ESLint with `--max-warnings 0` clean; production build done.
-- `scripts/qa` tests: 220 passed.
+- `scripts/qa` tests: 224 passed (220 before the redirect fix of PR #334).
 - Planning audit for v0.22.0 and v0.23.0 and the link check over all documents: no violation, no broken link.
 - Not run locally: the Playwright end-to-end specs; CI runs them on the pull request.
 
@@ -74,6 +74,11 @@ separation of defaults and the author's choices, extended from the living docume
   minimum duration; the rest were statements in older
   records. The records of POV-196 now describe self-hosting of the transcript proxy as an option (PO decision), also where other documents
   refer to that task; the measurements and technical findings stay.
+- **PR review (#334, release PR, Greptile; CodeRabbit skipped it for its size):** 2 minor findings, both confirmed in the code.
+  The scripts `search-quality.py` and `compare-summary-prompt.py` sent the API key on to the target of a redirect: fixed with
+  the summary writer's guard, now shared in `scripts/key_http.py`; three of the four new tests failed before the fix, the fourth covers
+  the summary writer. The transcript chunker also removes bracketed words that are not sound cues: moved to the backlog,
+  because the fix needs a new split and new embeddings of the affected transcripts.
 
 ## 4. Traceability
 

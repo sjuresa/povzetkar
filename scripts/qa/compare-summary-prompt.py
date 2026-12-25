@@ -28,10 +28,11 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-# scripts/ holds claude_cli.py, shared with the summary writer
+# scripts/ holds claude_cli.py and key_http.py, shared with the summary writer
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import claude_cli  # noqa: E402
+import key_http  # noqa: E402
 
 PROMPT_PATH = "backend/src/main/resources/video_summary_prompt.txt"
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -87,7 +88,7 @@ def answer_text(answer: dict) -> str:
 
 
 def _open(request: urllib.request.Request, timeout: int) -> dict:
-    with urllib.request.urlopen(request, timeout=timeout) as response:
+    with key_http.open_without_redirects(request, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
