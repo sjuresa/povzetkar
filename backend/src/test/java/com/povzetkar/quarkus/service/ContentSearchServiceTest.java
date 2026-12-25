@@ -61,15 +61,15 @@ class ContentSearchServiceTest {
     }
 
     @Test
-    void videosRankByTheirStrongerSignalAndCarryBothSignals() {
+    void videosRankByBothSignalsWeightedAndCarryBoth() {
         ContentItem one = item(1L);
         ContentItem two = item(2L);
         ContentItem three = item(3L);
         // A: summaries — item 1 at similarity 0.75, item 2 at 0.5
-        when(Summary.findMostSimilar(VECTOR, SCOPE, FILTER, 3))
+        when(Summary.findMostSimilar(VECTOR, SCOPE, FILTER, 50))
                 .thenReturn(List.of(new SummaryMatch(11L, 1L, 0.25), new SummaryMatch(12L, 2L, 0.5)));
         // B: videos by their nearest chunk — item 3 at 0.875, item 2 at 0.625
-        when(TranscriptChunk.findMostSimilarVideos(VECTOR, SCOPE, FILTER, 3))
+        when(TranscriptChunk.findMostSimilarVideos(VECTOR, SCOPE, FILTER, 50))
                 .thenReturn(List.of(new VideoMatch(3L, 0.125), new VideoMatch(2L, 0.375)));
         // fill-in: the summary of item 3, found only through B
         when(Summary.findDistances(eq(VECTOR), argThat(ids -> Set.copyOf(ids).equals(Set.of(3L)))))
@@ -84,9 +84,36 @@ class ContentSearchServiceTest {
         List<Hit> hits = service.search("vectors", SCOPE, FILTER, 3);
 
         assertThat(hits).containsExactly(
-                new Hit(three, "Three.", 0.375, List.of(new Passage("three a", 10, 0.875), new Passage("three b", 90, 0.5)), 0.875),
-                new Hit(one, "One.", 0.75, List.of(), 0.75),
-                new Hit(two, "Two.", 0.5, List.of(new Passage("two a", 40, 0.625)), 0.625));
+                new Hit(one, "One.", 0.75, List.of(), 0.75), // no passage: the summary alone
+                new Hit(three, "Three.", 0.375, List.of(new Passage("three a", 10, 0.875), new Passage("three b", 90, 0.5)),
+                        0.4 * 0.375 + 0.6 * 0.875),
+                new Hit(two, "Two.", 0.5, List.of(new Passage("two a", 40, 0.625)), 0.4 * 0.5 + 0.6 * 0.625));
+    }
+
+    @Test
+    void aVideoThatOnlyMentionsTheTopicRanksBelowOneAboutIt() {
+        ContentItem about = item(1L);
+        ContentItem mention = item(2L);
+        when(Summary.findMostSimilar(any(), any(), any(), anyInt()))
+                .thenReturn(List.of(new SummaryMatch(11L, 1L, 0.5), new SummaryMatch(12L, 2L, 0.875)));
+        when(TranscriptChunk.findMostSimilarVideos(any(), any(), any(), anyInt()))
+                .thenReturn(List.of(new VideoMatch(2L, 0.375), new VideoMatch(1L, 0.4375)));
+        when(ContentItem.listByIdsWithSource(anyCollection())).thenReturn(List.of(about, mention));
+
+        // the mention has the nearest passage of all (0.625 against 0.5625) but a summary about something else
+        assertThat(service.search("vectors", SCOPE, FILTER, 2)).extracting(hit -> hit.item().id).containsExactly(1L, 2L);
+    }
+
+    @Test
+    void aVideoFoundOnlyThroughItsSummaryIsRankedWithItsPassageToo() {
+        ContentItem nine = item(9L);
+        when(Summary.findMostSimilar(any(), any(), any(), anyInt())).thenReturn(List.of(new SummaryMatch(19L, 9L, 0.5)));
+        when(TranscriptChunk.findTopForVideos(any(), anyCollection(), anyInt()))
+                .thenReturn(List.of(new ChunkMatch(9L, "nine", 30, 0.25)));
+        when(ContentItem.listByIdsWithSource(anyCollection())).thenReturn(List.of(nine));
+
+        assertThat(service.search("vectors", SCOPE, FILTER, 5)).containsExactly(
+                new Hit(nine, null, 0.5, List.of(new Passage("nine", 30, 0.75)), 0.4 * 0.5 + 0.6 * 0.75));
     }
 
     @Test

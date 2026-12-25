@@ -28,7 +28,8 @@ public record SearchHitDTO(
         @Schema(description = "Up to 3 transcript passages nearest to the query, nearest first; empty when the video "
                 + "has no embedded transcript passage.")
         List<SearchPassageDTO> passages,
-        @Schema(description = "The ranking score: the higher of summaryScore and the best passage score.")
+        @Schema(description = "The ranking score: 0.4 x summaryScore + 0.6 x the best passage score, or the only one of the "
+                + "two that the video has.")
         double score
 ) {
 }

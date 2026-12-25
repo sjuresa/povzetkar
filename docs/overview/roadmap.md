@@ -332,7 +332,7 @@ This document outlines the concrete steps for implementing the features describe
     *   **Embeddings** (POV-242): an ADR on the model and what is embedded; every new summary embedded, the existing ones backfilled in production; a vector index.
     *   **Semantic Search** (POV-243): an API that finds summaries by meaning, for AI clients; no search page. The in-app chat (step 3) is no longer planned: an MCP server (POV-252) and a sign-in for AI clients (POV-253) take its place.
     *   **MCP Server** (POV-252): AI clients search and read summaries and transcripts through four read-only tools, with the existing API key.
-    *   **Transcript passages** (POV-254): transcripts embedded as timestamped passages; search ranks each video by its summary or its nearest passage and returns the passages as verbatim sources; the video summary prompt attributes quoted claims.
+    *   **Transcript passages** (POV-254): transcripts embedded as timestamped passages; search ranks each video by its summary and its nearest passage and returns the passages as verbatim sources; the video summary prompt attributes quoted claims.
 4.  **Backlog:**
     *   **Backlog Cleanup** (POV-244): every entry of the improvement backlog kept, promoted or dropped.
 
