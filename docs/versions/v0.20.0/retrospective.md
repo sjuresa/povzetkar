@@ -33,7 +33,7 @@ the repository itself (POV-223).
   production containers.
 - POV-213: the retention and enrichment jobs had silently stopped running.
 - POV-222: YouTube rate-limited the production IP.
-- POV-223: production had never set the transcript proxy URL, so the proxy was calling a host that no longer exists.
+- POV-223: the transcript proxy was on by default, and without a configured URL it called a host that no longer exists.
 
 The fixes that lasted made the tests run the production artefact. The scheduler now fires the job in the test
 (POV-213). The end-to-end specs run against the production build under the real CSP (POV-214). A stand-in

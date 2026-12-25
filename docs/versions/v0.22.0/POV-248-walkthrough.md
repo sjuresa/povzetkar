@@ -66,7 +66,7 @@ URL as `fileData`, no transcript) on `v1` worked with both prompts. The briefing
 | `dependabot.yml` | parses (`yaml` package), two entries |
 | `validate-planning.py --current-version v0.22.0 --fail-on all` | 0 violations |
 | `check-links.py` | 0 broken links |
-| Public-content sweep | 28 patterns, 0 hits (three patterns re-run with `grep -P`, see §4) |
+| Public-content sweep | 28 patterns, 0 hits (one pattern needs `grep -P`, see §4) |
 
 Frontend untouched — no frontend suite.
 

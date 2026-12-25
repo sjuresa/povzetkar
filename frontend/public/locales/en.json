@@ -481,6 +481,13 @@
     },
     "changelog_entries": [
       {
+        "version": "0.22.0",
+        "title": "Update 0.22.0",
+        "date": "2026-12-25",
+        "desc": "Version 0.22.0 is the **Semantic Search & Access for AI Clients** release — the collected videos can now be searched by meaning and read by AI clients. Summaries are embedded by a local model (POV-242) and found by a new search (POV-243); with the optional transcript index, off by default, the search ranks each video by its summary and its timestamped passages together, where it has both, and returns the passages to check it against (POV-254). An optional MCP server, off without the read-only API key, gives AI clients four read-only tools (POV-252). Summaries are fuller again on an explicitly chosen model with a revised prompt (POV-248); Gemini summaries and briefings can each be switched off, and an optional local script, off by default, can write summaries instead (POV-255). Security updates close two authorization bypasses in Quarkus (POV-249), refresh PostgreSQL and pgvector (POV-250) and fix the open frontend dependency alerts (POV-241, POV-244). The Slovenian interface no longer shows English texts of its own, and an outdated briefing link says so instead of showing an error (POV-245). Behind the scenes, CI enforces a clean lint (POV-247), the known bypasses of the automated review loop are closed (POV-246), and every entry of the improvement backlog is decided, with the next candidates ranked (POV-244).",
+        "badge": "new"
+      },
+      {
         "version": "0.21.0",
         "title": "Update 0.21.0",
         "date": "2026-12-05",
@@ -505,7 +512,7 @@
         "version": "0.18.0",
         "title": "Update 0.18.0",
         "date": "2026-06-26",
-        "desc": "Version 0.18.0 is the **Transcript Ingestion Resilience & Scheduler Correctness** release — hardening the pipeline that feeds content into summarization. Its centerpiece is a new IP-block-resistant transcript path: a standalone stateless FastAPI **transcript proxy** (POV-193), wired into Quarkus as the now-primary `ProxyTranscriptProvider` (POV-194), and ultimately relocated from a PaaS host to a self-hosted host over a VPN (POV-196) after the PaaS's shared egress IP proved soft-throttled by YouTube. Two long-standing scheduler defects were fixed: orchestration that had *never* successfully run on a schedule (`BlockingOperationNotAllowedException` on every invocation) is now corrected and consolidated into a single hourly periodic cron (POV-197), and transcripts are now persisted before the Gemini call so 503 retries no longer re-fetch from scratch (POV-198). On the cost side, GenAI daily usage now reflects true RPD consumption — including disabling the Google SDK's hidden 5× retry that was silently inflating real request counts (POV-195). The release also resolves a demo-user access regression (POV-192), clears all blocking Trivy CVEs (POV-199), and evolves the development methodology to task-first planning (POV-191).",
+        "desc": "Version 0.18.0 is the **Transcript Ingestion Resilience & Scheduler Correctness** release — hardening the pipeline that feeds content into summarization. Its centerpiece is a new IP-block-resistant transcript path: a standalone stateless FastAPI **transcript proxy** (POV-193), wired into Quarkus as the now-primary `ProxyTranscriptProvider` (POV-194), and finally able to run on a self-hosted machine (POV-196), because YouTube soft-throttles shared PaaS egress IPs. Two long-standing scheduler defects were fixed: orchestration that had *never* successfully run on a schedule (`BlockingOperationNotAllowedException` on every invocation) is now corrected and consolidated into a single hourly periodic cron (POV-197), and transcripts are now persisted before the Gemini call so 503 retries no longer re-fetch from scratch (POV-198). On the cost side, GenAI daily usage now reflects true RPD consumption — including disabling the Google SDK's hidden 5× retry that was silently inflating real request counts (POV-195). The release also resolves a demo-user access regression (POV-192), clears all blocking Trivy CVEs (POV-199), and evolves the development methodology to task-first planning (POV-191).",
         "badge": "new"
       },
       {
@@ -535,19 +542,12 @@
         "date": "2026-03-28",
         "desc": "Version 0.14.0 focuses on **Customization, Reliability, and Data Integrity**. Key highlights include **Custom Prompt Templates** at the topic level, a hardened **Distroless Java 25 Runtime**, and a premium distillery-inspired **Landing Page**. User control is significantly enhanced with a new **Orchestration Trigger Dialog** (allowing dry-runs and parameter refinement) and a global **Content Management Dashboard** for administrative oversight of the ingestion pipeline.",
         "badge": "new"
-      },
-      {
-        "version": "v0.13.0",
-        "title": "Update v0.13.0",
-        "date": "2026-03-24",
-        "desc": "Version 0.13.0 focuses on **User Experience Foundations, Resilience, and Infrastructure Hardening**. It introduces a hardened network layer with automated retries, a global Error Boundary for catastrophic failure recovery, and a localized, themeable user environment. Key highlights include the new User Profile page, dual-language support (English/Slovenian), and a robust Light/Dark/System theme system with persistence. This release also solidifies the backend with a persistent **Job Execution Audit** system and a comprehensive **Secrets Management** strategy (fail-fast validation and masking), ensuring a professional and secure platform for content orchestration.",
-        "badge": "new"
       }
     ],
     "roadmap_phases": [
       {
-        "title": "v1.0: RAG & Conversational Interface",
-        "desc": "Deliver the core \"interactive report\" feature (RAG pipeline) and conclude the **Production Hardening** series with automated database backups and recovery procedures."
+        "title": "v1.0: Content Enrichment & Production Hardening",
+        "desc": "Add categories and sentiment to the summaries and conclude the **Production Hardening** series with automated database backups and recovery procedures."
       },
       {
         "title": "v1.1: Expansion & Advanced Analytics",

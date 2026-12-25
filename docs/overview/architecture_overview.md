@@ -1,14 +1,14 @@
 # Architecture Overview
 
-Current architecture of Povzetkar as of v0.21.0. Decisions behind it are in [`docs/adr/`](../adr/); operational
+Current architecture of Povzetkar as of v0.22.0. Decisions behind it are in [`docs/adr/`](../adr/); operational
 procedures in the [RUNBOOK](../RUNBOOK.md).
 
 ## 1. Summary
 
 Povzetkar turns a user's YouTube channels into one daily briefing per topic. A single **Quarkus** application
-(Java 25) fetches new videos and retrieves their transcripts. Since POV-255 a local **summary writer** script pulls
-the videos waiting with a transcript and writes their summaries with the Claude Code CLI (`claude -p`); Gemini
-summaries and the daily briefing per topic are on by default and can each be switched off
+(Java 25) fetches new videos and retrieves their transcripts, summarizes them with Gemini and
+composes the briefings. Gemini summaries and briefings can each be switched off; an **optional** local **summary writer**
+script (off by default) can then write the summaries of waiting videos with the Claude Code CLI
 ([ADR-0016](../adr/0016-summaries-pulled-by-a-local-writer.md)). A **React** single-page application, built into the same container image and
 served by Quarkus, is the user interface. **PostgreSQL** holds all state. In production the application sits behind
 a **Cloudflare tunnel**, its only public entry ([ADR-0012](../adr/0012-cloudflare-tunnel-only-edge.md)), with
@@ -19,8 +19,8 @@ a **Cloudflare tunnel**, its only public entry ([ADR-0012](../adr/0012-cloudflar
 ```mermaid
 graph LR
     User((User)) -->|HTTPS| CF[Cloudflare tunnel<br/>cloudflared]
-    Writer[Summary writer<br/>local claude -p script] -->|HTTPS /api/v1/summary-writer| CF
-    AI[AI clients<br/>Claude Code · agy] -->|HTTPS /api/v1/mcp| CF
+    Writer[Optional summary writer<br/>local claude -p script] -.->|HTTPS /api/v1/summary-writer| CF
+    AI[Optional AI clients<br/>e.g. Claude Code, agy] -.->|HTTPS /api/v1/mcp| CF
     CF -->|app:8080| App
 
     subgraph Stack ["Docker Compose stack"]
@@ -57,10 +57,10 @@ graph LR
 | Content fetching | YouTube Data API: new videos per channel, channel resolution and enrichment | `YouTubeContentFetcherService`, `YouTubeFetchingStrategy`, `YouTubeDetailEnrichmentStrategy` |
 | Transcripts | Ordered provider chain with fallback, paced YouTube fetches, bounded retries per video | `TranscriptOrchestrator`, `YouTubeLegacyTranscriptProvider`, `ProxyTranscriptProvider`, `SupadataTranscriptProvider`, `YouTubeRequestPacer`, `TranscriptRetryPolicy` |
 | Summarization | Prompt templating and Gemini calls through a pool of API keys with a circuit breaker on repeated 503s — can be switched off (`povzetkar.gemini.summaries.enabled`, default on): a video with a transcript then waits as `PENDING` | `VideoSummaryService`, `YouTubeSummarizationStrategy`, `GenAiPool`, `GenAiClient`, `ContentCreationService` |
-| Summary writer | Work list of waiting videos with the filled prompt, summary store and failure report for a local `claude -p` script (`scripts/summary_writer.py`), waiting gauges ([ADR-0016](../adr/0016-summaries-pulled-by-a-local-writer.md)) | `SummaryWriterResource`, `SummaryWriterService`, `SummaryWriterMetrics`, `security.SummaryWriter*` |
-| MCP server | Four read-only tools for AI clients at `/api/v1/mcp`, only with the read-only API key ([ADR-0017](../adr/0017-mcp-server-for-ai-clients.md)) | `mcp.McpTools`, `TranscriptTimeRange`, `security.McpPathPolicy` |
+| Summary writer (optional, off without its key) | Work list of waiting videos with the filled prompt, summary store and failure report for a local `claude -p` script (`scripts/summary_writer.py`), waiting gauges ([ADR-0016](../adr/0016-summaries-pulled-by-a-local-writer.md)) | `SummaryWriterResource`, `SummaryWriterService`, `SummaryWriterMetrics`, `security.SummaryWriter*` |
+| MCP server (optional, off without the read-only API key) | Four read-only tools for AI clients at `/api/v1/mcp`, only with the read-only API key ([ADR-0017](../adr/0017-mcp-server-for-ai-clients.md)) | `mcp.McpTools`, `TranscriptTimeRange`, `security.McpPathPolicy` |
 | Embeddings | Periodic summary embedding catch-up & backfill via local Ollama (`embeddinggemma`, 768 dim), Markdown cleaning, HNSW vector storage | `SummaryEmbeddingCatchupService`, `SummaryEmbeddingTextPreparer`, `OllamaEmbeddingClient`, `SummaryEmbeddingStore` |
-| Transcript passages | Periodic transcript chunking (2,000-character passages with time span) and chunk embedding catch-up with an attempt limit; one Ollama batch call at a time (ADR-0015) | `TranscriptChunkCatchupService`, `TranscriptChunker`, `TranscriptChunkStore`, `TranscriptChunk` |
+| Transcript passages (optional, off by default) | Periodic transcript chunking (2,000-character passages with time span) and chunk embedding catch-up with an attempt limit; one Ollama batch call at a time (ADR-0015) | `TranscriptChunkCatchupService`, `TranscriptChunker`, `TranscriptChunkStore`, `TranscriptChunk` |
 | Semantic search | `GET /api/v1/search`: the query is embedded by the same local model (short timeouts); the nearest summaries and the videos with the nearest transcript chunks (exact scans inside the caller's content scope) are ranked by the weighted mean of both similarities, hits carry up to 3 timestamped passages; `503 SEARCH_UNAVAILABLE` without Ollama | `SearchApiResource`, `ContentSearchService`, `Summary.findMostSimilar`, `TranscriptChunk.findMostSimilarVideos` |
 | Briefings | Daily briefing per topic from the day's summaries, idempotent; can be switched off (`povzetkar.briefings.enabled`, default on; then triggers answer 409 `BRIEFINGS_DISABLED`) | `BriefingService`, `DefaultBriefingGenerator`, `BriefingSwitch` |
 | REST API | `/api/v1/*` resources, response envelope, RFC 7807 errors, optimistic locking (`If-Match`), idempotency keys | `api.*ApiResource`, `api.filter.*`, `api.exceptionmapper.*` |
@@ -71,7 +71,7 @@ graph LR
 
 Scheduled jobs (`application.properties`): orchestration hourly, summary writer waiting gauges every 5 minutes,
 summary embedding catch-up every 10 minutes
-(disabled by default; enabled in production), transcript chunk catch-up every 10 minutes (disabled by default;
+(off in `application.properties`, on by default in `docker-compose.prod.yml`), transcript chunk catch-up every 10 minutes (disabled by default;
 `TRANSCRIPT_EMBEDDING_ENABLED`), job-audit retention daily, source enrichment weekly. Persistence is
 Hibernate ORM with Panache (`hibernate-vector` for pgvector); the schema is owned by Flyway (`db/migration`, Java
 migrations in `db.migration`). The `pgvector` extension stores 768-dimensional embeddings of summaries (`summaries.embedding`,
@@ -102,8 +102,8 @@ by default and turned on with `TRANSCRIPT_PROXY_ENABLED=true` when a proxy host 
 3. Each pending item gets a transcript from the first provider in `transcript.providers.order` that succeeds;
    YouTube fetches are paced app-wide and failed items are retried later within a bounded budget.
 4. The transcript is stored, Gemini summarizes the item in the run and the summary is stored. With
-   `povzetkar.gemini.summaries.enabled=false` (POV-255) the item instead waits as `PENDING` until the local summary
-   writer stores its summary through `/api/v1/summary-writer`.
+   `povzetkar.gemini.summaries.enabled=false` (POV-255) the item instead waits as `PENDING` until the optional
+   local summary writer stores its summary through `/api/v1/summary-writer`.
 5. Yesterday's briefing per topic is generated from its summaries (skipped when already up to date); with
    `povzetkar.briefings.enabled=false` the step is skipped.
 6. Job status changes are pushed to connected browsers via SSE; metrics go to Prometheus.
@@ -112,7 +112,7 @@ by default and turned on with `TRANSCRIPT_PROXY_ENABLED=true` when a proxy host 
 
 - One multi-stage `Dockerfile`: frontend build (Node 24), backend build (Temurin 25), a static Go healthcheck,
   runtime on distroless Java 25.
-- CI (`.github/workflows/ci.yml`): planning-traceability audit, QA script unit tests, frontend type check, one `mvn verify` (backend
+- CI (`.github/workflows/ci.yml`): planning-traceability audit, QA script unit tests, frontend type check, frontend lint, one `mvn verify` (backend
   tests, package, SpotBugs), ER-diagram drift check, generated-client drift check against that build's spec, frontend unit tests, Playwright
   end-to-end tests (API mocked), Trivy filesystem scan, infra-config validation, image build and Trivy image scan.
   On a green `push`/`workflow_dispatch` run a separate `publish` job — the only one with `packages: write` — pushes

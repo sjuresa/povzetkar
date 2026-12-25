@@ -95,10 +95,10 @@ kept, as the validation used it and 20 would save about 0.1 s.
 
 ### Prompt comparison
 
-**With `gemini-3.8-flash`, the production model at the time of the first PR: not completed.** Gemini answered HTTP 503 on
-both comparison runs before that PR (production saw the same 503s); a later run wrote 2 of the 8 cases before the 503s
-returned. POV-255 then moved the summaries to Claude, so the comparison required before the deploy was made on that
-model (last paragraph of this section).
+**With `gemini-3.8-flash`, the application's default model: not completed.** Gemini answered HTTP 503 on
+both comparison runs before the first PR; a later run wrote 2 of the 8 cases before the 503s
+returned. POV-255 then added an optional writer that uses Claude, and the comparison was repeated with it (last
+paragraph of this section).
 
 **Blind comparison with Claude (PO decision; additional, weaker evidence).** The same 8 recorded cases; two sub-agents
 each wrote the summaries with one prompt version only, not knowing the other or the purpose (which set held the new
@@ -118,13 +118,13 @@ found presented as someone else's or another speaker's:
 - **Coverage is not shown to be kept:** the judge preferred the old prompt's coverage in 4 videos and the new one's in
   1 (3 equal); points found in only one summary: 27 (new) vs 29 (old); errors against the transcript 17 each. With one
   sample per prompt and video this cannot be told apart from noise.
-- Limits: the model is Claude, not the production model; one judge, whose verdicts were spot-checked for one video.
-  It shows the rule is understood, not how the production model follows it.
+- Limits: the model is Claude, not the default model; one judge, whose verdicts were spot-checked for one video.
+  It shows the rule is understood, not how the default model follows it.
 
-**On the model that now writes the summaries** (`claude-sonnet-5-6`, run in POV-255, blind judge agy, the same 8 cases, 117
+**With the optional summary writer** (`claude-sonnet-5-6`, run in POV-255, blind judge agy, the same 8 cases, 117
 claims): the new prompt attributed 103 claims correctly (old 86), gave 5 to the speaker (old 15) and left out 9 (old 16).
 Attribution was better with the new prompt in 4 videos and equal in 4; coverage was better in 5 and equal in 3. The PO accepted
-it before the deploy. Criterion 5 is met on this model, not on `gemini-3.8-flash` as planned.
+the result. Criterion 5 is met on this model, not on `gemini-3.8-flash` as planned.
 
 ### Verification
 
@@ -139,7 +139,7 @@ it before the deploy. Criterion 5 is met on this model, not on `gemini-3.8-flash
   compose change.
 - **Generated client:** `SearchHit` gains `summaryScore`, `passages` and nullable `summaryOverview`; new
   `SearchPassage`; texts of the search endpoint.
-- **Test environment:** a production API key exported in the shell overrides the test profile's key (environment
+- **Test environment:** an API key exported in the shell overrides the test profile's key (environment
   variables rank above `application.properties`), and `ApiKeyAuthenticationTest` then answers 401; the suites ran
   without it.
 

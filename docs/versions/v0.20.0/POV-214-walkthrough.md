@@ -106,7 +106,7 @@ Pre-commit review rounds: see §4.
     tolerant property parsing; order-independent trust-list test; documented that the remote address is the
     client-settable first `X-Forwarded-For` hop), 1 rejected (preview build on every Playwright run — CI runs both
     projects), 1 PO step (`backend/.env.example` `DB_PORT=5434`, before the commit). A stray stopped
-    `cloudflared:latest` container (`gifted_davinci`) on the prod network was found and added to the deploy
+    `cloudflared:latest` container on the prod network was found and added to the deploy
     procedure (RUNBOOK §10.4a).
 
 ## 5. Traceability

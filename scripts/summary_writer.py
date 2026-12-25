@@ -7,7 +7,7 @@ the answer. A timeout or an empty answer is tried once more in the same run; if 
 long, the video is reported and the app marks it FAILED (the admin's Generate summary puts it back). Stops the whole run on anything it does not understand (usage limit,
 sign-in, API error); the next scheduled run starts again from the oldest waiting video.
 
-Environment (values only in the private operations runbook):
+Environment (set where the script runs):
   POVZETKAR_SUMMARY_WRITER_URL  API base, e.g. https://<host>/api/v1
   POVZETKAR_SUMMARY_WRITER_KEY  the writer key (header X-Summary-Writer-Key)
   SUMMARY_WRITER_MODEL          optional --model for the CLI

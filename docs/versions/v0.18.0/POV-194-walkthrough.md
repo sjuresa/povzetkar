@@ -13,7 +13,7 @@ Wired the POV-193 transcript proxy into the Quarkus backend as a new `Transcript
 
 **Files modified:**
 
-- `backend/src/main/resources/application.properties` — order `proxy,youtube-legacy,supadata`; `transcript.providers.proxy.enabled=true`; jitter `15000`/`45000`; `quarkus.rest-client.transcript-proxy.url=${TRANSCRIPT_PROXY_URL:https://povzetkar-production.up.railway.app}`.
+- `backend/src/main/resources/application.properties` — order `proxy,youtube-legacy,supadata`; `transcript.providers.proxy.enabled=true`; jitter `15000`/`45000`; `quarkus.rest-client.transcript-proxy.url=${TRANSCRIPT_PROXY_URL:https://<proxy-host>}`.
 - `backend/src/test/resources/application.properties` — proxy kept **out** of the default test chain (no real network calls), jitter `0/0`, dummy URL/key.
 - `backend/src/test/java/.../ProxyTranscriptProviderTest.java` — 10 Mockito cases: 200 formatted, seconds→timestamp, empty segments, 404 `video_unavailable`, 404 `not_available_yet`, 502 `proxy_blocked`, 502 `upstream_error`, 401, transport failure, name/enabled.
 - `CHANGELOG.md`, `docs/adr/0009-...md` (one-line provider-list note), `docs/backlog/improvements.md` (shared `JitterDelay` helper).

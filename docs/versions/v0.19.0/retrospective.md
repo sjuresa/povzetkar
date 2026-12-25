@@ -31,7 +31,7 @@ The remedy was the same each time and is now a project habit: **a mechanical che
 
 **Pattern B — Claims from memory were wrong, and the principle "the code is the only source of truth" kept widening its scope.** It no longer covers only APIs:
 - Process documents: "retrospectives are read during context gathering" (POV-201), "process tasks are exempt from the CHANGELOG by precedent" (POV-209) — both false on checking.
-- Repo layout and host: a "committed" `target/openapi.json` that is gitignored; an OCI host that production no longer runs on (POV-207).
+- Repo layout and host: a "committed" `target/openapi.json` that is gitignored; a host that production no longer runs on (POV-207).
 - Runtime and traffic: "Caddy's stdout log does not work" when Caddy simply received nothing; a log volume assumed 40× too high (POV-210); "install size" taken for bundle contribution (POV-202).
 - Estimates of work: a ten-file sweep that was two files once match content was read (POV-204).
 
@@ -57,7 +57,7 @@ Every one was settled in minutes by reading a file, a log line or a metric. The 
 
 These are version-level threads, not individual backlog items (those live in `improvements.md`):
 
-- **The production edge is not yet what the architecture describes.** Caddy is off the traffic path, so no security headers are delivered; the SPA fallback answers 200 to probe paths; Micrometer's `uri` tag explodes under scans; nothing alerts on suspicious traffic; expired-session XHRs get a 302 instead of a 401 in production; `grafana.juresa.si` has no DNS record; detail endpoints have no ownership scoping. Each is logged separately — together they are one hardening theme.
+- **The production edge is not yet what the architecture describes.** Caddy is off the traffic path, so no security headers are delivered; the SPA fallback answers 200 to probe paths; Micrometer's `uri` tag explodes under scans; nothing alerts on suspicious traffic; expired-session XHRs get a 302 instead of a 401 in production; `grafana.<your-domain>` has no DNS record; detail endpoints have no ownership scoping. Each is logged separately — together they are one hardening theme.
 - **The scheduler integration test is now forced.** TC-ING-006 is a P0 manual test case; the P0-automation guardrail turns it CRITICAL at v0.20, which blocks CI. The backlog item (real lock service + test DB for the `@Scheduled` path) has been carried since v0.18.
 - **Dependency debt has a deadline.** orval ≥ 8.22 (CRITICAL advisories, build-time only), the grouped frontend majors behind the lint-debt cleanup (31 pre-existing errors), and the Hibernate 7.4 workaround awaiting upstream reports. `.trivyignore` entries expire 2026-12-31 and will fail CI on purpose then.
 - **Process weight versus value.** v0.20 is the first version run entirely under the POV-209 rules. Watch whether the review rounds, the verbatim YouTrack record and the Time Log discipline keep paying for themselves on small tasks, and record the evidence in the task retrospectives so v0.20's finalisation can decide with data.

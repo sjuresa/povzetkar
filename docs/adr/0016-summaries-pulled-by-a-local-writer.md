@@ -10,24 +10,24 @@ user must be ENABLED as in ADR-0008.
 
 ## Context
 
-Video summaries came from the Gemini API free tier. In December 2026 it failed daily: 503 answers, then 429 once the
-quota of about 20 requests per key and day was spent, and the app retried every failed summary each hour without a
-limit (backlog Priority 1). Briefings are built from summaries with the same API. The product owner has a Claude
-subscription and runs Claude Code headless (`claude -p`) in other projects. Transcript fetching works and is not part
-of the problem.
+The app writes video summaries with the Gemini API. On its free tier (observed in December 2026) it can fail for days: 503
+answers, then 429 once the quota of about 20 requests per key and day is spent, and the app retries every failed summary
+each hour without a limit (backlog). Briefings are built from summaries with the same API. An installation needs a way to
+get summaries without that API. Claude Code can run headless (`claude -p`). Transcript fetching is not part of the problem.
 
 Options weighed in the definition: a host bridge called by the container (the container would call the host; a
 provider abstraction and carry-over code mostly thrown away with MCP), a message broker (a second queue next to the
-database's state), the agy CLI as a fallback (its terms forbid a raw model proxy; not used) and an API key instead of
-the subscription (recommended by the author; the product owner chose the subscription, see Consequences).
+database's state), the agy CLI as a fallback (its terms forbid a raw model proxy; not used) and an
+API key instead of the CLI's sign-in (the terms point products to API keys; not chosen, the script uses the sign-in of
+whoever runs it, see *Terms* under Consequences).
 
 ## Decision
 
 - **Pull model, the database is the queue.** The app keeps fetching and storing transcripts. With
-  `povzetkar.gemini.summaries.enabled=false` (default `true`, PO decision of 2026-12-24 after Gemini answered again)
+  `povzetkar.gemini.summaries.enabled=false` (default `true`: Gemini stays the default writer)
   it makes no model call: a video with a transcript is left
-  `PENDING` and waits. A local script on a computer signed in to Claude Code (`scripts/summary_writer.py`, run on a
-  host schedule) pulls the waiting videos, writes each summary with `claude -p` and stores it. The container never calls
+  `PENDING` and waits. A local script on a computer signed in to Claude Code (`scripts/summary_writer.py`, run by hand
+  or on a schedule) pulls the waiting videos, writes each summary with `claude -p` and stores it. The container never calls
   the host; no broker.
 - **Waiting rule, in one place (`SummaryWriterService.WAITING`):** a `YouTubeVideo` that is `PENDING` or
   `RETRY_LATER`, has a non-blank transcript and no summary, and whose source is in a topic of the writer key's user.
@@ -44,7 +44,7 @@ the subscription (recommended by the author; the product owner chose the subscri
   admin role holds. A global policy keeps the writer identity on its path prefix and every other identity off it;
   writer paths always answer 401, never the login redirect. The read-only key (POV-205) is unchanged; one key with two
   capabilities would have weakened its read-only guarantee.
-- **Each user's summaries only with that user's subscription:** the work list holds only videos of the key user's
+- **Each user's summaries only with that user's sign-in:** the work list holds only videos of the key user's
   topics; videos of other users keep their transcript and wait.
 - **Hardened CLI call (`scripts/claude_cli.py`):** no tools, no MCP servers, no settings or hooks, no CLAUDE.md,
   auto-memory, skills or plugins (`--safe-mode`; the operator's own instructions must not shape summaries), no slash
@@ -59,13 +59,13 @@ the subscription (recommended by the author; the product owner chose the subscri
 
 ## Consequences
 
-- Summaries arrive when the writer's computer runs and the subscription has room; otherwise videos wait. No
+- With Gemini summaries off, summaries arrive when the script runs and its sign-in has usage left; otherwise videos wait. No
   fallback model.
 - **Terms:** consumer subscriptions are meant for personal use of the product; the terms point products to API keys.
-  The product owner accepted this risk for his own account and his own topics (definition question 4); this is why
-  the work list is limited to the key user's topics.
-- Short videos: with Gemini off nothing summarises a video from its URL; the deploy lowers
-  `transcript.threshold.minutes` to 2 so videos from 150 s on get a transcript. Videos under 150 s are skipped at fetch
+  Whoever runs the writer decides whether their use fits the terms of their own account. The work list is limited to the
+  key user's topics for this reason.
+- Short videos: with Gemini off nothing summarises a video from its URL; an installation that
+  switches Gemini off sets `transcript.threshold.minutes` to 2, so that videos from 150 s on get a transcript. Videos under 150 s are skipped at fetch
   time as before.
 - Switches: `GEMINI_SUMMARIES_ENABLED` and `BRIEFINGS_ENABLED` (both default `true`) change the behaviour without a
   new image or migration.

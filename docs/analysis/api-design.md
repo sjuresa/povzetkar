@@ -72,9 +72,9 @@ when the two drift ([RUNBOOK](../RUNBOOK.md) §8.3). When a task changes a conve
     (`service.EventBroadcaster`).
 *   **GenAI calls:** summaries and briefings are produced by background processing, never inside a request. A failed
     item gets a failure or retry status and does not stop the run; a briefing is built from the summaries that
-    exist. Since POV-255 each can be switched off (both on by default): with Gemini summaries off, video summaries are
-    written outside the app by a local script through `/api/v1/summary-writer` (a video with a transcript waits as
-    `PENDING`; no new status value); with briefings off, every briefing-only trigger answers `409` with `errorCode`
+    exist. Since POV-255 each can be switched off (both on by default): with Gemini summaries off, a video with a
+    transcript waits as `PENDING` (no new status value) until the optional local script writes its summary through
+    `/api/v1/summary-writer`; with briefings off, every briefing-only trigger answers `409` with `errorCode`
     `BRIEFINGS_DISABLED`. The writer API also works while Gemini summaries are on.
 *   **Processing status:** `model.ProcessingStatus` (`PENDING`, `COMPLETED`, `FAILED`, `RETRY_LATER`, `IGNORED`,
     `SKIPPED_TOO_SHORT`) is a status, not a strict state machine: background processing and admin overrides set it.

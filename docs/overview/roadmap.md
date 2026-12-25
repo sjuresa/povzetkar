@@ -245,7 +245,7 @@ This document outlines the concrete steps for implementing the features describe
 1.  **Transcript Ingestion Resilience:**
     *   **Transcript Proxy Service** (POV-193): standalone, stateless FastAPI proxy fetching a single YouTube transcript per request, deployable on a non-blocked host.
     *   **`ProxyTranscriptProvider`** (POV-194): Quarkus integration as the now-primary `TranscriptProvider`, with caller-side skip-first jitter throttle.
-    *   **Proxy Relocation to a Self-Hosted Host** (POV-196): moved from a PaaS host (soft-throttled shared egress IP) to a self-hosted box reached over a VPN; the PaaS host kept as passive fallback.
+    *   **Self-Hosting for the Transcript Proxy** (POV-196): the proxy can run on a self-hosted machine, because YouTube soft-throttles shared PaaS egress IPs; failure logging per cause.
     *   **Persist Transcript Before Gemini Call** (POV-198): best-effort pre-write so 503/429 retries no longer re-fetch from scratch.
 2.  **Scheduler Correctness:**
     *   **Scheduled Orchestration Fix & Periodic Cron** (POV-197): fixed orchestration that had never run on a schedule (`BlockingOperationNotAllowedException`); consolidated into a single hourly periodic cron.
@@ -316,44 +316,51 @@ This document outlines the concrete steps for implementing the features describe
     *   **Dev Environment on Loopback** (POV-229): the dev databases, `quarkus dev` and Vite listen on loopback only; the unused dev Prometheus/Grafana removed; the production Grafana dashboard's datasource UID fixed.
     *   **Production Log Review** (POV-235): the status override works again, live streams are no longer stored as too short, a missing transcript is logged once with its reason.
 
-## v0.22: Dependency Hygiene & the First RAG Steps
+## v0.22: Semantic Search & Access for AI Clients
 
-**Goal:** Close the open dependency alerts and the gaps in the review tooling, clear visible UI defects and the lint debt, and take the first two steps towards the conversational interface: embeddings for the summaries and a semantic search over them. *(Next task candidates, not a version plan — a task may land in a later version; the scope is confirmed when the version is finalised.)*
-**Status:** 🚧 In Progress
+**Goal:** Make the collected content searchable by meaning and readable for AI clients, on current and patched dependencies. *(Scope as delivered.)*
+**Status:** ✅ Completed
 
 ### Key Tasks & Implementation Steps:
-1.  **Review & Code Hygiene:**
+1.  **Semantic Search & AI Clients:**
+    *   **Embedding Provider Comparison** (POV-251): six models of three providers compared on real summaries and transcripts; a local model chosen.
+    *   **Embeddings** (POV-242): summaries embedded by the local model in a background job, off by default in the application and on in the production compose file (ADR-0014).
+    *   **Semantic Search** (POV-243): an API that finds summaries by meaning, for AI clients; no search page. The in-app chat is no longer planned: the MCP server takes its place; a sign-in for AI clients (POV-253) is a candidate, not delivered.
+    *   **Transcript Passages** (POV-254): optional, off by default: transcripts embedded as timestamped passages; search then ranks each video by its summary and its nearest passage, or by the one it has, and returns the passages as verbatim sources (ADR-0015).
+    *   **MCP Server** (POV-252): optional, off without the read-only API key: AI clients search and read summaries and transcripts through four read-only tools, with the existing API key (ADR-0017).
+2.  **Summaries:**
+    *   **Explicit Model Choice** (POV-248): `google-genai` 2.9.0 and `gemini-3.8-flash` after Google retired the previous model; a revised prompt; the answering model is logged.
+    *   **Switches and Optional Writer** (POV-255): Gemini summaries and briefings can be switched off (both on by default); an optional local script, off by default, can write summaries (ADR-0016).
+3.  **Security & Platform:**
+    *   **Quarkus 3.40.2.1** (POV-249): two authorization bypasses closed.
+    *   **Database Image** (POV-250): PostgreSQL 17.12 and pgvector 1.0.0, pinned by digest.
+4.  **Review & Code Hygiene:**
     *   **Review-Tooling Guards** (POV-246): open findings can no longer be approved, and the author can no longer skip the required review.
     *   **Dependency Alerts & Trivy** (POV-241): every open frontend Dependabot alert closed (incl. the i18next majors); the Trivy binary bumped.
-    *   **Lint Debt** (POV-247): a green ESLint baseline, after POV-241.
-2.  **User-Facing Fixes:**
-    *   **Visible UI Defects** (POV-245): missing translation keys, a stale briefing link shows "not found" instead of the error page, the frontend error type matches the backend's.
-3.  **RAG, Steps 1–2:**
-    *   **Embeddings** (POV-242): an ADR on the model and what is embedded; every new summary embedded, the existing ones backfilled in production; a vector index.
-    *   **Semantic Search** (POV-243): an API that finds summaries by meaning, for AI clients; no search page. The in-app chat (step 3) is no longer planned: an MCP server (POV-252) and a sign-in for AI clients (POV-253) take its place.
-    *   **MCP Server** (POV-252): AI clients search and read summaries and transcripts through four read-only tools, with the existing API key.
-    *   **Transcript passages** (POV-254): transcripts embedded as timestamped passages; search ranks each video by its summary and its nearest passage and returns the passages as verbatim sources; the video summary prompt attributes quoted claims.
-4.  **Backlog:**
-    *   **Backlog Cleanup** (POV-244): every entry of the improvement backlog kept, promoted or dropped.
+    *   **Lint Debt** (POV-247): a green ESLint baseline, enforced in CI.
+5.  **User-Facing Fixes:**
+    *   **Visible UI Defects** (POV-245): the Slovenian interface no longer shows English texts of its own; missing translation keys, a stale briefing link shows "not found" instead of the error page, the frontend error type matches the backend's.
+6.  **Backlog:**
+    *   **Backlog Cleanup** (POV-244): every entry of the improvement backlog kept, promoted or dropped; a ranked priority list.
 
-## v1.0: RAG & Conversational Interface
+## v1.0: Content Enrichment & Production Hardening
 
 > **Forecast, not a commitment** (reviewed in POV-223). Versions are scoped task-first; items below that were
 > delivered earlier are marked *(delivered)*.
 
-**Goal:** Deliver the core "interactive report" feature (RAG pipeline) and conclude the **Production Hardening** series with automated database backups and recovery procedures.
+**Goal:** Add categories and sentiment to the summaries and conclude the **Production Hardening** series with automated database backups and recovery procedures.
 
 ### Key Tasks & Implementation Steps
 
 1.  **Evolve the Persistence Layer:**
-    *   *(→ v0.22, POV-242)* Update the `Summary` JPA entity to include the `embedding` field (`vector(1536)`) — the column already exists in the `summaries` table (V1 migration); the entity does not map it yet.
+    *   *(delivered in v0.22, POV-242, as `vector(768)`)* Update the `Summary` JPA entity to include the `embedding` field (`vector(1536)`).
     *   Implement the `Category` and `Sentiment` entities and their relationships with `Summary`.
-    *   *(→ v0.22, POV-242)* Configure `pgvector` indexing on the `embedding` column for efficient similarity searches.
+    *   *(delivered in v0.22, POV-242; the index exists, the search still uses an exact scan, ADR-0014)* Configure `pgvector` indexing on the `embedding` column for efficient similarity searches.
 
 2.  **Enhance the Processing & Enrichment Service:**
-    *   *(→ v0.22, POV-242, which decides the library)* Integrate `LangChain4j` for embedding generation.
-    *   *(→ v0.22, POV-242)* After generating `summary_text`, the service will use the AI Core to create a vector embedding from this text.
-    *   *(→ v0.22, POV-242)* The service will then persist the complete `Summary` object, including the embedding, to the database.
+    *   *(replaced in v0.22, POV-242: a direct call of a local Ollama model, no LangChain4j)* Integrate `LangChain4j` for embedding generation.
+    *   *(delivered in v0.22, POV-242, as a separate background job)* After generating `summary_text`, the service will use the AI Core to create a vector embedding from this text.
+    *   *(delivered in v0.22, POV-242)* The service will then persist the complete `Summary` object, including the embedding, to the database.
     *   Add steps to perform categorization and sentiment analysis using the AI Core and persist these relationships.
 
 3.  **Build the RAG & Conversational API:** *(no longer planned — POV-243: AI clients hold the conversation and read the data through the API and MCP, POV-252)*
@@ -407,6 +414,7 @@ This document outlines the concrete steps for implementing the features describe
 ## Revision History
 | Version | Date               | Author       | Changes                                                                                                                                                                  |
 |---------|--------------------|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 4.12    | 2026-12-25         | Povzetkar AI | v0.22 rewritten to actual delivery, retitled and marked `✅ Completed` (POV-256): POV-248, POV-249, POV-250, POV-251 and POV-255 added; the v1.0 items that v0.22 delivered or replaced are marked, its title and goal follow what is left; no next-version section is added (candidates are not a forecast). |
 | 4.11    | 2026-12-25         | Povzetkar AI | POV-252: the MCP server added to the v0.22 RAG section. |
 | 4.10    | 2026-12-23         | Povzetkar AI | POV-254: v0.22 RAG section gets transcript passages (search over summaries and passages); POV-252 after it. |
 | 4.9     | 2026-12-19         | Povzetkar AI | POV-243: semantic search rescoped to an API for AI clients; the in-app chat (RAG step 3) is replaced by POV-252 and POV-253 — the v1.0 chat items are no longer planned. |

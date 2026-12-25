@@ -87,8 +87,8 @@ It serves as the definitive runbook and "portal" for any developer or AI Agent t
 
 > [!WARNING]
 > **The repository is public — a tool permission is not a data boundary (POV-223)**:
-> Everything committed or posted is public (`docs/protocols/public-content.md`): no secrets, personal data or
-> environment values; plain issue IDs. Two traps from preparing the publication: a deny rule on the agent's Read
+> Everything committed or posted is public (`docs/protocols/public-content.md`): no secrets, personal data,
+> environment values or choices of the author's installation; plain issue IDs. Two traps from preparing the publication: a deny rule on the agent's Read
 > tool does not stop a script that walks every tracked file from reading the same file — scripts must apply the
 > exclusions themselves; and "tracked files" are not the whole public surface — Deployments, Actions run logs, PR
 > refs and commits overwritten by force-pushes become public with the repository too.

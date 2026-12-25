@@ -11,7 +11,7 @@ High-level layout of the repository and where to find things. The architecture i
 | `frontend/` | React SPA (Vite, TypeScript) |
 | `transcript-proxy/` | Standalone FastAPI transcript proxy |
 | `build/healthcheck/` | Go source of the static `HEALTHCHECK` binary in the image |
-| `scripts/` | Release and QA tooling (`sync_metadata.py`, `update-version.cjs`, `qa/`) |
+| `scripts/` | Release and QA tooling (`sync_metadata.py`, `update-version.cjs`, `qa/`) and the optional local summary writer, off by default (`summary_writer.py`, `claude_cli.py`; ADR-0016) |
 | `docs/` | Documentation (below) |
 | `Dockerfile` | Multi-stage build of the single production image (frontend + backend + healthcheck) |
 | `pom.xml` | Root Maven aggregator: shared properties, dependency and plugin management |
@@ -30,11 +30,13 @@ High-level layout of the repository and where to find things. The architecture i
     `ContentSourceResource`) at package level; `dto/`, `mapper/` (MapStruct), `filter/` (envelope, correlation ID,
     audit, idempotency, optimistic locking), `exception/` (`BusinessRuleException`), `exceptionmapper/` (RFC 7807
     errors), `util/` (filter and sort parsing)
-  - `service/` — business logic: orchestration, content fetching, summarization, briefings, background jobs;
-    `transcript/` (provider chain and pacing), `event/` (CDI events for SSE)
+  - `service/` — business logic: orchestration, content fetching, summarization, briefings, semantic search,
+    background jobs, the server side of the optional summary writer; `transcript/` (provider chain and pacing),
+    `embedding/` (Ollama client, summary embeddings, transcript passages), `event/` (CDI events for SSE)
   - `model/` — JPA entities (Hibernate ORM with Panache)
   - `mcp/` — the read-only tools of the MCP server for AI clients (ADR-0017)
-  - `security/` — OIDC identity augmentation, API-key authentication, permissions
+  - `security/` — OIDC identity augmentation, authentication with the optional read-only API key and the optional
+    summary writer key, path policies (read-only key, summary writer, MCP), permissions
   - `ai/` — Gemini client and key pool
   - `config/`, `health/`, `exception/`, `util/` — configuration checks, liveness check, shared helpers
   - `db/migration/` — Java-based Flyway migrations
@@ -71,4 +73,6 @@ High-level layout of the repository and where to find things. The architecture i
 | `features/`, `knowledge/`, `spikes/` | Feature notes, background research, spike results | reference |
 | `images/` | Screenshots used by the README | living |
 
-Historical records are kept as written; they describe the state at their time.
+Historical records describe the state at their time and are not updated to the current one. The exception is
+[public-content.md](../protocols/public-content.md): an environment value or a choice of the author found in a record is
+replaced by a neutral description.
