@@ -11,7 +11,7 @@ High-level layout of the repository and where to find things. The architecture i
 | `frontend/` | React SPA (Vite, TypeScript) |
 | `transcript-proxy/` | Standalone FastAPI transcript proxy |
 | `build/healthcheck/` | Go source of the static `HEALTHCHECK` binary in the image |
-| `scripts/` | Release and QA tooling (`sync_metadata.py`, `update-version.cjs`, `qa/`) and the optional local summary writer, off by default (`summary_writer.py`, `claude_cli.py`; ADR-0016) |
+| `scripts/` | Release and QA tooling (`sync_metadata.py`, `update-version.cjs`, `qa/`) and the optional local summary writer, off by default (`summary_writer.py`, `claude_cli.py`; ADR-0016); `key_http.py` sends their API keys without following redirects |
 | `docs/` | Documentation (below) |
 | `Dockerfile` | Multi-stage build of the single production image (frontend + backend + healthcheck) |
 | `pom.xml` | Root Maven aggregator: shared properties, dependency and plugin management |

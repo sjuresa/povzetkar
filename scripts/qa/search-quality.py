@@ -28,6 +28,11 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+# scripts/ holds key_http.py, shared with the summary writer
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import key_http  # noqa: E402
+
 TOP = 5
 USER_AGENT = "search-quality/1.0"
 _TIME = re.compile(r"^(?:(\d+):)?(\d{1,2}):(\d{2})$")
@@ -56,7 +61,7 @@ def build_request(base_url: str, key: str, query: str, limit: int, published_to:
 
 def fetch_hits(request: urllib.request.Request) -> list[dict]:
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with key_http.open_without_redirects(request, timeout=60) as response:
             body = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise SystemExit(f"search failed: HTTP {e.code}") from None
