@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 /**
  * Professional-grade Error Page for use with TanStack Router's defaultErrorComponent
  * or as a fallback for the global ErrorBoundary.
@@ -6,6 +8,8 @@
  * when rendered as a fallback.
  */
 export function ErrorPage() {
+  // The last-resort screen: render the built-in texts at once rather than suspend on a locale still loading
+  const { t } = useTranslation(undefined, { useSuspense: false });
   return (
     <div className="min-h-screen bg-[var(--color-background-base)] text-[var(--color-text-primary)] flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-1000">
       <div className="max-w-[70ch] space-y-12">
@@ -17,10 +21,12 @@ export function ErrorPage() {
             </svg>
           </div>
           <h1 className="text-[clamp(2rem,5vw,3.5rem)] font-extrabold tracking-tight text-[var(--color-text-primary)] mb-4 drop-shadow-sm text-glow">
-            A glitch in the matrix
+            {t('errors.page.title', { defaultValue: 'A glitch in the matrix' })}
           </h1>
           <p className="text-[clamp(1.125rem,2.5vw,1.25rem)] text-[var(--color-text-secondary)] leading-relaxed max-w-[45ch] mx-auto opacity-80">
-            Something went wrong while loading this page. Our team has been notified.
+            {t('errors.page.message', {
+              defaultValue: 'Something went wrong while loading this page. Our team has been notified.',
+            })}
           </p>
         </div>
 
@@ -29,14 +35,14 @@ export function ErrorPage() {
             href="/dashboard"
             className="px-10 py-5 bg-[var(--color-action-primary)] hover:bg-[var(--color-action-hover)] text-[var(--color-action-primary-text)] rounded-xl md:rounded-[28px] font-bold text-lg transition-all transform hover:scale-105 shadow-[var(--color-action-primary)]/20 shadow-xl active:scale-95 flex items-center gap-2"
           >
-            <span>Go to Dashboard</span>
+            <span>{t('errors.page.toDashboard', { defaultValue: 'Go to Dashboard' })}</span>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
           </a>
           <button
             onClick={() => window.location.reload()}
             className="px-8 py-5 bg-[var(--color-surface-elevated)] hover:bg-[var(--color-surface-hover)] text-[var(--color-text-primary)] rounded-xl md:rounded-[28px] font-bold text-lg border border-[var(--color-border-subtle)] transition-all active:scale-95 shadow-sm"
           >
-            Try Refreshing
+            {t('errors.page.refresh', { defaultValue: 'Try Refreshing' })}
           </button>
         </div>
       </div>

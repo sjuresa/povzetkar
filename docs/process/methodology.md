@@ -1,6 +1,6 @@
 # The Povzetkar Methodology
 
-**Last Updated:** 2026-12-05
+**Last Updated:** 2026-12-22
 **Status:** Active
 
 ## 1. Core Philosophy
@@ -58,7 +58,7 @@ Our lifecycle is divided into four distinct phases. The **Task** is the primary 
 2.  **Create Milestone:** The User registers the version as a Fix-version value in YouTrack.
 3.  **Roadmap Entry:** Add the version to `docs/overview/roadmap.md` as in-progress.
 4.  **Create Version Hub:** Create `docs/versions/vX.Y.Z/version.md` (status, task list table, empty Carry-Forward Review section) and the version retrospective `retrospective.md` (empty Task Notes).
-5.  **Review Previous Retrospective:** The Agent reads the previous version's retrospective (Carry-Forward Themes) and proposes a disposition per theme — backlog entry, task candidate, or conscious drop with a reason; the User approves each. Dispositions are recorded in the new hub's Carry-Forward Review table.
+5.  **Review Previous Retrospective:** The Agent reads the previous version's retrospective (Carry-Forward Themes) and proposes a disposition per theme — priority-list entry, backlog entry, task candidate, or conscious drop with a reason; the User approves each. Dispositions are recorded in the new hub's Carry-Forward Review table. Further task candidates come from the top of the backlog's `## Priority` list.
 
 ### Phase 2: Task Execution (The Core Loop)
 
@@ -131,7 +131,7 @@ We actively practice "Strategic Deferral". If a feature is found to be too compl
 
 ### 5.1. Retrospectives
 
-There is one retrospective per version (`docs/versions/vX.Y.Z/retrospective.md`), created at version initialisation and filled in two layers — the findings of all tasks in one place. The facts of a task (scope, deviations, times, evidence) are in its walkthrough; the retrospective refers to them.
+There is one retrospective per version (`docs/versions/vX.Y.Z/retrospective.md`), created at version initialisation and filled in two layers — the findings of all tasks in one place. The facts of a task (scope, deviations, evidence) are in its walkthrough; the retrospective refers to them.
 
 **Task Notes** — appended by every task at its close-out, one short block per task:
 
@@ -144,11 +144,11 @@ There is one retrospective per version (`docs/versions/vX.Y.Z/retrospective.md`)
 *   **Trends:** Patterns that appeared across multiple tasks.
 *   **Systemic Issues:** Process or architectural issues that transcend individual tasks.
 *   **Action Items:** Concrete changes to `AGENT.md` or `11_development_checklist.md` for the next version.
-*   **Carry-Forward Themes:** Version-level threads for the next version. (Consumed at the next version's initialisation: each theme is dispositioned — backlog, task candidate, or conscious drop — into the new version hub's Carry-Forward Review table.)
+*   **Carry-Forward Themes:** Version-level threads for the next version. (Consumed at the next version's initialisation: each theme is dispositioned — priority list, backlog, task candidate, or conscious drop — into the new version hub's Carry-Forward Review table.)
 
 ### 5.2. The Backlog
 *   **Roadmap:** Strategic goals.
-*   **Improvements:** Non-critical ideas (`docs/backlog/improvements.md`) discovered during execution.
+*   **Improvements:** Ideas found during execution, by area, with a `## Priority` list of the next task candidates that the PO ranks (`docs/backlog/improvements.md`).
 
 ---
 

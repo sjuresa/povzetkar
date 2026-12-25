@@ -93,7 +93,7 @@ export function OnboardingStepModal({ step, onClose }: Readonly<OnboardingStepMo
             <button
               onClick={onClose}
               className="p-1.5 rounded-xl text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] transition-colors shrink-0"
-              aria-label="Close"
+              aria-label={t('common.close')}
             >
               <X className="w-4 h-4"  strokeWidth={1.5}/>
             </button>

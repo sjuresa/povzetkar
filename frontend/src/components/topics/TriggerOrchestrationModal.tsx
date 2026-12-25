@@ -5,6 +5,8 @@ import { useThemeStore } from '../../store/themeStore';
 import type { Topic } from '../../api/generated/model';
 import { usePostApiV1OrchestratorRun } from '../../api/generated/orchestrator/orchestrator';
 import { useOnboardingStore } from '../../store/onboardingStore';
+import { toast } from 'sonner';
+import { apiErrorCode, BRIEFINGS_DISABLED } from '../../util/apiError';
 
 interface TriggerOrchestrationModalProps {
   isOpen: boolean;
@@ -13,7 +15,7 @@ interface TriggerOrchestrationModalProps {
   onSuccess?: () => void;
 }
 
-export function TriggerOrchestrationModal({ isOpen, onClose, topic, onSuccess }: TriggerOrchestrationModalProps) {
+export function TriggerOrchestrationModal({ isOpen, onClose, topic, onSuccess }: Readonly<TriggerOrchestrationModalProps>) {
   const { t } = useTranslation();
   const [startDate, setStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState<string>(new Date().toISOString().split('T')[0]);
@@ -24,6 +26,15 @@ export function TriggerOrchestrationModal({ isOpen, onClose, topic, onSuccess }:
   const { theme } = useThemeStore();
 
   const triggerOrchestration = usePostApiV1OrchestratorRun();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -45,16 +56,11 @@ export function TriggerOrchestrationModal({ isOpen, onClose, topic, onSuccess }:
       onClose();
     } catch (error) {
       console.error('Failed to trigger orchestration:', error);
+      toast.error(apiErrorCode(error) === BRIEFINGS_DISABLED
+        ? t('errors.briefings_disabled')
+        : t('topics.form.trigger_modal.run_failed'));
     }
   };
-
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [onClose]);
 
   const isTriggering = triggerOrchestration.isPending;
 

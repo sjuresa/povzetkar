@@ -36,7 +36,16 @@
     "edit": "Uredi",
     "delete": "Izbriši",
     "generated_by": "Ustvaril Povzetkar",
-    "close": "Zapri"
+    "close": "Zapri",
+    "summary": "Povzetek",
+    "unknown": "Neznano",
+    "untitled": "Element brez naslova",
+    "user": "Uporabnik",
+    "clearFilters": "Počisti filtre",
+    "thumbnail": "Sličica",
+    "sourceThumbnail": "Sličica vira",
+    "tagline": "AI zbiralnik informacij",
+    "unknownError": "Neznana napaka"
   },
   "profile": {
     "title": "Tvoj profil",
@@ -47,7 +56,12 @@
     "provider": "Ponudnik avtentikacije",
     "roles": "Vloge",
     "permissions": "Pravice",
-    "no_permissions": "Nimaš dodeljenih posebnih pravic."
+    "no_permissions": "Nimaš dodeljenih posebnih pravic.",
+    "loading": "Nalaganje profila ...",
+    "sessionIncomplete": "Nepopolna seja",
+    "sessionIncompleteDesc": "Tvojih uporabniških podatkov ni bilo mogoče pridobiti. Poskusi se prijaviti znova.",
+    "reauthenticate": "Ponovno se prijavi",
+    "standardProvider": "Standardna"
   },
   "dashboard": {
     "title": "Nadzorna plošča",
@@ -75,7 +89,8 @@
       "action": "Dodaj prvo temo",
       "help": "Potrebuješ pomoč?",
       "guide": "Vodnik za hiter začetek prihaja kmalu"
-    }
+    },
+    "recently": "Nedavno"
   },
   "sources": {
     "library": {
@@ -93,7 +108,26 @@
     },
     "detail": {
       "not_found": "Vir ni najden",
-      "back_to_library": "Nazaj v knjižnico"
+      "back_to_library": "Nazaj v knjižnico",
+      "statusUpdated": "Status posodobljen",
+      "statusUpdateFailed": "Statusa ni bilo mogoče posodobiti",
+      "noItems": "Za ta vir še ni elementov.",
+      "viewSummary": "Poglej povzetek",
+      "viewOriginal": "Odpri izvirnik",
+      "visitSource": "Obišči vir",
+      "itemsCached": "Shranjeni elementi",
+      "description": "Opis",
+      "noDescription": "Za ta vir ni podrobnega opisa.",
+      "platform": "Platforma",
+      "followers": "Sledilci",
+      "recentItems": "Zadnji elementi",
+      "column": {
+        "item": "Element / naslov",
+        "status": "Status",
+        "duration": "Trajanje",
+        "published": "Objavljeno",
+        "actions": "Akcije"
+      }
     }
   },
   "topics": {
@@ -134,7 +168,8 @@
       "sources_count_one": "{{count}} vir",
       "sources_count_two": "{{count}} vira",
       "sources_count_few": "{{count}} viri",
-      "sources_count_other": "{{count}} virov"
+      "sources_count_other": "{{count}} virov",
+      "version": "Različica"
     },
     "status": {
       "active": "Aktivno",
@@ -142,6 +177,7 @@
     },
     "form": {
       "name_label": "Ime teme",
+      "error_name_min": "Ime mora imeti vsaj 3 znake",
       "name_placeholder": "npr. Dnevne AI novice",
       "enabled_label": "Omogočeno",
       "prompt_label": "Predloga navodila",
@@ -172,7 +208,8 @@
         "cancel_button": "Prekliči",
         "error_identifier_required": "Identifikator je obvezen",
         "validation_error_not_found": "YouTube kanala ni mogoče najti. Preveri handle, URL ali ID.",
-        "validation_warning_api": "Preverjanje kanala trenutno ni na voljo. Poskusi znova pozneje."
+        "validation_warning_api": "Preverjanje kanala trenutno ni na voljo. Poskusi znova pozneje.",
+        "found": "Najden:"
       },
       "search_modal": {
         "title": "Dodaj vir vsebine",
@@ -200,8 +237,10 @@
         "preview_only_label": "Samo predogled",
         "preview_only_tip": "Samo pridobi elemente, ne generiraj povzetkov",
         "submit_button": "Zaženi orkestracijo",
-        "triggering": "Sprožanje..."
-      }
+        "triggering": "Sprožanje...",
+        "run_failed": "Zagona ni bilo mogoče začeti."
+      },
+      "removeSource": "Odstrani vir"
     }
   },
   "admin": {
@@ -316,7 +355,8 @@
         "action_failed": "Dejanje {{action}} ni uspelo. Poskusi znova.",
         "cannot_self_disable": "Lastnega računa ne moreš onemogočiti.",
         "last_admin_required": "Zadnjega skrbnika v sistemu ni mogoče onemogočiti."
-      }
+      },
+      "total": "Vsi uporabniki"
     }
   },
   "contentManagement": {
@@ -337,7 +377,8 @@
       "viewSummary": "Poglej povzetek",
       "generateSummary": "Generiraj povzetek",
       "generating": "Generiram...",
-      "noItems": "Ni najdenih elementov za trenutne filtre."
+      "noItems": "Ni najdenih elementov za trenutne filtre.",
+      "general": "Splošno"
     },
     "modal": {
       "title": "AI povzetek vsebine",
@@ -347,8 +388,10 @@
       "duration": "Trajanje",
       "notAvailable": "Povzetek ni na voljo",
       "notAvailableSub": "Zahtevanega povzetka ni bilo mogoče pridobiti.",
-      "close": "Zapri bralnik"
-    }
+      "close": "Zapri bralnik",
+      "noAnalysis": "Za ta element ni analize."
+    },
+    "globalItems": "Vsi elementi"
   },
   "landing": {
     "meta": {
@@ -444,6 +487,13 @@
     },
     "changelog_entries": [
       {
+        "version": "0.22.0",
+        "title": "Posodobitev 0.22.0",
+        "date": "2026-12-25",
+        "desc": "Različica 0.22.0 prinaša **semantično iskanje in dostop za odjemalce umetne inteligence** — po zbranih videih je zdaj mogoče iskati po pomenu, berejo pa jih lahko tudi ti odjemalci. Povzetke vektorizira lokalni model (POV-242), po njih pa išče novo iskanje (POV-243); z izbirnim indeksom prepisov, ki je privzeto izklopljen, iskanje video, ki ima oboje, razvrsti po povzetku in časovno označenih odlomkih hkrati ter vrne odlomke, s katerimi je mogoče zadetek preveriti (POV-254). Izbirni strežnik MCP, ki brez ključa API samo za branje ne deluje, odjemalcem umetne inteligence ponuja štiri orodja samo za branje (POV-252). Povzetki so spet obsežnejši, z izrecno izbranim modelom in prenovljenim navodilom (POV-248); povzetke in dnevne preglede z Geminijem je mogoče ločeno izklopiti, povzetke pa lahko namesto njega piše izbirna lokalna skripta, ki je privzeto izklopljena (POV-255). Varnostne posodobitve odpravljajo dva obhoda avtorizacije v Quarkusu (POV-249), osvežijo PostgreSQL in pgvector (POV-250) ter zaprejo odprta opozorila o odvisnostih uporabniškega vmesnika (POV-241, POV-244). Slovenski vmesnik nima več lastnih besedil v angleščini, ob zastareli povezavi do dnevnega pregleda pa se namesto napake izpiše, da pregled ne obstaja (POV-245). V ozadju CI zahteva čisto preverjanje kode vmesnika (POV-247), znane možnosti, kako obiti samodejno zanko pregledov, so odpravljene (POV-246), o vsakem vnosu na seznamu izboljšav je odločeno, naslednji kandidati pa so razvrščeni po prednosti (POV-244).",
+        "badge": "new"
+      },
+      {
         "version": "0.21.0",
         "title": "Posodobitev 0.21.0",
         "date": "2026-12-05",
@@ -468,7 +518,7 @@
         "version": "0.18.0",
         "title": "Posodobitev 0.18.0",
         "date": "2026-06-26",
-        "desc": "Različica 0.18.0 je izdaja za **odpornost zajema prepisov in pravilnost razporejevalnika**, ki utrjuje cevovod za dovajanje vsebine v povzemanje. Njen osrednji del je nova pot za prepise, odporna proti blokiranju IP-jev: samostojni brezstanjski FastAPI **posrednik za prepise** (POV-193), povezan v Quarkus kot zdaj primarni `ProxyTranscriptProvider` (POV-194) in na koncu prestavljen s platforme PaaS na lastno gostovano napravo prek VPN-ja (POV-196), potem ko se je izkazalo, da YouTube omejuje skupni izhodni IP platforme PaaS. Odpravljeni sta bili dve dolgotrajni napaki razporejevalnika: orkestracija, ki se *nikoli* ni uspešno izvedla po urniku (`BlockingOperationNotAllowedException` ob vsakem klicu), je zdaj odpravljena in združena v en sam urni periodični cron (POV-197), prepisi pa se zdaj shranijo pred klicem Gemini, tako da ponovni poskusi ob napaki 503 ne prenašajo več podatkov od začetka (POV-198). Na strani stroškov dnevna poraba GenAI zdaj odraža dejansko porabo RPD — vključno z onemogočanjem skritega 5-kratnega ponovnega poskusa Googlovega SDK-ja, ki je tiho povečeval dejansko število zahtevkov (POV-195). Izdaja odpravlja tudi regresijo dostopa demo uporabnikov (POV-192), odpravlja vse blokirajoče ranljivosti Trivy CVE (POV-199) in razvija razvojno metodologijo v načrtovanje najprej po nalogah (POV-191).",
+        "desc": "Različica 0.18.0 je izdaja za **odpornost zajema prepisov in pravilnost razporejevalnika**, ki utrjuje cevovod za dovajanje vsebine v povzemanje. Njen osrednji del je nova pot za prepise, odporna proti blokiranju IP-jev: samostojni brezstanjski FastAPI **posrednik za prepise** (POV-193), povezan v Quarkus kot zdaj primarni `ProxyTranscriptProvider` (POV-194) nazadnje pa ga je mogoče gostiti tudi na lastnem strežniku (POV-196), ker YouTube omejuje skupne izhodne naslove IP platform PaaS. Odpravljeni sta bili dve dolgotrajni napaki razporejevalnika: orkestracija, ki se *nikoli* ni uspešno izvedla po urniku (`BlockingOperationNotAllowedException` ob vsakem klicu), je zdaj odpravljena in združena v en sam urni periodični cron (POV-197), prepisi pa se zdaj shranijo pred klicem Gemini, tako da ponovni poskusi ob napaki 503 ne prenašajo več podatkov od začetka (POV-198). Na strani stroškov dnevna poraba GenAI zdaj odraža dejansko porabo RPD — vključno z onemogočanjem skritega 5-kratnega ponovnega poskusa Googlovega SDK-ja, ki je tiho povečeval dejansko število zahtevkov (POV-195). Izdaja odpravlja tudi regresijo dostopa demo uporabnikov (POV-192), odpravlja vse blokirajoče ranljivosti Trivy CVE (POV-199) in razvija razvojno metodologijo v načrtovanje najprej po nalogah (POV-191).",
         "badge": "new"
       },
       {
@@ -498,26 +548,19 @@
         "date": "2026-03-28",
         "desc": "Verzija 0.14.0 se osredotoča na **Prilagodljivost, Zanesljivost in Celovitost podatkov**. Ključne novosti vključujejo **Oprijete predloge za ukaze (Custom Prompt Templates)** na ravni tematik, utrjeno izvajalsko okolje **Distroless Java 25 Runtime** in premium, v destilarno usmerjeno **Vstopno stran (Landing Page)**. Uporabniški nadzor je znatno okrepljen z novim **Pogovornim oknom ob zagonu orkestracije (Orchestration Trigger Dialog)** (ki omogoča suhe zagone in prilagajanje parametrov) in globalno **Nadzorno ploščo za upravljanje z vsebinami (Content Management Dashboard)**, ki nudi skrbniški pregled nad celotnim procesom zajemanja podatkov.",
         "badge": "new"
-      },
-      {
-        "version": "v0.13.0",
-        "title": "Posodobitev v0.13.0",
-        "date": "2026-03-24",
-        "desc": "Verzija 0.13.0 se osredotoča na **Temelje uporabniške izkušnje, Odpornost in Utrditev infrastrukture**. Prinaša okrepljen omrežni sloj z avtomatiziranimi ponovitvami, globalno mejo za napake (Error Boundary) za okrevanje po katastrofalnih napakah ter lokalizirano uporabniško okolje s podporo za teme. Ključni poudarki vključujejo novo stran uporabniškega profila, podporo za dva jezika (angleščina/slovenščina) ter robusten sistem za svetlo/temno/sistemsko temo. Ta izdaja močno stabilizira tudi zaledni sistem s trajnim sistemom **Revizije izvajanja opravil (Job Execution Audit)** ter obsežno strategijo **Upravljanja s skrivnostmi (Secrets Management)**.",
-        "badge": "new"
       }
     ],
     "roadmap_phases": [
       {
-        "title": "v1.0: RAG & Conversational Interface",
-        "desc": "Dostava osrednje funkcionalnosti \"interaktivnega poročila\" (RAG pipeline) ter zaključek serije **Utrjevanja produkcije** s samodejnimi varnostnimi kopijami baz in postopki okrevanja."
+        "title": "v1.0: Obogatitev vsebin in utrjevanje produkcije",
+        "desc": "Kategorije in ocena naklonjenosti pri povzetkih ter zaključek serije **Utrjevanja produkcije** s samodejnimi varnostnimi kopijami baz in postopki okrevanja."
       },
       {
-        "title": "v1.1: Expansion & Advanced Analytics",
+        "title": "v1.1: Širitev in napredna analitika",
         "desc": "Razširitev platforminih sposobnosti zbiranja in sestavljanja informacij z dodajanjem novih podatkovnih virov in analitičnih funkcij."
       },
       {
-        "title": "v1.2: Content Creation & Refinement",
+        "title": "v1.2: Ustvarjanje in izpopolnjevanje vsebin",
         "desc": ""
       }
     ],
@@ -569,7 +612,10 @@
     "executiveSummary": "Bistvo dneva",
     "fullBriefing": "Podrobni povzetki",
     "sourceItems": "Izvorni material",
-    "sourcesCount": "{{count}} analiziranih virov",
+    "sourcesCount_one": "{{count}} analiziran vir",
+    "sourcesCount_two": "{{count}} analizirana vira",
+    "sourcesCount_few": "{{count}} analizirani viri",
+    "sourcesCount_other": "{{count}} analiziranih virov",
     "openOriginal": "Odpri izvornik",
     "seeSummary": "Poglej povzetek",
     "notFound": "Pregled ni najden",
@@ -602,8 +648,13 @@
         "exportDataError": "Napaka pri pripravi podatkov za izvoz",
         "markdownSuccess": "Markdown uspešno izvožen",
         "htmlSuccess": "HTML uspešno izvožen (pripravljeno za tisk)"
+      },
+      "document": {
+        "topic": "Tema",
+        "date": "Datum"
       }
-    }
+    },
+    "unknownAuthor": "Neznan avtor"
   },
   "onboarding": {
     "title": "Vodnik tvojega osebnega asistenta",
@@ -687,5 +738,80 @@
     "approved": {
       "toast": "Tvoj račun je odobren — dobrodošel v Povzetkarju!"
     }
+  },
+  "pagination": {
+    "showingPage": "Stran",
+    "of": "od",
+    "previous": "Prejšnja",
+    "next": "Naslednja"
+  },
+  "errors": {
+    "page": {
+      "title": "Nekaj se je zalomilo",
+      "message": "Pri nalaganju strani je šlo nekaj narobe. Ekipa je obveščena.",
+      "toDashboard": "Pojdi na Nadzorno ploščo",
+      "refresh": "Poskusi osvežiti"
+    },
+    "boundary": {
+      "title": "Nekaj je šlo narobe",
+      "message": "Prišlo je do nepričakovane napake in aplikacija ne more nadaljevati.",
+      "home": "Na začetno stran"
+    },
+    "briefings_disabled": "Dnevni pregledi so izklopljeni."
+  },
+  "shell": {
+    "brandLabel": "Povzetkar – Nadzorna plošča",
+    "live": "V živo",
+    "stream": "Sprotni tok: {{status}}",
+    "connection": {
+      "connected": "povezan",
+      "connecting": "povezovanje",
+      "disconnected": "brez povezave"
+    }
+  },
+  "audit": {
+    "title": "Revizijske sledi",
+    "subtitle": "Spremljaj vse dohodne API zahtevke in sistemske dogodke. S filtri zoži tehnične težave ali sledi dejavnosti uporabnikov.",
+    "databaseState": "Stanje baze",
+    "entries_one": "{{formatted}} zapis",
+    "entries_two": "{{formatted}} zapisa",
+    "entries_few": "{{formatted}} zapisi",
+    "entries_other": "{{formatted}} zapisov",
+    "filters": {
+      "title": "Filtri revizijskih sledi",
+      "subtitle": "Iskanje po tehničnih dnevnikih API zahtevkov",
+      "collapse": "Skrči",
+      "refine": "Izpopolni iskanje",
+      "userId": "ID uporabnika",
+      "httpMethod": "HTTP metoda",
+      "anyMethod": "Katera koli metoda",
+      "statusCode": "Statusna koda",
+      "correlationId": "Korelacijski ID",
+      "tracePlaceholder": "ID sledi (lahko delni)",
+      "example": "npr. {{value}}",
+      "apply": "Uporabi filter"
+    },
+    "column": {
+      "time": "Čas",
+      "method": "Metoda",
+      "path": "Pot",
+      "status": "Status",
+      "userId": "ID uporabnika",
+      "duration": "Trajanje"
+    },
+    "anonymous": "Anonimno",
+    "empty": "Ni zapisov, ki bi ustrezali pogojem."
+  },
+  "events": {
+    "jobStarted": "Opravilo se je začelo: {{job}}",
+    "jobStartedDesc": "Obdelava podatkov{{details}} ...",
+    "jobCompleted": "Opravilo zaključeno: {{job}}",
+    "jobCompletedDesc": "Uspešno obdelano{{details}}.",
+    "jobFailed": "Opravilo ni uspelo: {{job}}",
+    "jobFailedDesc": "Pri obdelavi je prišlo do napake{{details}}.",
+    "orchestrationComplete": "Orkestracija zaključena",
+    "orchestrationFinished": "Orkestracija je končana",
+    "orchestrationPreview": "Predogled orkestracije",
+    "previewFinished": "Predogled je končan"
   }
 }

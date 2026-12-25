@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import type { AuditLogEntryDTO } from '../../api/generated/model';
+import { formatTimestamp } from '../../util/format';
 
 const HTTP_METHOD_BADGE: Record<string, string> = {
   GET: 'bg-[var(--color-action-primary)]/[0.08] text-[var(--color-action-primary)] border border-[var(--color-action-primary)]/20 shadow-sm',
@@ -16,17 +18,19 @@ interface AuditLogTableProps {
 }
 
 export function AuditLogTable({ logs }: AuditLogTableProps) {
+  const { t, i18n } = useTranslation();
+
   return (
     <div className="overflow-x-auto rounded-xl md:rounded-[28px] border border-[var(--color-border-subtle)] bg-[var(--color-background-alt)]/50 shadow-sm">
       <table className="w-full text-left border-collapse">
         <thead className="bg-[var(--color-surface-deep)]/80 border-b border-[var(--color-border-subtle)]">
           <tr>
-            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">Time</th>
-            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">Method</th>
-            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">Path</th>
-            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">Status</th>
-            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">User ID</th>
-            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest text-right">Duration</th>
+            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">{t('audit.column.time')}</th>
+            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">{t('audit.column.method')}</th>
+            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">{t('audit.column.path')}</th>
+            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">{t('audit.column.status')}</th>
+            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest">{t('audit.column.userId')}</th>
+            <th className="px-6 py-4 text-[10px] font-bold text-[var(--color-text-secondary)] uppercase tracking-widest text-right">{t('audit.column.duration')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--color-border-subtle)]/50">
@@ -34,7 +38,7 @@ export function AuditLogTable({ logs }: AuditLogTableProps) {
             <tr key={log.id} className="hover:bg-[var(--color-surface-hover)]/30 transition-colors group">
               <td className="px-6 py-4">
                 <div className="text-xs font-mono text-[var(--color-text-secondary)] group-hover:text-[var(--color-action-primary)] transition-colors">
-                  {log.createdAt ? new Date(log.createdAt).toLocaleString() : '-'}
+                  {log.createdAt ? formatTimestamp(log.createdAt, i18n.language) : '-'}
                 </div>
               </td>
               <td className="px-6 py-4">
@@ -61,7 +65,7 @@ export function AuditLogTable({ logs }: AuditLogTableProps) {
               </td>
               <td className="px-6 py-4">
                 <div className="text-xs text-[var(--color-text-secondary)]">
-                  {log.userId || <span className="italic opacity-50">Anonymous</span>}
+                  {log.userId || <span className="italic opacity-50">{t('audit.anonymous')}</span>}
                 </div>
               </td>
               <td className="px-6 py-4 text-right">
@@ -76,7 +80,7 @@ export function AuditLogTable({ logs }: AuditLogTableProps) {
           {logs.length === 0 && (
              <tr>
                <td colSpan={6} className="px-6 py-12 text-center text-[var(--color-text-secondary)] italic">
-                 No audit logs found matching the criteria.
+                 {t('audit.empty')}
                </td>
              </tr>
           )}

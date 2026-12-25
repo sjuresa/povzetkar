@@ -100,21 +100,56 @@ To ensure the environment is set up correctly, you can perform the following che
 
 ### 5.1 Verifying the `pgvector` Extension
 
-The application uses the `pgvector` extension for PostgreSQL. To verify it's enabled:
+The application uses PostgreSQL 17 with the `pgvector` extension. To verify the server version, installed extensions, and collation consistency:
 
 1.  **Connect to the development database container:**
     This command executes a shell inside the container to correctly access the environment variables set by Docker Compose (`POSTGRES_USER` and `POSTGRES_DB`).
     ```bash
     cd backend
-    docker compose exec postgres-dev sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
+    docker compose exec postgres-dev sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
     ```
 
-2.  **List installed extensions:**
-    Once inside the `psql` shell, run the following command:
+2.  **Check server version, extensions, and collations:**
+    Once inside the `psql` shell, run:
     ```sql
-    \dx
+    SELECT version();
+    SELECT extname, extversion FROM pg_extension ORDER BY extname;
+    SELECT datname, datcollversion, pg_database_collation_actual_version(oid)
+      FROM pg_database WHERE datname <> 'template0' ORDER BY datname;
     ```
-    You should see an entry for `vector` in the list, in addition to `plpgsql`.
+    You should see the PostgreSQL version of the pinned image tag, `vector` at the pinned image's extension version (in addition to `plpgsql`), and matching `datcollversion` and actual collation version across all non-`template0` databases (e.g. `2.36 = 2.36` on Debian bookworm).
+
+### 5.2 Updating the Pinned Database Image
+
+The PostgreSQL + `pgvector` image stays on the **`-pg17-bookworm`** line and is pinned by its **multi-arch image index digest** (`pgvector/pgvector:<pgvector>-pg17-bookworm@sha256:<index-digest>`), never by a floating tag such as `pg17`:
+
+- **Why bookworm:** the floating `pg17` tag moved to Debian trixie (a newer glibc collation version). Pulling it under an existing bookworm data volume causes collation version mismatches on text indexes.
+- **Why multi-arch index digest:** keeps dev, test, CI, and production byte-for-byte identical while working on both `linux/amd64` and `linux/arm64`.
+
+To bump to a newer `pgvector/pgvector:*-pg17-bookworm` release:
+
+1.  **Inspect the upstream multi-arch index digest and `PG_VERSION`:**
+    ```bash
+    docker buildx imagetools inspect pgvector/pgvector:<tag>
+    # Copy the top-level image index Digest (not a single-platform manifest digest).
+    # Confirm PG_VERSION inside the linux/amd64 manifest config:
+    docker buildx imagetools inspect pgvector/pgvector@sha256:<amd64-manifest-digest> \
+      --format '{{json .Image.Config.Env}}'
+    ```
+2.  **Update all four image lines across the three files together** (verify with `grep -rn 'pgvector/pgvector' backend/ .github/`) to the exact same `<tag>@sha256:<index-digest>` (and update the tag in `docs/LEGAL.md`):
+    - `backend/docker-compose.prod.yml` (`postgres-prod`)
+    - `backend/docker-compose.yml` (`postgres-dev` and `postgres-test`)
+    - `.github/workflows/ci.yml` (`services.postgres_test_db`)
+3.  **Validate compose configs:** `bash scripts/qa/validate-infra-configs.sh` and `docker compose -f backend/docker-compose.yml config -q`.
+4.  **Recreate local dev and test containers** (`docker compose up -d postgres-dev postgres-test` in `backend/`):
+    - On existing volumes (dev, and production), update the extension manually — no Flyway migration is used for extension upgrades:
+      ```bash
+      docker compose exec postgres-dev sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER EXTENSION vector UPDATE;"'
+      ```
+    - On the test database, `%test.quarkus.flyway.clean-at-start=true` and `V1__create_core_entities.sql` (`CREATE EXTENSION IF NOT EXISTS vector;`) recreate `vector` on the new image's default version automatically during `./mvnw clean verify`.
+5.  **Verify** with the queries in §5.1 (no collation mismatch in container logs or `pg_database`), run `./mvnw clean verify` from the repository root, and check ER diagram drift (§8.5).
+
+Production backup, test-restore verification, cutover, and rollback steps live in the private operations runbook (not part of this repository).
 
 ## 6. Running the Application
 
@@ -192,6 +227,12 @@ npm run test
 ./mvnw test -pl backend
 ```
 
+A `POVZETKAR_API_KEY` or `POVZETKAR_API_KEY_USER_EMAIL` set in the shell (for example the key of a running
+installation) overrides the `%test` key, and `ApiKeyAuthenticationTest` then fails with 401. The same holds for
+`POVZETKAR_SUMMARY_WRITER_KEY` and `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` (set where the writer script runs; the
+`SummaryWriter*Test` classes then fail with 401). Unset all four for the test run (PowerShell:
+`Remove-Item Env:POVZETKAR_API_KEY, Env:POVZETKAR_API_KEY_USER_EMAIL, Env:POVZETKAR_SUMMARY_WRITER_KEY, Env:POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL -ErrorAction SilentlyContinue`).
+
 **Frontend (Vitest):**
 ```bash
 cd frontend
@@ -248,11 +289,11 @@ Static Application Security Testing (SAST) is performed via the `spotbugs-maven-
 Third-party dependencies are scanned for known vulnerabilities (CVEs) in CI (filesystem scan and image scan, `CRITICAL,HIGH`, `.trivyignore`). CI is the pre-deploy scan and the publisher: only after a green `build` job (tests, both scans) does the `publish` job push the scanned image to `ghcr.io/sjuresa/povzetkar` — a red scan (a new finding, an expired `.trivyignore` entry) publishes nothing — and production deploys that image by pull (see `docs/protocols/verification.md`, *Pre-deploy Verification*; ADR-0013). CI pins every action by commit SHA (rule in the header of `.github/workflows/ci.yml`; Dependabot proposes bumps, checklist 3.1a) and the Trivy binary by version. Run the scans locally only by exception — a commit without a CI run, or the per-version `.trivyignore` audit (checklist 3.1a, then without `--ignorefile`) — without installing Trivy (from Git Bash, `MSYS_NO_PATHCONV=1`; never in parallel with the test suite), using the same pinned Trivy version as CI (image referenced by digest — a tag can be repointed):
 
 ```bash
-docker run --rm -v "<repo>:/src:ro" --tmpfs /src/.git -v "<home>/.m2:/root/.m2:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa fs --offline-scan \
+docker run --rm -v "<repo>:/src:ro" --tmpfs /src/.git -v "<home>/.m2:/root/.m2:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 fs --offline-scan \
   --include-dev-deps --skip-dirs transcript-proxy/.venv --skip-dirs backend/target --skip-dirs frontend/coverage --skip-dirs frontend/dist \
   --severity CRITICAL,HIGH --ignorefile /src/.trivyignore --exit-code 1 --timeout 30m /src
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
-  -v "<repo>/.trivyignore:/cfg/.trivyignore:ro" aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa image \
+  -v "<repo>/.trivyignore:/cfg/.trivyignore:ro" aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image \
   --severity CRITICAL,HIGH --ignorefile /cfg/.trivyignore --exit-code 1 --timeout 30m <image>
 ```
 
@@ -283,7 +324,7 @@ npm run gen:api                                # orval, output.clean: true remov
 
 - Any backend build writes the spec (`package`, `verify`; a `test` run only when a `@QuarkusTest` starts — when in doubt, use the `package` command above). The test-only resources are hidden from it (`@Operation(hidden = true)`), so a spec written while test classes are on the classpath yields the same client. It differs from a production build's spec only in the auto-generated `servers` list (the test profile binds to `localhost`), which the client does not use (`baseUrl: ''`).
 - The generated file header carries no spec version (`override.header` in `frontend/orval.config.ts`): a version bump needs no regeneration.
-- orval is pinned exactly (`8.41.0`, no `^`) and raised only deliberately, together with a regeneration; `prettier: false` keeps the output independent of a globally installed prettier. orval 8.41.0 no longer writes its version into the file header (8.5.3 did), so a bump changes only what the generator actually emits differently.
+- orval is pinned exactly (`8.51.0`, no `^`; 8.52.0 and 8.53.0 emit an unused type in `events.ts` that fails `tsc -b`) and raised only deliberately, together with a regeneration; `prettier: false` keeps the output independent of a globally installed prettier. since 8.41.0 (at the latest) orval does not write its version into the file header (8.5.3 did), so a bump changes only what the generator actually emits differently.
 - CI step **"API client drift check"** runs after the step **"Backend build, tests and SpotBugs"** (`./mvnw verify`) and uses its spec — no extra build: it runs `npm run gen:api` and fails if `git status --porcelain -- frontend/src/api/generated` is not empty.
 
 ### 8.4 Infra Config Validation
@@ -328,7 +369,7 @@ This will:
 
 ## 10. Production Stack
 
-The production stack uses `docker-compose.prod.yml` with `.env.docker` and `image-tag.local` (compose project `backend`) and runs the app, PostgreSQL, Prometheus, Grafana and the Cloudflare Tunnel (`cloudflared`). The tunnel is the only public entry: it routes `povzetkar.<domain>` to `app:8080`, TLS ends at Cloudflare, and no port is published for public traffic. The app image is not built on the host: CI builds, scans and publishes it to `ghcr.io/sjuresa/povzetkar`, and the deploy pulls the tag `sha-<commit>` recorded in `image-tag.local` in the repository root ([ADR-0013](adr/0013-ci-built-image-from-ghcr.md); `docs/protocols/verification.md`, *Pre-deploy Verification*). There is no reverse proxy — the app sends its own security headers, CSP and caching headers and trusts `X-Forwarded-*` only from `cloudflared` ([ADR-0012](adr/0012-cloudflare-tunnel-only-edge.md), §13.5).
+The production stack uses `docker-compose.prod.yml` with `.env.docker` and `image-tag.local` (compose project `backend`) and runs the app, PostgreSQL, Ollama (`ollama/ollama:0.40.23`, internal network only, no published port — [ADR-0014](adr/0014-summary-embeddings-and-local-ollama.md)), Prometheus, Grafana and the Cloudflare Tunnel (`cloudflared`). The tunnel is the only public entry: it routes `povzetkar.<domain>` to `app:8080`, TLS ends at Cloudflare, and no port is published for public traffic. The app image is not built on the host: CI builds, scans and publishes it to `ghcr.io/sjuresa/povzetkar`, and the deploy pulls the tag `sha-<commit>` recorded in `image-tag.local` in the repository root ([ADR-0013](adr/0013-ci-built-image-from-ghcr.md); `docs/protocols/verification.md`, *Pre-deploy Verification*). There is no reverse proxy — the app sends its own security headers, CSP and caching headers and trusts `X-Forwarded-*` only from `cloudflared` ([ADR-0012](adr/0012-cloudflare-tunnel-only-edge.md), §13.5).
 
 The dev stack (`docker-compose.yml`, same directory) is its own compose project `povzetkar-dev` with its own container names and host ports (dev DB 5434, test DB 5433, both on `127.0.0.1`), so both run side by side. It has no Prometheus/Grafana: they never had a scrape target in dev and were removed in POV-229 — metrics run only in the production stack (backlog: "Dev monitoring removed"). Never remove the `name:` from the dev file: the two files would again form one project, a dev `up` would recreate the prod Prometheus/Grafana, and `--remove-orphans` from either file would remove the other stack's containers (POV-214).
 
@@ -768,6 +809,8 @@ provisioning file — POV-229), which tracks:
 - **Briefing Production Throughput**: briefing generation rate, by status (success / failed).
 - **Currently Active Orchestrations**: active orchestration threads.
 - **Total Orchestration Failures**: failed orchestrations (0 until the first failure creates the metric).
+- **Summaries Missing Embeddings**: current count of summaries without a vector (`povzetkar_summaries_embedding_missing`).
+- **Embedding Calls Rate**: rate of Ollama `/api/embed` calls by `outcome` (`success` / `error`).
 
 On a Grafana that already holds the datasource with a generated UID (provisioned before POV-229), delete the
 "Prometheus" datasource once (Connections → Data sources) and restart Grafana; provisioning then creates it with the
@@ -788,6 +831,16 @@ All custom Povzetkar metrics use the `povzetkar_` prefix:
 - `povzetkar_transcript_retrieval_duration_seconds`: Timer for transcript fetching.
 - `povzetkar_transcript_service_failed_total`: Counter for transcript failures (with `error_type` tagging `invalid_format` or `retrieval_exception`).
 - `povzetkar_orchestration_failed_total`: Counter for high-level manual orchestration failures.
+- `povzetkar_summaries_embedding_missing`: Gauge for summaries without a vector embedding (`summaries.embedding IS NULL`, registered only when `povzetkar.embedding.enabled=true` and updated at startup and on every catch-up run).
+- `povzetkar_embedding_calls_total`: Counter for Ollama `/api/embed` HTTP calls (with `outcome="success|error"` tag).
+- `povzetkar_search_query_seconds`: Timer for the summary query of semantic search (the query embedding is not included); its growth towards 200 ms is the signal to use the HNSW index (ADR-0014).
+- `povzetkar_search_chunk_query_seconds`: Timer for the transcript chunk query of semantic search; around 200 ms is the signal to make the query faster (ADR-0015). Reached on 2026-12-25: about 0.44 s with 76,066 chunks; the faster query is in the backlog.
+- `povzetkar_transcripts_chunking_missing`: Gauge for stored transcripts not chunked yet (registered only when `povzetkar.transcript-embedding.enabled=true`, updated at startup and on every run).
+- `povzetkar_transcript_chunks_embedding_missing`: Gauge for transcript chunks without a vector below the attempt limit; reaches 0 after the backfill.
+- `povzetkar_transcript_chunks_embedding_rejected`: Gauge for chunks without a vector after 3 failed attempts (out of the queue; reset: §14.1c).
+- `povzetkar_transcript_chunks_embedded_total`: Counter for transcript chunks embedded.
+- `povzetkar_summaries_awaiting`: Gauge for videos waiting for the summary writer (registered only while the writer key is configured, updated at startup and every 5 minutes; §14.7).
+- `povzetkar_summaries_awaiting_oldest_age_seconds`: Gauge for how long the oldest waiting video has been in the app; 0 when none waits.
 
 ### 13.5 Access Log & Request History (POV-210)
 
@@ -836,8 +889,8 @@ old format (without `ray`/`user`/`host`/`ref`).
 - Field order: only the timestamp and values set by Cloudflare or the server precede the request line; the
   client-controlled fields come after the status, so a forged `cf-ip=` or log prefix in a URL or header cannot
   shift them. (`%h` — the client's own first `X-Forwarded-For` value — is deliberately not logged.)
-- The `X-API-Key` header is never logged. The logs therefore hold **client IPs, countries, Google subjects,
-  query strings and public share UUIDs** (`/api/v1/public/resolve/{uuid}` and the SPA share routes carry
+- The `X-API-Key` and `X-Summary-Writer-Key` headers are never logged. The logs therefore hold **client IPs, countries, Google subjects,
+  query strings (including the text of semantic search queries, `q`) and public share UUIDs** (`/api/v1/public/resolve/{uuid}` and the SPA share routes carry
   the share's capability token in the path — a leaked log grants access to a share until it is
   unshared; privacy notice: backlog).
 - Not logged: the management port 9000 (health checks, Prometheus scrapes).
@@ -997,7 +1050,81 @@ transcript.providers.supadata.enabled=true
 
 ### 16.1b Transcript Proxy Host
 
-The `proxy` provider calls the standalone FastAPI service in `transcript-proxy/` (see its README), which fetches a single YouTube transcript per request from a host whose IP YouTube does not block. The backend reaches it at `TRANSCRIPT_PROXY_URL` with `TRANSCRIPT_PROXY_API_KEY` (14.1a). The author's proxy hosts are documented in a private operations runbook (not part of this repository).
+The `proxy` provider calls the standalone FastAPI service in `transcript-proxy/` (see its README), which fetches a single YouTube transcript per request from a host whose IP YouTube does not block. The backend reaches it at `TRANSCRIPT_PROXY_URL` with `TRANSCRIPT_PROXY_API_KEY` (14.1a). The proxy is optional and off by default (`TRANSCRIPT_PROXY_ENABLED`); hosting options and a manual fallback host are described in its README.
+
+### 14.1b Summary Embeddings Configuration (POV-242, ADR-0014)
+
+A single periodic catch-up scheduler (`SummaryEmbeddingCatchupService`) generates 768-dimensional vector embeddings for new and historical summaries via local Ollama (`POST /api/embed`), completely decoupled from video summarisation and `GenAiPool`.
+
+| Config Property | Env Override | Default | Description |
+|:---|:---|:---|:---|
+| `povzetkar.embedding.enabled` | `EMBEDDING_ENABLED` | `false` (`true` in prod compose) | Enables/disables the periodic catch-up scheduler and startup gauge refresh. |
+| `povzetkar.embedding.interval` | — | `10m` | Scheduler cadence (`concurrentExecution = SKIP`). |
+| `povzetkar.embedding.max-per-run` | — | `160` | Maximum summaries embedded per tick, newest first (`ORDER BY id DESC`). |
+| `povzetkar.embedding.batch-size` | — | `8` | Summaries sent per Ollama `/api/embed` HTTP call and committed per `REQUIRES_NEW` transaction. |
+| `povzetkar.embedding.model` | — | `embeddinggemma` | Ollama model name; changing models requires stopping `app`, pulling the new model, clearing vectors, and starting `app` (see below). |
+| `povzetkar.embedding.dimension` | — | `768` | Expected vector dimension validated on every response (matches `summaries.embedding vector(768)`). |
+| `quarkus.rest-client.ollama.url` | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` (`http://ollama:11434` in prod compose) | Ollama base URL; change to point at an external private-LAN or GPU host without code changes. |
+| `quarkus.rest-client.ollama.connect-timeout` | — | `5000` | Connect timeout in milliseconds. |
+| `quarkus.rest-client.ollama.read-timeout` | — | `120000` | Read timeout in milliseconds. |
+| `quarkus.rest-client.ollama-query.url` | `OLLAMA_BASE_URL` | the `ollama` client's URL | Ollama base URL for the query embedding of semantic search. |
+| `quarkus.rest-client.ollama-query.connect-timeout` | — | `2000` | Connect timeout of the query embedding in milliseconds. |
+| `quarkus.rest-client.ollama-query.read-timeout` | — | `5000` | Read timeout of the query embedding in milliseconds; a search waits for this call. |
+| — | `OLLAMA_KEEP_ALIVE` | `5m` (in prod compose) | How long Ollama keeps the loaded model in RAM between ticks. |
+| — | `OLLAMA_MEM_LIMIT` | `4g` (in prod compose) | Container memory cap (`mem_limit`) for `ollama` so an OOM hits Ollama rather than PostgreSQL or `app`. |
+
+**First-deploy model provisioning (one-time per `ollama_models` volume):**
+
+```bash
+# Start Ollama and wait for healthcheck, then pull the model once into the persistent volume:
+docker compose -f backend/docker-compose.prod.yml --env-file .env.docker --env-file image-tag.local up -d --no-deps --wait ollama
+docker exec povzetkar-ollama ollama pull embeddinggemma
+```
+
+The `app` service does not declare `depends_on: ollama`, so the application continues serving traffic and summarising videos if Ollama is restarting or pulling models. Each catch-up run logs one structured line (`action="embeddingCatchup"`, `embedded`, `missing`, `itemErrors`, `stopReason`, `duration_s`).
+
+**Changing the embedding model (safe reset order):**
+
+1. Stop `app` and confirm the container has exited so no in-flight catch-up batch can commit old-model vectors after the clear.
+2. Pull the new model in Ollama (`docker exec povzetkar-ollama ollama pull <model>`) and update `povzetkar.embedding.model` / `povzetkar.embedding.dimension` (plus a Flyway migration if the dimension changes).
+3. Clear existing vectors in PostgreSQL (`UPDATE summaries SET embedding = NULL;`).
+4. Start `app` with the new model configuration; the catch-up job backfills all summaries automatically.
+
+### 14.1c Transcript Chunk Embeddings Configuration (POV-254, ADR-0015)
+
+A second periodic catch-up (`TranscriptChunkCatchupService`) splits stored transcripts into passages (`transcript_chunks`)
+and embeds them with the model of §14.1b, for search over summaries and passages. It shares the Ollama service; one
+batch call runs at a time, search queries pass.
+
+| Config Property | Env Override | Default | Description |
+|:---|:---|:---|:---|
+| `povzetkar.transcript-embedding.enabled` | `TRANSCRIPT_EMBEDDING_ENABLED` | `false` (also in prod compose) | Enables the chunk catch-up and its metrics; the deploy that starts the backfill sets it in the env file. |
+| `povzetkar.transcript-embedding.interval` | — | `10m` | Scheduler cadence (`concurrentExecution = SKIP`). |
+| `povzetkar.transcript-embedding.chunk-transcripts-per-run` | — | `500` | Transcripts chunked per run, newest first. |
+| `povzetkar.transcript-embedding.max-chunks-per-run` | — | `1500` | Chunks embedded per run, newest video first. |
+| `povzetkar.transcript-embedding.batch-size` | — | `8` | Chunks per Ollama call and per transaction; lower it if searches time out during a run. |
+
+Each run logs one structured line (`action="transcriptEmbeddingCatchup"`, `chunked`, `embedded`, `unchunked`,
+`missing`, `rejected`, `itemErrors`, `stopReason`, `duration_s`). The backfill is done when
+`povzetkar_transcripts_chunking_missing` and `povzetkar_transcript_chunks_embedding_missing` are 0 **and**
+`povzetkar_transcript_chunks_embedding_rejected` is 0: a rejected chunk has left the queue without a vector, so the
+first two gauges reach 0 while its passage is still unsearchable. Reset rejected chunks (below) before calling the
+backfill done.
+
+**Rejected chunks** (3 failed attempts, `povzetkar_transcript_chunks_embedding_rejected`): the run logs each failure
+with `chunkId`. After the cause is fixed, put them back into the queue:
+`UPDATE transcript_chunks SET embedding_attempts = 0 WHERE embedding IS NULL;`
+
+**Changing the embedding model:** follow §14.1b and in step 3 also run
+`UPDATE transcript_chunks SET embedding = NULL, embedding_attempts = 0;`.
+**Changing the chunking:** `UPDATE content_items SET transcript_chunked_at = NULL WHERE transcript IS NOT NULL;` — the
+job re-chunks and re-embeds every transcript (a full backfill).
+
+**Stopping and rollback:** `TRANSCRIPT_EMBEDDING_ENABLED=false` and `up -d app` stop chunking and embedding, but search
+keeps using the chunks already embedded. Summary-only search needs the previous image; it runs on the V40 schema
+unchanged, as V40 only adds a table, a nullable column and indexes. The previous image does not clear chunks when a
+transcript is re-fetched, so after returning to this version run the *Changing the chunking* reset above (a full
+re-chunk) before enabling the job again, unless no transcript was re-fetched while the previous image ran.
 
 ### 14.2 How Secrets Are Provided
 
@@ -1043,7 +1170,7 @@ Secrets stay out of logs through three rules:
 
 An optional read-only API key lets automation agents (e.g., Claude Code) read briefings, summaries, content items (including transcripts via `GET /api/v1/content-items/{id}/transcript`), topics, sources and the dashboard without a browser OIDC session.
 
-**Behavior:** requests carrying `X-API-Key: <secret>` authenticate as the mapped user with the synthetic `api-readonly` role (the four VIEW permissions). Non-GET requests and admin paths return 403. A wrong key returns 401. Without the header, authentication is unchanged. The feature is **disabled unless both properties are set**.
+**Behavior:** requests carrying `X-API-Key: <secret>` authenticate as the mapped user with the synthetic `api-readonly` role (the four VIEW permissions). Non-GET requests and admin paths return 403; the one exception is the MCP endpoint (§14.8), which takes POST and DELETE. A wrong key returns 401. Without the header, authentication is unchanged. The feature is **disabled unless both properties are set**.
 
 **Setup (local or prod):**
 
@@ -1055,16 +1182,16 @@ An optional read-only API key lets automation agents (e.g., Claude Code) read br
     POVZETKAR_API_KEY_USER_EMAIL=<email of the existing user the key acts as>
     ```
 
-3.  Restart the application, then verify:
+3.  Restart the application locally; in production recreate the app container (`up -d --no-deps app` with the compose and env files of the deploy; a plain `restart` keeps the old environment). Then verify:
 
     ```bash
     curl -H "X-API-Key: <generated secret>" http://localhost:8080/api/v1/briefings          # 200
     curl -X POST -H "X-API-Key: <generated secret>" http://localhost:8080/api/v1/briefings/1/share  # 403 (read-only)
     ```
 
-The key must never appear in logs (§14.4). Rotation = replace the env value and restart.
+The key must never appear in logs (§14.4). Rotation = replace the env value, repeat step 3 and check that the old key gets 401.
 
-**Half-configured?** If only one of the two values is set, the feature stays disabled and startup logs a `WARN` naming the missing property (e.g. `povzetkar.api.key-user-email is not set - API-key access stays disabled …`); `X-API-Key` requests then get the normal OIDC login redirect. The key itself is never logged.
+**Half-configured?** If only one of the two values is set, the feature stays disabled and startup logs a `WARN` naming the missing property (e.g. `povzetkar.api.key-user-email is not set - API-key access stays disabled …`); `X-API-Key` requests then get the normal OIDC login redirect (on the MCP endpoint: 401, §14.8). The key itself is never logged.
 
 **Getting the API schema (since POV-207):** `/q/openapi` is no longer served publicly — it lives on the internal management port (§13.2). An agent running on the production host fetches the live contract (including the `apiKey` security scheme) through a container on the Docker network:
 
@@ -1073,6 +1200,104 @@ docker exec povzetkar-prometheus wget -qO- "http://app:9000/q/openapi?format=jso
 ```
 
 Alternatively build it from the repo: `./mvnw package -pl backend -DskipTests` writes `backend/target/openapi.json` (build output, not committed — `target/` is gitignored).
+
+### 14.7 Summary Writer: Video Summaries by a Local Script (POV-255, ADR-0016)
+
+Optional and off by default. A script on a computer signed in to Claude Code (`scripts/summary_writer.py`)
+pulls the videos of its user's topics that wait with a transcript and no summary, writes each summary with the local
+Claude Code CLI (`claude -p`, subscription sign-in) and stores it. Gemini summaries and briefings stay on by default;
+with `GEMINI_SUMMARIES_ENABLED=false` the app makes no Gemini call and the writer alone writes summaries (then also set
+`BRIEFINGS_ENABLED=false`: briefings call Gemini). With both on, the writer also takes videos Gemini is working on or
+left `RETRY_LATER`; the first stored summary wins (ADR-0016).
+
+| Config Property | Env Override | Default | Description |
+|:---|:---|:---|:---|
+| `povzetkar.gemini.summaries.enabled` | `GEMINI_SUMMARIES_ENABLED` | `true` | `false` = no Gemini call; a video with a transcript waits for the writer. |
+| `povzetkar.briefings.enabled` | `BRIEFINGS_ENABLED` | `true` | `false` = no briefings; every briefing-only trigger answers 409 `BRIEFINGS_DISABLED`. |
+| `povzetkar.summary-writer.key` | `POVZETKAR_SUMMARY_WRITER_KEY` | blank (off) | Secret of the `X-Summary-Writer-Key` header (`openssl rand -hex 32`). |
+| `povzetkar.summary-writer.key-user-email` | `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` | blank (off) | Existing `ENABLED` user the key acts as; only videos of this user's topics are listed. |
+| `povzetkar.summary-writer.max-batch` | — | `20` | Largest page of the work list. |
+| `transcript.threshold.minutes` | `TRANSCRIPT_THRESHOLD_MINUTES` | `3` | Shorter videos get no transcript. With Gemini summaries off set it no higher than `povzetkar.content.video.min-duration` in whole minutes (`2` for the default 150 s), so that every stored video gets one: nothing then summarises a video from its URL. |
+
+All five environment variables are passed through `backend/docker-compose.prod.yml`; an installation that
+uses the writer sets the two key values in its env file, and the other three only if it switches Gemini off. Like the read-only key (§14.6), the writer is off unless both key values
+are set, a half configuration logs a `WARN` at startup naming the missing property, and the key is never logged.
+
+**Key scope:** the writer key works only on `/api/v1/summary-writer` (403 elsewhere); no other identity — session,
+read-only key, admin — works there (403); a writer path without a valid key answers 401 (never the login redirect);
+both headers at once answer 401.
+
+**Endpoints** (enveloped, documented in OpenAPI under *Summary writer*): `GET /videos?after=&limit=` (oldest first,
+each item with the filled prompt; `nextAfter` for the next page), `PUT /videos/{id}/summary` (201; 409 when the video
+already has a summary or does not wait; 404 outside the key user's topics), `POST /videos/{id}/failure` (204; the
+video becomes `FAILED` with `SUMMARY_WRITER_FAILED` and the reason; same 409/404 guards).
+
+**Running the script:** `python scripts/summary_writer.py [--limit 10] [--max-videos N] [--timeout 900]` with
+`POVZETKAR_SUMMARY_WRITER_URL` (API base, ending in `/api/v1`; `https`, plain `http` only for localhost) and `POVZETKAR_SUMMARY_WRITER_KEY` set;
+`SUMMARY_WRITER_MODEL` optionally picks the CLI model. One instance at a time (an OS lock on a file in the temp directory,
+released when the process ends, also after a crash or a shutdown). Exit codes: 0 done or another instance running, 2 stopped by the CLI (usage limit, sign-in,
+unknown output — the next run retries), 3 API error, 4 configuration missing. A timeout or an empty answer is tried
+once more in the same run before the video is reported; a prompt that is too long, or a summary the API refuses
+(400), is reported at once; a 404 or 409 on store means the video no longer waits. The log names videos by id only.
+How often it runs (by hand, a scheduler) is up to the installation.
+
+**Watching it:** `povzetkar_summaries_awaiting` and `povzetkar_summaries_awaiting_oldest_age_seconds` (from the item's
+creation) every 5 minutes; a growing age means the script is not running or stops. A video at `FAILED` with
+`SUMMARY_WRITER_FAILED` is put back with the admin's *Generate summary*. A stored summary is dated as a scheduled
+run would date it — today for a video published today (UTC), otherwise yesterday — so it reaches a briefing.
+
+**Deploy:** no migration. Videos that Gemini left `RETRY_LATER` with a stored transcript already fit the waiting rule
+and are on the work list after the deploy.
+
+**Rollback:** remove `GEMINI_SUMMARIES_ENABLED=false` / `BRIEFINGS_ENABLED=false` from the env file (or set `true`),
+recreate the app container — no new image. The previous image runs on the same schema.
+
+### 14.8 MCP Server for AI Clients (POV-252, ADR-0017)
+
+AI clients reach the data of the key's user at `https://<your-domain>/api/v1/mcp` (Streamable HTTP) with the read-only
+key of §14.6 in the `X-API-Key` header. No setting of its own: the server is open when that key is configured.
+
+**Tools (all read-only):** `search_videos`, `list_recent_videos`, `get_video_summary`, `get_video_transcript`.
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http --scope user povzetkar https://<your-domain>/api/v1/mcp --header "X-API-Key: <key>"
+claude mcp list
+```
+
+**agy CLI:**
+
+```bash
+agy mcp add --header "X-API-Key: <key>" povzetkar https://<your-domain>/api/v1/mcp
+agy mcp list
+```
+
+A headless `agy -p` cannot ask for permission: without an allow-rule the call is refused. Give the rules for one run with
+`--settings <file>`:
+
+```json
+{"permissions": {"allow": ["mcp(povzetkar/search_videos)", "mcp(povzetkar/list_recent_videos)",
+  "mcp(povzetkar/get_video_summary)", "mcp(povzetkar/get_video_transcript)"]}}
+```
+
+**Claude on the web, Desktop and phone:** add a custom connector with the same URL and the header under *Request headers*.
+That field is a beta and not offered in every account; without it these clients wait for the OAuth sign-in (POV-253).
+Never put the key into the URL: URLs end up in logs.
+
+Both CLIs store the key as plain text in their own configuration file. After a rotation (§14.6) replace it in every
+client.
+
+**Access:** 401 = no key, a wrong key, no key or only one of its two values configured on the server, or a key user that is
+missing or not `ENABLED`; 403 = another identity (browser session, summary
+writer key) or a path below `/api/v1/mcp` (the unused legacy endpoints). After a restart of the app clients go on without
+a new sign-in.
+
+**Long transcripts** are returned whole. Claude Code and agy save a large result to a file and search it there.
+
+**Closing it:** blank `POVZETKAR_API_KEY` in the env file, recreate the app container (§14.6, step 3; a plain `restart` keeps
+the old key) and check that the old key gets 401; this also ends the REST access of §14.6. Rollback is the previous
+image; there is no migration.
 
 ## 18. Account Activation & User Onboarding
 

@@ -7,7 +7,7 @@ import java.time.LocalDate;
 
 public class SummaryBuilder {
     private Long id;
-    private String summaryText = "### Executive Summary\nDefault Content Summary\n###\nFull markdown content";
+    private String summaryText = "Default Content Summary\n\n### Main Topics Discussed\n* Full markdown content";
     private ContentItem contentItem;
     private LocalDate briefingDate = LocalDate.now();
     private String uuid;

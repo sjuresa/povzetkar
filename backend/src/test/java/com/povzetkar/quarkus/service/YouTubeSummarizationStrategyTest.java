@@ -345,6 +345,57 @@ class YouTubeSummarizationStrategyTest {
         }
     }
 
+    /** POV-255: the summary writer stored a summary while the Gemini call was in flight; its COMPLETED stands. */
+    @Test
+    void geminiFailsAfterTheWriterStoredASummary_videoStaysCompleted() {
+        try (MockedStatic<QuarkusTransaction> tx = mockStatic(QuarkusTransaction.class);
+             MockedStatic<JobExecutionAudit> audit = mockStatic(JobExecutionAudit.class)) {
+            PanacheMock.mock(Summary.class);
+            PanacheMock.mock(ContentItem.class);
+            Mockito.when(Summary.findByContentId(1L)).thenReturn(null, new Summary());
+            Content content = mock(Content.class);
+            when(contentCreationService.createContentForVideo(eq(mockVideo), any(ProcessingContext.class))).thenReturn(content);
+            when(videoSummaryService.generateContent(eq(mockClient), eq(content), anyString(), anyString(), anyString()))
+                    .thenThrow(new ApiException(429, "rate limited", null));
+            mockVideo.processingStatus = ProcessingStatus.COMPLETED;
+            Mockito.when(ContentItem.findById(1L)).thenReturn(mockVideo);
+            mockTransactions(tx);
+
+            assertFalse(strategy.summarize(mockClient, mockVideo, mockOrchestrationDate, runContext));
+
+            assertEquals(ProcessingStatus.COMPLETED, mockVideo.processingStatus);
+            assertNull(mockVideo.errorCode);
+            audit.verify(() -> JobExecutionAudit.logItem(anyLong(), anyString(), any(), anyString()), never());
+        }
+    }
+
+    /** POV-255: the writer reported the video FAILED while the Gemini call was in flight; its FAILED stands. */
+    @Test
+    void geminiFailsAfterTheWriterReportedTheVideo_videoStaysFailed() {
+        try (MockedStatic<QuarkusTransaction> tx = mockStatic(QuarkusTransaction.class);
+             MockedStatic<JobExecutionAudit> audit = mockStatic(JobExecutionAudit.class)) {
+            PanacheMock.mock(Summary.class);
+            PanacheMock.mock(ContentItem.class);
+            Mockito.when(Summary.findByContentId(1L)).thenReturn(null);
+            Content content = mock(Content.class);
+            when(contentCreationService.createContentForVideo(eq(mockVideo), any(ProcessingContext.class))).thenReturn(content);
+            when(videoSummaryService.generateContent(eq(mockClient), eq(content), anyString(), anyString(), anyString()))
+                    .thenAnswer(i -> {
+                        mockVideo.processingStatus = ProcessingStatus.FAILED;
+                        mockVideo.errorCode = ContentProcessingError.SUMMARY_WRITER_FAILED.name();
+                        throw new ApiException(503, "unavailable", null);
+                    });
+            Mockito.when(ContentItem.findById(1L)).thenReturn(mockVideo);
+            mockTransactions(tx);
+
+            assertFalse(strategy.summarize(mockClient, mockVideo, mockOrchestrationDate, runContext));
+
+            assertEquals(ProcessingStatus.FAILED, mockVideo.processingStatus);
+            assertEquals(ContentProcessingError.SUMMARY_WRITER_FAILED.name(), mockVideo.errorCode);
+            audit.verify(() -> JobExecutionAudit.logItem(anyLong(), anyString(), eq(ProcessingStatus.RETRY_LATER), anyString()), never());
+        }
+    }
+
     @Test
     void testSummarize_success() {
         try (MockedStatic<QuarkusTransaction> tx = mockStatic(QuarkusTransaction.class);
@@ -491,6 +542,63 @@ class YouTubeSummarizationStrategyTest {
 
             assertTrue(result);
             verify(videoSummaryService).generateContent(eq(mockClient), eq(content), anyString(), anyString(), anyString());
+        }
+    }
+
+    /** POV-254: the row holds what a manual re-fetch stored during the Gemini call, possibly already chunked. */
+    @Test
+    void persistSummary_keepsATranscriptStoredDuringTheRun() {
+        assertEquals("re-fetched", summarizeWithStoredTranscript("read before the call", "re-fetched"));
+    }
+
+    /** POV-254: a video summarised from its URL has no transcript; it must not erase one stored meanwhile. */
+    @Test
+    void persistSummary_doesNotEraseATranscriptStoredDuringAUrlRun() {
+        assertEquals("re-fetched", summarizeWithStoredTranscript(null, "re-fetched"));
+    }
+
+    /** The fallback for a failed persistTranscript: an empty row still gets the run's transcript. */
+    @Test
+    void persistSummary_fillsAnEmptyRow() {
+        assertEquals("read before the call", summarizeWithStoredTranscript("read before the call", null));
+    }
+
+    /**
+     * Summarises {@link #mockVideo} carrying {@code runTranscript} while the managed row holds {@code storedTranscript};
+     * persistTranscript is made to fail so that only persistSummary writes. Returns the row's transcript afterwards.
+     */
+    private String summarizeWithStoredTranscript(String runTranscript, String storedTranscript) {
+        try (MockedStatic<QuarkusTransaction> tx = mockStatic(QuarkusTransaction.class);
+             MockedStatic<JobExecutionAudit> ignored = mockStatic(JobExecutionAudit.class);
+             MockedConstruction<Summary> cons = mockConstruction(Summary.class, (mock, ctx) -> doNothing().when(mock).persist())) {
+            PanacheMock.mock(Summary.class);
+            PanacheMock.mock(YouTubeVideo.class);
+            YouTubeVideo managed = new YouTubeVideo();
+            managed.id = 1L;
+            managed.videoId = mockVideo.videoId;
+            managed.title = mockVideo.title;
+            managed.transcript = storedTranscript;
+            mockVideo.transcript = runTranscript;
+            Mockito.when(Summary.findByContentId(1L)).thenReturn(null);
+            Mockito.when(YouTubeVideo.findById(1L)).thenReturn(managed);
+            Content content = mock(Content.class);
+            when(contentCreationService.createContentForVideo(eq(mockVideo), any(ProcessingContext.class))).thenReturn(content);
+            when(videoSummaryService.generateContent(eq(mockClient), eq(content), anyString(), anyString(), anyString())).thenReturn("Success");
+            TransactionRunnerOptions runner = mock(TransactionRunnerOptions.class);
+            tx.when(QuarkusTransaction::requiringNew).thenReturn(runner);
+            when(runner.call(any(Callable.class))).thenAnswer(i -> ((Callable<?>) i.getArgument(0)).call());
+            if (runTranscript != null) {
+                // 1st run() = persistTranscript (fails), 2nd run() = persistSummary
+                doThrow(new PersistenceException("DB error"))
+                        .doAnswer(i -> { ((Runnable) i.getArgument(0)).run(); return null; })
+                        .when(runner).run(any(Runnable.class));
+            } else {
+                // persistTranscript skips a run without transcript; the only run() is persistSummary
+                doAnswer(i -> { ((Runnable) i.getArgument(0)).run(); return null; }).when(runner).run(any(Runnable.class));
+            }
+
+            assertTrue(strategy.summarize(mockClient, mockVideo, mockOrchestrationDate, runContext));
+            return managed.transcript;
         }
     }
 

@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 @QuarkusTest
@@ -66,7 +67,7 @@ class JustInTimeSummarizationSchedulerTest {
     @BeforeEach
     void setUp() {
         Mockito.reset(videoSummaryService, summarizationWorker);
-        scheduler = new JustInTimeSummarizationScheduler(videoSummaryService, summarizationWorker, managedExecutor, clock);
+        scheduler = new JustInTimeSummarizationScheduler(videoSummaryService, summarizationWorker, managedExecutor, clock, true);
     }
 
     private static List<ContentItem> videos(int count) {
@@ -167,6 +168,60 @@ class JustInTimeSummarizationSchedulerTest {
 
         // Verify that the worker was called for all items
         verify(summarizationWorker, times(numItems)).summarize(any(GenAiClient.class), any(ContentItem.class), any(LocalDate.class), any(ProcessingContext.class));
+    }
+
+    // --- POV-255: Gemini summaries switched off ---
+
+    @Test
+    void geminiOff_noClientAcquired_itemsRunOneAfterAnother() {
+        JustInTimeSummarizationScheduler off =
+                new JustInTimeSummarizationScheduler(videoSummaryService, summarizationWorker, managedExecutor, clock, false);
+        List<String> eventLog = Collections.synchronizedList(new ArrayList<>());
+        AtomicInteger counter = new AtomicInteger(0);
+        doAnswer(invocation -> {
+            int itemIndex = counter.getAndIncrement();
+            eventLog.add("START_" + itemIndex);
+            busyWait(50);
+            eventLog.add("END_" + itemIndex);
+            return false;
+        }).when(summarizationWorker).summarize(isNull(), any(ContentItem.class), any(LocalDate.class), any(ProcessingContext.class));
+
+        off.schedule(videos(4), LocalDate.now(), ProcessingContext.manualItem()).await().atMost(Duration.ofSeconds(5));
+
+        verify(videoSummaryService, never()).acquireClient();
+        verify(summarizationWorker, times(4)).summarize(isNull(), any(ContentItem.class), any(LocalDate.class), any(ProcessingContext.class));
+        for (int i = 0; i < 3; i++) {
+            assertTrue(eventLog.indexOf("END_" + i) < eventLog.indexOf("START_" + (i + 1)),
+                    "item " + (i + 1) + " must start only after item " + i + " finished. Log: " + eventLog);
+        }
+    }
+
+    @Test
+    void geminiOff_failingItemDoesNotStopTheRest() {
+        JustInTimeSummarizationScheduler off =
+                new JustInTimeSummarizationScheduler(videoSummaryService, summarizationWorker, managedExecutor, clock, false);
+        when(summarizationWorker.summarize(isNull(), any(ContentItem.class), any(LocalDate.class), any(ProcessingContext.class)))
+                .thenThrow(new IllegalStateException("boom")).thenReturn(false);
+
+        off.schedule(videos(3), LocalDate.now(), ProcessingContext.manualItem()).await().atMost(Duration.ofSeconds(5));
+
+        verify(summarizationWorker, times(3)).summarize(isNull(), any(ContentItem.class), any(LocalDate.class), any(ProcessingContext.class));
+    }
+
+    @Test
+    void geminiOff_timeBudgetUsedUpDuringRun_restSkipped() {
+        JustInTimeSummarizationScheduler off =
+                new JustInTimeSummarizationScheduler(videoSummaryService, summarizationWorker, managedExecutor, clock, false);
+        ProcessingContext run = ProcessingContext.automatic(T0, Duration.ofMinutes(15));
+        when(summarizationWorker.summarize(isNull(), any(ContentItem.class), any(LocalDate.class), eq(run))).thenAnswer(invocation -> {
+            now.set(T0.plus(Duration.ofMinutes(16)));
+            return false;
+        });
+
+        off.schedule(videos(3), LocalDate.now(), run).await().atMost(Duration.ofSeconds(5));
+
+        verify(summarizationWorker, times(1)).summarize(isNull(), any(ContentItem.class), any(LocalDate.class), eq(run));
+        assertEquals(2, run.skippedItems());
     }
 
     private void busyWait(long milliseconds) {

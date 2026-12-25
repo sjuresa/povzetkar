@@ -20,10 +20,13 @@ short summary of every new video with a link to the original.
 - **Automatic pipeline** — every hour new videos are fetched, their transcripts retrieved through a chain of
   providers with fallback, and each video summarized by Gemini; each topic gets a daily briefing with an
   executive summary on top.
+- **Search by meaning** — an API that finds videos by what their summary says and, with the optional transcript index
+  (off by default), by what is said in them, with the matching passages and timestamps; an optional MCP server (off
+  without its API key) gives AI clients the same data, read-only.
 - **Reading and sharing** — a searchable briefing library, Markdown/HTML export, and public share links for single
   briefings or summaries.
 - **Operations** — account approval (new users browse demo content until approved), a background-job dashboard
-  with restart and audit trail, content management, GenAI usage per API key, and a read-only API key for
+  with restart and audit trail, content management, GenAI usage per API key, and an optional read-only API key (REST and the MCP server) for
   automation agents.
 - **English and Slovenian**, light and dark themes.
 
@@ -32,13 +35,16 @@ short summary of every new video with a link to the original.
 ```mermaid
 graph LR
     User((User)) -->|HTTPS| CF[Cloudflare tunnel]
+    AI[Optional AI clients] -.->|MCP, API key| CF
     CF --> App
 
     subgraph Stack ["Docker Compose stack"]
         App[Quarkus app<br/>REST API · SSE · React SPA]
-        DB[(PostgreSQL)]
+        DB[(PostgreSQL<br/>pgvector)]
+        Ollama[Ollama<br/>local embedding model]
         Prom[Prometheus] --> Graf[Grafana]
         App --> DB
+        App -->|embeddings| Ollama
         Prom -->|management port| App
     end
 
@@ -57,7 +63,9 @@ graph LR
 
 One Quarkus application (Java 25) serves the REST API, Server-Sent Events and the React single-page application,
 built into a single container image. The Cloudflare tunnel is the only public entry; the technical endpoints
-(metrics, health, OpenAPI) live on a separate management port inside the Docker network. Details:
+(metrics, health, OpenAPI) live on a separate management port inside the Docker network. Gemini writes the summaries and
+briefings by default; both can be switched off, and an optional local script can write the summaries instead
+([ADR-0016](docs/adr/0016-summaries-pulled-by-a-local-writer.md)). Details:
 [architecture overview](docs/overview/architecture_overview.md) and the
 [architecture decision records](docs/adr/).
 
@@ -66,10 +74,10 @@ built into a single container image. The Cloudflare tunnel is the only public en
 | Layer | Technology |
 |---|---|
 | Backend | Java 25, Quarkus 3 (REST, Hibernate ORM with Panache, OIDC, Scheduler, Micrometer), Flyway |
-| AI | Google Gemini via the `google-genai` SDK, pooled API keys with a circuit breaker |
+| AI | Google Gemini via the `google-genai` SDK, pooled API keys; `embeddinggemma` on a local Ollama for embeddings; an optional MCP server for AI clients |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Router and Query, Zustand, i18next, orval-generated API client |
-| Data | PostgreSQL 17 (`pgvector` image) |
-| Transcript proxy | Python, FastAPI (standalone service, `transcript-proxy/`) |
+| Data | PostgreSQL 17 with `pgvector` (embeddings of summaries and, optionally, transcript passages) |
+| Transcript proxy | Optional, off by default: Python, FastAPI (standalone service, `transcript-proxy/`) |
 | Delivery | Multi-stage Docker image on distroless Java, Docker Compose, Cloudflare Tunnel, Prometheus, Grafana |
 | Quality | JUnit 5, Mockito, Vitest, Playwright, SpotBugs, Trivy, GitHub Actions |
 
@@ -83,11 +91,11 @@ built into a single container image. The Cloudflare tunnel is the only public en
   to a release commit SHA and Dependabot proposes the bumps; production runs the exact image CI scanned (published to
   GHCR after a green run, pulled and digest-checked on deploy); every `.trivyignore` entry carries a rationale and an
   expiry date.
-- **Tests** — as of v0.21.0: 669 backend tests (JUnit; persistence and transactions against a real PostgreSQL,
-  business logic with persistence mocked), 151 Vitest tests, Playwright
+- **Tests** — as of v0.22.0: 1,008 backend tests (JUnit; persistence and transactions against a real PostgreSQL,
+  business logic with persistence mocked), 190 Vitest tests, Playwright
   end-to-end specs also run against the production build under the strict CSP; a test fails the build when
   `application.properties` contains a configuration key Quarkus would silently ignore.
-- **Traceability** — 38 user stories, 18 use cases and 65 test cases linked by ID; every task walkthrough declares
+- **Traceability** — 41 user stories, 22 use cases and 76 test cases linked by ID; every task walkthrough declares
   its US/UC/TC references; `scripts/qa/validate-planning.py` checks the chain in CI.
 - **Resilience** — transcripts from an ordered provider chain with fallback, paced and serialized YouTube fetches,
   bounded retries per video, a time budget per run, and a lock per date against overlapping runs.
@@ -111,8 +119,8 @@ protocols — the agent proposes, the author approves. Every task follows the sa
    a pull-request review loop with a review bot; green CI is required for every merge.
 
 The rules live in [`AGENT.md`](AGENT.md) and [`docs/protocols/`](docs/protocols/); the phase-level process in the
-[development checklist](docs/sdlc/11_development_checklist.md). As of v0.21.0 the project has over 2,140 commits since
-July 2025, over 300 merged pull requests, 27 release tags, 13 architecture decision records, and 44 task walkthroughs
+[development checklist](docs/sdlc/11_development_checklist.md). As of v0.22.0 the project has over 2,210 commits since
+July 2025, over 320 merged pull requests, 28 release tags, 17 architecture decision records, and 60 task walkthroughs
 (task-level records since v0.18; a retrospective file per task until v0.20, since v0.21 one retrospective per version). An example pair: the
 [POV-214 walkthrough](docs/versions/v0.20.0/POV-214-walkthrough.md) and
 [retrospective](docs/versions/v0.20.0/POV-214-retrospective.md) — moving the security headers into the
@@ -127,7 +135,7 @@ application when the Cloudflare tunnel turned out to bypass the reverse proxy
 | [`frontend/`](frontend/) | React SPA |
 | [`transcript-proxy/`](transcript-proxy/) | Standalone transcript proxy (FastAPI) |
 | [`docs/`](docs/) | Runbook, architecture, requirements and traceability, protocols, version records — see [project structure](docs/overview/project-structure.md) |
-| [`scripts/`](scripts/) | Release and QA tooling (planning validator, link checker, infra-config validation) |
+| [`scripts/`](scripts/) | Release and QA tooling (planning validator, link checker, infra-config validation), the optional summary writer |
 | [`CHANGELOG.md`](CHANGELOG.md) | Release notes |
 
 ## Run locally

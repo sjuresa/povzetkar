@@ -11,7 +11,8 @@ import jakarta.enterprise.context.ApplicationScoped;
  * Global policy enforcing strict read-only access for API-key identities (POV-205):
  * any request that is not a safe read method (GET/HEAD) and is authenticated via
  * X-API-Key is rejected with 403, regardless of roles — several mutating endpoints
- * (share/unshare) are guarded by VIEW roles only.
+ * (share/unshare) are guarded by VIEW roles only. The one exception is POST and DELETE on exactly the MCP endpoint
+ * (POV-252): Streamable HTTP sends every call by POST and ends a session by DELETE; its tools only read.
  *
  * As an unnamed {@link HttpSecurityPolicy} CDI bean, Quarkus applies it to all HTTP
  * requests after authentication, alongside the configured path policies.
@@ -28,10 +29,14 @@ public class ApiKeyReadOnlyPolicy implements HttpSecurityPolicy {
         if (HttpMethod.GET.equals(method) || HttpMethod.HEAD.equals(method)) {
             return Uni.createFrom().item(CheckResult.PERMIT);
         }
+        if ((HttpMethod.POST.equals(method) || HttpMethod.DELETE.equals(method))
+                && McpPathPolicy.isMcpPath(request.normalizedPath())) {
+            return Uni.createFrom().item(CheckResult.PERMIT);
+        }
         return identity.map(id -> isApiKeyIdentity(id) ? CheckResult.DENY : CheckResult.PERMIT);
     }
 
-    private static boolean isApiKeyIdentity(SecurityIdentity identity) {
+    static boolean isApiKeyIdentity(SecurityIdentity identity) {
         return identity != null && ApiKeyAuthenticationMechanism.AUTH_METHOD_API_KEY
                 .equals(identity.getAttribute(ApiKeyAuthenticationMechanism.AUTH_METHOD_ATTRIBUTE));
     }

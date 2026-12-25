@@ -1,6 +1,7 @@
 package com.povzetkar.quarkus.config;
 
 import com.povzetkar.quarkus.security.ApiKeyConfig;
+import com.povzetkar.quarkus.security.SummaryWriterConfig;
 import io.quarkus.runtime.Quarkus;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -18,7 +19,8 @@ import java.util.List;
  * at runtime when a service first attempts to use an unconfigured secret.
  * <p>
  * Also the startup check for the optional API-key secret: a half-configured key does not fail
- * startup (the feature is optional) but is logged as a warning (POV-208, rule in {@link ApiKeyConfig}).
+ * startup (the feature is optional) but is logged as a warning (POV-208, rule in {@link ApiKeyConfig}); the same for
+ * the summary writer key (POV-255, {@link SummaryWriterConfig}).
  */
 @ApplicationScoped
 public class SecretConfigValidator {
@@ -38,15 +40,18 @@ public class SecretConfigValidator {
     );
 
     private final ApiKeyConfig apiKeyConfig;
+    private final SummaryWriterConfig summaryWriterConfig;
 
-    public SecretConfigValidator(ApiKeyConfig apiKeyConfig) {
+    public SecretConfigValidator(ApiKeyConfig apiKeyConfig, SummaryWriterConfig summaryWriterConfig) {
         this.apiKeyConfig = apiKeyConfig;
+        this.summaryWriterConfig = summaryWriterConfig;
     }
 
     void onStart(@Observes StartupEvent ev) {
         validate(ConfigProvider.getConfig());
         // Optional feature: a half-configured API key must not fail startup, but it must be visible.
         apiKeyConfig.halfConfigurationWarning().ifPresent(logger::warn);
+        summaryWriterConfig.halfConfigurationWarning().ifPresent(logger::warn);
     }
 
     void validate(Config config) {

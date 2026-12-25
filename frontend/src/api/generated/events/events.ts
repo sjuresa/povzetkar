@@ -125,6 +125,10 @@ export type GetApiV1EventsStreamQueryResult = NonNullable<Awaited<ReturnType<typ
 export type GetApiV1EventsStreamQueryError = void
 
 
+/**
+ * Get a real-time stream of system events (job changes, pulses).
+ * @summary Real-time event stream
+ */
 export function useGetApiV1EventsStream<TData = Awaited<ReturnType<typeof getApiV1EventsStream>>, TError = void>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1EventsStream>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -135,6 +139,10 @@ export function useGetApiV1EventsStream<TData = Awaited<ReturnType<typeof getApi
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Get a real-time stream of system events (job changes, pulses).
+ * @summary Real-time event stream
+ */
 export function useGetApiV1EventsStream<TData = Awaited<ReturnType<typeof getApiV1EventsStream>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1EventsStream>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -145,14 +153,18 @@ export function useGetApiV1EventsStream<TData = Awaited<ReturnType<typeof getApi
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Get a real-time stream of system events (job changes, pulses).
+ * @summary Real-time event stream
+ */
 export function useGetApiV1EventsStream<TData = Awaited<ReturnType<typeof getApiV1EventsStream>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1EventsStream>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Get a real-time stream of system events (job changes, pulses).
  * @summary Real-time event stream
  */
-
 export function useGetApiV1EventsStream<TData = Awaited<ReturnType<typeof getApiV1EventsStream>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1EventsStream>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient

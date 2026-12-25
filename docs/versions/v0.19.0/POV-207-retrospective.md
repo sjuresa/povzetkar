@@ -19,7 +19,7 @@ Scoped: move metrics/health/OpenAPI to the Quarkus management interface, re-poin
 * **Quarkus tells you — at WARN, once, at startup.** `Unrecognized configuration key … will be ignored` listed the phantom keys all along, alongside 10 others (session-cookie settings, `quarkus.config.secret-keys` that POV-205 relied on, OIDC `fail-with-http-401`, proxy forwarding). → POV-208, including a guard that fails the build on unknown keys.
 * **The management interface is the idiomatic Quarkus answer** for technical endpoints: one build-time property, the network becomes the boundary, and the public port answers 404. OpenAPI and health move with it automatically.
 * **Network boundaries have bridges.** Anything inside the Docker network with a public UI (Grafana) can reach the management port; the boundary is "network + who can administer network-internal tools", documented in RUNBOOK §13.2.
-* **Production is the developer machine.** RUNBOOK §10 knew it; the task and brainstorm assumptions (and parts of the RUNBOOK) still spoke of an OCI host. Any "local smoke test" of the prod stack *is* a production deploy — this also revised POV-206's DoD.
+* **The production host was assumed, not checked.** The task and brainstorm assumptions (and parts of the RUNBOOK) spoke of an earlier host. A "smoke test" of the prod stack on the production host *is* a production deploy — this also revised POV-206's DoD.
 
 ## 4. Feed-forward
 

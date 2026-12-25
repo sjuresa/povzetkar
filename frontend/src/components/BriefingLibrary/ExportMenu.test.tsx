@@ -28,10 +28,8 @@ vi.mock('../../store/onboardingStore', () => ({
 }));
 
 // Mock URL and Blob for export triggers
-if (globalThis.window !== undefined) {
-  globalThis.window.URL.createObjectURL = vi.fn();
-  globalThis.window.URL.revokeObjectURL = vi.fn();
-}
+globalThis.window.URL.createObjectURL = vi.fn();
+globalThis.window.URL.revokeObjectURL = vi.fn();
 
 afterEach(() => {
   cleanup();
@@ -57,7 +55,7 @@ const mockSummaryData = {
 describe('ExportMenu Polymorphic Behavior', () => {
   const queryClient = new QueryClient();
 
-  it('renders correctly for Briefing mode (unshared)', async () => {
+  it('renders correctly for Briefing mode (unshared)', () => {
     const { container } = render(
       <QueryClientProvider client={queryClient}>
         <ExportMenu type="briefing" data={mockBriefingData} />
@@ -73,7 +71,7 @@ describe('ExportMenu Polymorphic Behavior', () => {
     expect(screen.getAllByText(/briefingDetail.export.markdown/i)[0]).toBeInTheDocument();
   });
 
-  it('renders correctly for Summary mode (shared)', async () => {
+  it('renders correctly for Summary mode (shared)', () => {
     const { container } = render(
       <QueryClientProvider client={queryClient}>
         <ExportMenu type="summary" data={mockSummaryData} />

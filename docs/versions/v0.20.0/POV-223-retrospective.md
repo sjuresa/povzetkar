@@ -18,10 +18,10 @@ publication (Phase 7) follows the commit.
 - **Claims written before checking** — four in one phase, all caught in the same step because the plan's working
   rule demanded a check per claim. Without that rule they would have reached the review or the public repository.
 - **A configuration change built on an unchecked premise.** Commit 1 made `TRANSCRIPT_PROXY_URL` required in the
-  production compose file, assuming production set it. The agent may not read `.env.docker` and did not ask; the
+  production compose file, assuming every deployment sets it. The agent may not read `.env.docker` and did not ask; the
   plan's safety argument ("a missing value fails safely at configuration read") was true but answered the wrong
-  question. Production had never set it — the next deploy would have stopped, and the proxy had been calling a
-  host that no longer exists. Found only because a security-review finding asked whether that host was still
+  question. A deployment that relies on the default would have stopped at its next deploy, and that default
+  called a host that no longer exists. Found only because a security-review finding asked whether that host was still
   live. When the agent cannot see a value, asking the PO is the check.
 - **Review round 1 was not lost:** it failed on a rate limit and ran the next morning; 28 findings, 16 fixed, the
   rest to the backlog or without action (walkthrough §4.1). The Tier 1 "checked against the code" for LEGAL missed
@@ -54,8 +54,8 @@ publication (Phase 7) follows the commit.
   private operations repository). `sync_metadata.py` regenerates `en.json` from CHANGELOG and keeps a differing
   Slovenian description in `sl.json`.
 - **Next deploy:** the transcript proxy is off by default (`TRANSCRIPT_PROXY_ENABLED`); no `.env.docker` change is
-  needed. Before the proxy is used again, the PO gives it a new key (the old one was sent to the former host's
-  address, which anyone can now claim).
+  needed. An installation that had a proxy key set without its own URL replaces the key before using the proxy (it was
+  sent to the former default address, which anyone can now claim).
 - **Repository settings (Phase 7):** enable private vulnerability reporting right after the visibility flip —
   `SECURITY.md` points to it.
 - **Every task from now on** writes walkthroughs, retrospectives, commit messages and PR replies for a public

@@ -3,7 +3,7 @@
 Final Behavioral Verification runs after all code modifications in the approved plan are complete, and the agent performs it itself.
 
 1. **Run the full test suite for every layer the task touched** — not only tests related to the change. Targeted-only runs are forbidden.
-   - Frontend changes: `npx vitest run` (entire suite).
+   - Frontend changes: `npx vitest run` (entire suite) and `npm run lint -- --max-warnings 0` in `frontend/` (0 errors, 0 warnings — CI enforces the same).
    - Backend changes: `mvn verify` (entire suite, including integration tests).
    - QA scripts (`scripts/qa/`): `python -m unittest discover -s scripts/qa/tests -p 'test_*.py'` (entire suite).
    - Multiple layers touched: run all corresponding suites.

@@ -13,6 +13,7 @@ public final class LogKeys {
     public static final String DURATION_S = "duration_s";
     public static final String ERROR_CODE = "error_code";
     public static final String ERROR_MESSAGE = "error_message";
+    public static final String MODEL_VERSION = "model_version";
     public static final String MESSAGE = "message";
     public static final String REASON = "reason";
 
@@ -54,6 +55,20 @@ public final class LogKeys {
     public static final String BRIEFING_GENERATION = "briefingGeneration";
     public static final String META_SUMMARY_GENERATION = "metaSummaryGeneration";
     public static final String RELEASE_LOCK = "releaseLock";
+    public static final String EMBEDDING_CATCHUP = "embeddingCatchup";
+    public static final String TRANSCRIPT_EMBEDDING_CATCHUP = "transcriptEmbeddingCatchup";
+
+    // --- Embedding Keys ---
+    public static final String EMBEDDED = "embedded";
+    public static final String MISSING = "missing";
+    public static final String STOP_REASON = "stopReason";
+    public static final String ITEM_ERRORS = "itemErrors";
+    public static final String SUMMARY_ID = "summaryId";
+    public static final String CHUNKED = "chunked";
+    public static final String UNCHUNKED = "unchunked";
+    public static final String REJECTED = "rejected";
+    public static final String CHUNK_ID = "chunkId";
+    public static final String CONTENT_ITEM_ID = "contentItemId";
 
     // --- Entity Type Values ---
     public static final String VIDEO = "video";

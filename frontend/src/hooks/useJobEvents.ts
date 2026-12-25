@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useEventStore, type JobStatusChangedEvent } from '../store/eventStore';
 import { toast } from 'sonner';
+import i18n from 'i18next';
 import logger from '../util/logger'; // Added import for logger
 
 import { useShallow } from 'zustand/react/shallow';
@@ -53,23 +54,25 @@ export function useJobEvents() {
 
         updateJobStatus(data);
         
-        const jobName = data.jobType.toLowerCase().replaceAll('_', ' ');
+        const jobType = data.jobType.toLowerCase();
+        // Read at event time, not through the hook: a language change must not reopen the stream
+        const job = i18n.t(`admin.jobs.type.${jobType}`, { defaultValue: jobType.replaceAll('_', ' ') });
         const details = data.details ? `: ${data.details}` : '';
 
         // Show toast for significant changes
         if (data.status === 'RUNNING') {
-          toast.info(`Job Started: ${jobName}`, {
-            description: `Processing information${details}...`,
+          toast.info(i18n.t('events.jobStarted', { job }), {
+            description: i18n.t('events.jobStartedDesc', { details }),
           });
         } else if (data.status === 'COMPLETED') {
-          toast.success(`Job Completed: ${jobName}`, {
-            description: `Successfully processed${details}.`,
+          toast.success(i18n.t('events.jobCompleted', { job }), {
+            description: i18n.t('events.jobCompletedDesc', { details }),
             duration: 5000,
           });
           triggerNotificationSound('success');
         } else if (data.status === 'FAILED') {
-          toast.error(`Job Failed: ${jobName}`, {
-            description: `An error occurred while processing${details}.`,
+          toast.error(i18n.t('events.jobFailed', { job }), {
+            description: i18n.t('events.jobFailedDesc', { details }),
             duration: 7000,
           });
           triggerNotificationSound('error');
@@ -82,8 +85,8 @@ export function useJobEvents() {
     es.addEventListener('ORCHESTRATION_COMPLETED', (event: MessageEvent) => {
       try {
         const payload = JSON.parse(event.data as string) as { data: string };
-        const message = payload.data || 'Orchestration finished';
-        toast.success('Orchestration Complete', {
+        const message = payload.data || i18n.t('events.orchestrationFinished');
+        toast.success(i18n.t('events.orchestrationComplete'), {
           description: message,
           duration: 5000,
         });
@@ -96,8 +99,8 @@ export function useJobEvents() {
     es.addEventListener('ORCHESTRATION_PREVIEW_COMPLETED', (event: MessageEvent) => {
       try {
         const payload = JSON.parse(event.data as string) as { data: string };
-        const message = payload.data || 'Preview finished';
-        toast.info('Orchestration Preview', {
+        const message = payload.data || i18n.t('events.previewFinished');
+        toast.info(i18n.t('events.orchestrationPreview'), {
           description: message,
           duration: 7000,
         });
@@ -117,7 +120,7 @@ export function useJobEvents() {
       eventSourceRef.current = null;
       setConnectionStatus('disconnected');
     };
-  }, [updateJobStatus, setLastEvent, setConnectionStatus]); // Removed toast from dependency array
+  }, [updateJobStatus, setLastEvent, setConnectionStatus, triggerNotificationSound]);
 
   return { isConnected: !!eventSourceRef.current };
 }

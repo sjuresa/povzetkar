@@ -24,12 +24,25 @@ const SUPPORTED_PLATFORMS = new Set(['YOUTUBE']);
 const SOURCE_TYPE_YOUTUBE = 1; // From SourceTypeEnum.YOUTUBE
 const SOURCE_TYPE_BLOG = 2;    // From SourceTypeEnum.BLOG
 
-export function QuickSourceIntake({ onSuccess, onCancel }: QuickSourceIntakeProps) {
+type ValidationStatus = 'idle' | 'validating' | 'valid' | 'invalid' | 'warning';
+
+const NEUTRAL_BORDER_CLASS = "border-[var(--color-border-subtle)] focus:ring-[var(--color-ring-focus)]";
+
+/** Border and focus ring of the identifier input per validation status. */
+const IDENTIFIER_BORDER_CLASS: Record<ValidationStatus, string> = {
+  idle: NEUTRAL_BORDER_CLASS,
+  validating: NEUTRAL_BORDER_CLASS,
+  valid: "border-[var(--color-status-success)]/50 focus:ring-[var(--color-status-success)]/20",
+  invalid: "border-[var(--color-status-error)]/50 focus:ring-[var(--color-status-error)]/20",
+  warning: "border-[var(--color-status-warning)]/50 focus:ring-[var(--color-status-warning)]/20",
+};
+
+export function QuickSourceIntake({ onSuccess, onCancel }: Readonly<QuickSourceIntakeProps>) {
   const { t } = useTranslation();
   const [platform, setPlatform] = useState<'YOUTUBE' | 'BLOG'>('YOUTUBE');
   const [identifier, setIdentifier] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [validationStatus, setValidationStatus] = useState<'idle' | 'validating' | 'valid' | 'invalid' | 'warning'>('idle');
+  const [validationStatus, setValidationStatus] = useState<ValidationStatus>('idle');
   const [validatedName, setValidatedName] = useState<string | null>(null);
 
   const debouncedIdentifier = useDebounce(identifier, 500);
@@ -94,7 +107,7 @@ export function QuickSourceIntake({ onSuccess, onCancel }: QuickSourceIntakeProp
   // ...and only for the identifier that was checked: while typing, the status still belongs to the previous one
   const canAdd = validationStatus === 'valid' && identifier.trim().length > 0 && debouncedIdentifier === identifier;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
 
@@ -167,10 +180,7 @@ export function QuickSourceIntake({ onSuccess, onCancel }: QuickSourceIntakeProp
               placeholder={platform === 'YOUTUBE' ? t('topics.form.quick_add.identifier_placeholder_youtube', '@handle or channel ID') : t('topics.form.quick_add.identifier_placeholder_blog', 'Blog URL')}
               className={cn(
                 "w-full px-3 py-2 text-sm bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] border rounded-md focus:outline-none focus:ring-2 transition-all duration-200 pr-10",
-                validationStatus === 'valid' ? "border-[var(--color-status-success)]/50 focus:ring-[var(--color-status-success)]/20" : 
-                validationStatus === 'invalid' ? "border-[var(--color-status-error)]/50 focus:ring-[var(--color-status-error)]/20" :
-                validationStatus === 'warning' ? "border-[var(--color-status-warning)]/50 focus:ring-[var(--color-status-warning)]/20" :
-                "border-[var(--color-border-subtle)] focus:ring-[var(--color-ring-focus)]"
+                IDENTIFIER_BORDER_CLASS[validationStatus]
               )}
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center">
@@ -183,7 +193,7 @@ export function QuickSourceIntake({ onSuccess, onCancel }: QuickSourceIntakeProp
           
           {validationStatus === 'valid' && validatedName && (
             <p className="mt-1 text-[11px] text-[var(--color-status-success)] font-medium animate-in fade-in slide-in-from-top-1">
-              Found: <span className="font-bold">{validatedName}</span>
+              {t('topics.form.quick_add.found')} <span className="font-bold">{validatedName}</span>
             </p>
           )}
 

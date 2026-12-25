@@ -39,6 +39,20 @@ services:
       - TRANSCRIPT_PROXY_URL=${TRANSCRIPT_PROXY_URL:-https://proxy.invalid}
       - POVZETKAR_API_KEY=${POVZETKAR_API_KEY:-}
       - POVZETKAR_API_KEY_USER_EMAIL=${POVZETKAR_API_KEY_USER_EMAIL:-}
+      # Summary writer key (POV-255): the local script writes video summaries through /api/v1/summary-writer;
+      # blank = writer off. Gemini summaries and briefings are on unless switched off (false).
+      - POVZETKAR_SUMMARY_WRITER_KEY=${POVZETKAR_SUMMARY_WRITER_KEY:-}
+      - POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL=${POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL:-}
+      - GEMINI_SUMMARIES_ENABLED=${GEMINI_SUMMARIES_ENABLED:-true}
+      - BRIEFINGS_ENABLED=${BRIEFINGS_ENABLED:-true}
+      # Videos shorter than this many minutes get no transcript (application.properties default 3)
+      - TRANSCRIPT_THRESHOLD_MINUTES=${TRANSCRIPT_THRESHOLD_MINUTES:-3}
+      # Summary embeddings catch-up (POV-242, ADR-0014): defaults to in-stack Ollama; switch OLLAMA_BASE_URL
+      # to point at an external private-LAN or GPU host without code changes.
+      - EMBEDDING_ENABLED=${EMBEDDING_ENABLED:-true}
+      # Transcript chunk catch-up (POV-254, ADR-0015): off unless the env file sets it
+      - TRANSCRIPT_EMBEDDING_ENABLED=${TRANSCRIPT_EMBEDDING_ENABLED:-false}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
       # File log on the app_logs volume survives container recreation; enabled only here, where
       # the volume exists (rotation settings: application.properties).
       - QUARKUS_LOG_FILE_ENABLED=true
@@ -55,7 +69,9 @@ services:
       - povzetkar-net
 
   postgres-prod:
-    image: pgvector/pgvector:pg17
+    # Pinned to the bookworm multi-arch image index digest (POV-250): the floating pg17 tag moved to Debian trixie
+    # (different glibc collation) and breaks reproducibility across prod/dev/test/CI. Update per docs/RUNBOOK.md §5.2.
+    image: pgvector/pgvector:1.0.0-pg17-bookworm@sha256:0a878d7e36210c23fc5a08d526a399a0c27726ac33e739e3dbfc78f5dea106ba
     container_name: povzetkar-db-prod
     restart: always
     ports:
@@ -71,6 +87,28 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    logging: *default-logging
+    networks:
+      - povzetkar-net
+
+  # Local embedding inference server (POV-242, ADR-0014). Internal network only (no published host port);
+  # `app` intentionally does not declare `depends_on: ollama` so traffic and summarisation keep running if
+  # Ollama is restarting or pulling models. Pull model once on first deploy: `docker exec povzetkar-ollama ollama pull embeddinggemma`.
+  ollama:
+    image: ollama/ollama:0.40.23
+    container_name: povzetkar-ollama
+    restart: always
+    mem_limit: ${OLLAMA_MEM_LIMIT:-4g}
+    environment:
+      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-5m}
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
     logging: *default-logging
     networks:
       - povzetkar-net
@@ -129,6 +167,7 @@ volumes:
   prometheus_data:
   grafana_storage:
   app_logs:
+  ollama_models:
 
 networks:
   povzetkar-net:

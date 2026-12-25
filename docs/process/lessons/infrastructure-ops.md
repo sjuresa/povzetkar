@@ -86,7 +86,7 @@ Automated UX scripts can produce high volumes of false positives if their regex 
 
 ### update-version.cjs Requires Repo Root on PATH in Sandboxed Shells
 - **The Trap:** `scripts/update-version.cjs` invokes `mvnw.cmd` without a `.\` prefix; in restricted shells the child `cmd.exe` does not resolve it from the working directory and the version bump fails.
-- **The Standard:** Prepend the repo root to `PATH` for the invocation (`$env:Path = "<repo>;$env:Path"`) or harden the script to call `path.join(rootDir, mvnw)` (tracked in `improvements.md`).
+- **The Standard:** Prepend the repo root to `PATH` for the invocation (`$env:Path = "<repo>;$env:Path"`) or harden the script to call `path.join(rootDir, mvnw)`. Resolved since 2026-09-27 (`0857d6f3`, POV-211): the script calls `.\mvnw.cmd` on Windows.
 
 ---
 
@@ -185,3 +185,13 @@ Automated UX scripts can produce high volumes of false positives if their regex 
 ### A Dashboard-as-Code Without a Check Can Stay Empty Forever
 - **The Trap:** the provisioned Prometheus datasource had no `uid`, so Grafana generated one, while the dashboard's panels referenced `uid: prometheus` — the dashboard showed no data from POV-164 on, in production too, and no test or step noticed.
 - **The Standard:** give a provisioned datasource a fixed `uid` and reference that; after a monitoring change, look at the panel with data, not only at the Prometheus target. The Grafana docs do not promise that provisioning changes an existing datasource's UID (its HTTP API: "the UID cannot be modified") — delete the datasource once before the restart.
+
+## External AI Models Change Without an Error (POV-248)
+
+### A Retired Model Is Routed, Not Refused
+- **The Trap:** Google shut down `gemini-2.5-flash` on 2026-12-01 and routed every request for it to `gemini-3.5-flash-lite` — no error, no log line. The app kept summarising for two weeks with a different model; the only trace was the response length, which halved overnight (daily average ~6,900 → ~3,550 characters). Nothing logged which model answered.
+- **The Standard:** log the response's `modelVersion` on every call and compare it with the configured model after a deploy; pin the API version explicitly (`HttpOptions.apiVersion`) instead of relying on the SDK default, which moved from `v1beta` to `v1` in `google-genai` 2.0.0. A model is a dependency: put its shutdown date on the radar like an end-of-life runtime.
+
+### A Prompt Tuned for One Model Is Part of That Model's Configuration
+- **The Trap:** the summary prompt showed two example bullets and `...` per section; the old model wrote 15–30 bullets anyway, current models copied the template literally and wrote far fewer. Setting the thinking level did not help (`low` made no difference in width or latency).
+- **The Standard:** when the model changes, re-check the prompt on real inputs before choosing — compare a few outputs side by side (characters, bullets, timestamps on transcript markers) — and change model and prompt in one commit so they revert together.

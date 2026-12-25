@@ -108,7 +108,7 @@ export function AppShell({ children }: AppShellProps) {
           to="/dashboard" 
           onClick={() => setIsMobileMenuOpen(false)}
           className="h-16 flex items-center px-6 border-b border-[var(--color-border-primary)] outline-none group hover:bg-[var(--color-surface-deep)]/30 transition-colors" 
-          aria-label="Povzetkar Dashboard"
+          aria-label={t('shell.brandLabel')}
           data-testid="brand-logo"
         >
           <div className="w-8 h-8 rounded-xl bg-[var(--color-action-primary)] flex-shrink-0 flex items-center justify-center font-bold text-[var(--color-action-primary-text)] shadow-lg group-hover:scale-105 transition-transform">
@@ -246,14 +246,14 @@ export function AppShell({ children }: AppShellProps) {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 6h16M4 12h16m-7 6h7" />
               </svg>
             </button>
-              <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-[var(--color-bg-primary)] border border-[var(--color-border-primary)]" title={`Real-time Stream: ${connectionStatus}`}>
+              <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-[var(--color-bg-primary)] border border-[var(--color-border-primary)]" title={t('shell.stream', { status: t(`shell.connection.${connectionStatus}`) })}>
                 <span className="relative flex h-2 w-2">
                   {connectionStatus === 'connected' && (
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--color-status-success)] opacity-75"></span>
                   )}
                   <span className={`relative inline-flex rounded-full h-2 w-2 ${getStatusColor()}`}></span>
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-tighter text-[var(--color-text-secondary)]">Live</span>
+                <span className="text-[10px] font-bold uppercase tracking-tighter text-[var(--color-text-secondary)]">{t('shell.live')}</span>
               </div>
           </div>
 
@@ -269,7 +269,7 @@ export function AppShell({ children }: AppShellProps) {
               className="flex items-center space-x-3 pr-6 border-r border-[var(--color-border-primary)] group hover:bg-[var(--color-surface-deep)]/50 p-1.5 rounded-xl transition-all"
             >
                <div className="text-right hidden sm:block">
-                 <p className="text-sm text-interactive text-[var(--color-text-primary)] leading-tight group-hover:text-[var(--color-action-primary)] transition-colors">{user?.name || 'User'}</p>
+                 <p className="text-sm text-interactive text-[var(--color-text-primary)] leading-tight group-hover:text-[var(--color-action-primary)] transition-colors">{user?.name || t('common.user')}</p>
                  <p className="text-xs text-[var(--color-text-secondary)] leading-tight">{user?.email}</p>
                </div>
                <div className="w-9 h-9 rounded-full bg-[var(--color-bg-primary)] border border-[var(--color-border-primary)] flex items-center justify-center text-interactive text-[var(--color-text-secondary)] group-hover:border-[var(--color-action-primary)] group-hover:text-[var(--color-action-primary)] transition-all">
@@ -310,7 +310,7 @@ export function AppShell({ children }: AppShellProps) {
         position="top-right" 
         expand={true} 
         closeButton 
-        theme={theme as 'light' | 'dark'}
+        theme={theme}
         toastOptions={{
           style: {
             background: 'var(--color-bg-secondary)',

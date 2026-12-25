@@ -2,9 +2,9 @@
 
 ## What was done
 
-Built a standalone, stateless FastAPI service in `transcript-proxy/` that fetches a single YouTube transcript per request. It exists to work around YouTube blocking the OCI IP range where the Povzetkar backend runs: the proxy is deployed on a host with a non-blocked IP (Railway initially) and is called by the Quarkus backend.
+Built a standalone, stateless FastAPI service in `transcript-proxy/` that fetches a single YouTube transcript per request. It exists to work around YouTube blocking cloud IP ranges the backend may run in: the proxy is deployed on a host with a non-blocked IP (e.g. a PaaS) and is called by the Quarkus backend.
 
-The service exposes `GET /transcripts/{video_id}` (authenticated via `X-API-Key`), preferring manually-created English captions and falling back to auto-generated ones. Responses are timestamped segments (`{start, text}`), mapping directly onto the backend's existing `TranscriptSegment` record. Status semantics: `200` with segments; `404 {reason: not_available_yet}` when a transcript may still appear later (caller should retry); `404 {reason: video_unavailable}` for permanently missing/private/invalid videos; `502` when the proxy itself cannot reach YouTube (IP blocked / upstream error). A `GET /health` endpoint (no auth) backs the Railway healthcheck.
+The service exposes `GET /transcripts/{video_id}` (authenticated via `X-API-Key`), preferring manually-created English captions and falling back to auto-generated ones. Responses are timestamped segments (`{start, text}`), mapping directly onto the backend's existing `TranscriptSegment` record. Status semantics: `200` with segments; `404 {reason: not_available_yet}` when a transcript may still appear later (caller should retry); `404 {reason: video_unavailable}` for permanently missing/private/invalid videos; `502` when the proxy itself cannot reach YouTube (IP blocked / upstream error). A `GET /health` endpoint (no auth) backs the PaaS healthcheck.
 
 **Files created:**
 

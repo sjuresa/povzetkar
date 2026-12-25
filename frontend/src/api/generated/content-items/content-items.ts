@@ -40,6 +40,26 @@ import { customInstance } from '../../client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -151,6 +171,10 @@ export type GetApiV1ContentItemsQueryResult = NonNullable<Awaited<ReturnType<typ
 export type GetApiV1ContentItemsQueryError = void
 
 
+/**
+ * Retrieves a paginated list of the content items visible to the caller (items of sources in the caller's topics or with a summary in the caller's briefings; all items for an admin), optionally filtered by sourceId, status, or topic. A sourceId or topicId outside the caller's scope is reported as not found.
+ * @summary Get content items
+ */
 export function useGetApiV1ContentItems<TData = Awaited<ReturnType<typeof getApiV1ContentItems>>, TError = void>(
  params: undefined |  GetApiV1ContentItemsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItems>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -161,6 +185,10 @@ export function useGetApiV1ContentItems<TData = Awaited<ReturnType<typeof getApi
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of the content items visible to the caller (items of sources in the caller's topics or with a summary in the caller's briefings; all items for an admin), optionally filtered by sourceId, status, or topic. A sourceId or topicId outside the caller's scope is reported as not found.
+ * @summary Get content items
+ */
 export function useGetApiV1ContentItems<TData = Awaited<ReturnType<typeof getApiV1ContentItems>>, TError = void>(
  params?: GetApiV1ContentItemsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItems>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -171,14 +199,18 @@ export function useGetApiV1ContentItems<TData = Awaited<ReturnType<typeof getApi
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of the content items visible to the caller (items of sources in the caller's topics or with a summary in the caller's briefings; all items for an admin), optionally filtered by sourceId, status, or topic. A sourceId or topicId outside the caller's scope is reported as not found.
+ * @summary Get content items
+ */
 export function useGetApiV1ContentItems<TData = Awaited<ReturnType<typeof getApiV1ContentItems>>, TError = void>(
  params?: GetApiV1ContentItemsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItems>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves a paginated list of the content items visible to the caller (items of sources in the caller's topics or with a summary in the caller's briefings; all items for an admin), optionally filtered by sourceId, status, or topic. A sourceId or topicId outside the caller's scope is reported as not found.
  * @summary Get content items
  */
-
 export function useGetApiV1ContentItems<TData = Awaited<ReturnType<typeof getApiV1ContentItems>>, TError = void>(
  params?: GetApiV1ContentItemsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItems>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -281,6 +313,10 @@ export type GetApiV1ContentItemsIdQueryResult = NonNullable<Awaited<ReturnType<t
 export type GetApiV1ContentItemsIdQueryError = void
 
 
+/**
+ * Retrieves a specific content item by its ID. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
+ * @summary Get content item by ID
+ */
 export function useGetApiV1ContentItemsId<TData = Awaited<ReturnType<typeof getApiV1ContentItemsId>>, TError = void>(
  id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -291,6 +327,10 @@ export function useGetApiV1ContentItemsId<TData = Awaited<ReturnType<typeof getA
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a specific content item by its ID. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
+ * @summary Get content item by ID
+ */
 export function useGetApiV1ContentItemsId<TData = Awaited<ReturnType<typeof getApiV1ContentItemsId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -301,14 +341,18 @@ export function useGetApiV1ContentItemsId<TData = Awaited<ReturnType<typeof getA
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a specific content item by its ID. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
+ * @summary Get content item by ID
+ */
 export function useGetApiV1ContentItemsId<TData = Awaited<ReturnType<typeof getApiV1ContentItemsId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves a specific content item by its ID. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
  * @summary Get content item by ID
  */
-
 export function useGetApiV1ContentItemsId<TData = Awaited<ReturnType<typeof getApiV1ContentItemsId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -422,6 +466,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1ContentItemsIdCommandsGenerateSummaryMutationVariables = {id: number}
 
     /**
+ * Force an individual content item to fetch transcript and generate a summary. The item must be visible to the caller; otherwise not found.
  * @summary Generate summary for item
  */
 export const usePostApiV1ContentItemsIdCommandsGenerateSummary = <TError = void,
@@ -530,6 +575,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1ContentItemsIdCommandsRetryMutationVariables = {id: number}
 
     /**
+ * Signals to the background worker to retry a failed item. Admin functionality.
  * @summary Retry failed item
  */
 export const usePostApiV1ContentItemsIdCommandsRetry = <TError = void,
@@ -591,25 +637,11 @@ export const getPostApiV1ContentItemsIdCommandsStatusUrl = (id: number,) => {
 export const postApiV1ContentItemsIdCommandsStatus = async (id: number,
     statusUpdate: StatusUpdate, options?: Parameters<typeof customInstance>[1]): Promise<postApiV1ContentItemsIdCommandsStatusResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<postApiV1ContentItemsIdCommandsStatusResponse>(getPostApiV1ContentItemsIdCommandsStatusUrl(id),
+  return customInstance<postApiV1ContentItemsIdCommandsStatusResponse>(getPostApiV1ContentItemsIdCommandsStatusUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(statusUpdate)
   }
 );}
@@ -653,6 +685,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1ContentItemsIdCommandsStatusMutationVariables = {id: number;data: StatusUpdate}
 
     /**
+ * Manually updates the processing status of a content item. Admin only.
  * @summary Override content item status
  */
 export const usePostApiV1ContentItemsIdCommandsStatus = <TError = void,
@@ -750,6 +783,10 @@ export type GetApiV1ContentItemsIdSummaryQueryResult = NonNullable<Awaited<Retur
 export type GetApiV1ContentItemsIdSummaryQueryError = void
 
 
+/**
+ * Retrieves the AI-generated summary for a specific content item. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
+ * @summary Get content item summary
+ */
 export function useGetApiV1ContentItemsIdSummary<TData = Awaited<ReturnType<typeof getApiV1ContentItemsIdSummary>>, TError = void>(
  id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsIdSummary>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -760,6 +797,10 @@ export function useGetApiV1ContentItemsIdSummary<TData = Awaited<ReturnType<type
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves the AI-generated summary for a specific content item. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
+ * @summary Get content item summary
+ */
 export function useGetApiV1ContentItemsIdSummary<TData = Awaited<ReturnType<typeof getApiV1ContentItemsIdSummary>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsIdSummary>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -770,14 +811,18 @@ export function useGetApiV1ContentItemsIdSummary<TData = Awaited<ReturnType<type
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves the AI-generated summary for a specific content item. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
+ * @summary Get content item summary
+ */
 export function useGetApiV1ContentItemsIdSummary<TData = Awaited<ReturnType<typeof getApiV1ContentItemsIdSummary>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsIdSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves the AI-generated summary for a specific content item. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
  * @summary Get content item summary
  */
-
 export function useGetApiV1ContentItemsIdSummary<TData = Awaited<ReturnType<typeof getApiV1ContentItemsIdSummary>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsIdSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -886,6 +931,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1ContentItemsIdSummaryShareMutationVariables = {id: number}
 
     /**
+ * Generates a public UUID for the summary of a specific content item. The item must be visible to the caller; otherwise not found.
  * @summary Enable sharing for a summary
  */
 export const usePostApiV1ContentItemsIdSummaryShare = <TError = void,
@@ -989,6 +1035,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1ContentItemsIdSummaryUnshareMutationVariables = {id: number}
 
     /**
+ * Removes the public UUID for the summary to disable unauthenticated access. The item must be visible to the caller; otherwise not found.
  * @summary Disable sharing for a summary
  */
 export const usePostApiV1ContentItemsIdSummaryUnshare = <TError = void,
@@ -1086,6 +1133,10 @@ export type GetApiV1ContentItemsIdTranscriptQueryResult = NonNullable<Awaited<Re
 export type GetApiV1ContentItemsIdTranscriptQueryError = void
 
 
+/**
+ * Retrieves the raw transcript for a specific content item. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
+ * @summary Get content item transcript
+ */
 export function useGetApiV1ContentItemsIdTranscript<TData = Awaited<ReturnType<typeof getApiV1ContentItemsIdTranscript>>, TError = void>(
  id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsIdTranscript>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1096,6 +1147,10 @@ export function useGetApiV1ContentItemsIdTranscript<TData = Awaited<ReturnType<t
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves the raw transcript for a specific content item. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
+ * @summary Get content item transcript
+ */
 export function useGetApiV1ContentItemsIdTranscript<TData = Awaited<ReturnType<typeof getApiV1ContentItemsIdTranscript>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsIdTranscript>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1106,14 +1161,18 @@ export function useGetApiV1ContentItemsIdTranscript<TData = Awaited<ReturnType<t
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves the raw transcript for a specific content item. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
+ * @summary Get content item transcript
+ */
 export function useGetApiV1ContentItemsIdTranscript<TData = Awaited<ReturnType<typeof getApiV1ContentItemsIdTranscript>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsIdTranscript>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves the raw transcript for a specific content item. The item must be visible to the caller (its source is in one of the caller's topics, or its summary is in one of the caller's briefings; an admin sees all); otherwise not found.
  * @summary Get content item transcript
  */
-
 export function useGetApiV1ContentItemsIdTranscript<TData = Awaited<ReturnType<typeof getApiV1ContentItemsIdTranscript>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1ContentItemsIdTranscript>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -1227,6 +1286,10 @@ export type GetApiV1SourcesIdItemsQueryResult = NonNullable<Awaited<ReturnType<t
 export type GetApiV1SourcesIdItemsQueryError = void
 
 
+/**
+ * Retrieves a paginated list of the content items of a source visible to the caller; a source outside the caller's topics is reported as not found.
+ * @summary Get items by source
+ */
 export function useGetApiV1SourcesIdItems<TData = Awaited<ReturnType<typeof getApiV1SourcesIdItems>>, TError = void>(
  id: number,
     params: undefined |  GetApiV1SourcesIdItemsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesIdItems>>, TError, TData>> & Pick<
@@ -1238,6 +1301,10 @@ export function useGetApiV1SourcesIdItems<TData = Awaited<ReturnType<typeof getA
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of the content items of a source visible to the caller; a source outside the caller's topics is reported as not found.
+ * @summary Get items by source
+ */
 export function useGetApiV1SourcesIdItems<TData = Awaited<ReturnType<typeof getApiV1SourcesIdItems>>, TError = void>(
  id: number,
     params?: GetApiV1SourcesIdItemsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesIdItems>>, TError, TData>> & Pick<
@@ -1249,15 +1316,19 @@ export function useGetApiV1SourcesIdItems<TData = Awaited<ReturnType<typeof getA
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of the content items of a source visible to the caller; a source outside the caller's topics is reported as not found.
+ * @summary Get items by source
+ */
 export function useGetApiV1SourcesIdItems<TData = Awaited<ReturnType<typeof getApiV1SourcesIdItems>>, TError = void>(
  id: number,
     params?: GetApiV1SourcesIdItemsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesIdItems>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves a paginated list of the content items of a source visible to the caller; a source outside the caller's topics is reported as not found.
  * @summary Get items by source
  */
-
 export function useGetApiV1SourcesIdItems<TData = Awaited<ReturnType<typeof getApiV1SourcesIdItems>>, TError = void>(
  id: number,
     params?: GetApiV1SourcesIdItemsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesIdItems>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}

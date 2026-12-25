@@ -37,6 +37,13 @@ public class YouTubeVideo extends ContentItem {
     @Column(name = "next_transcript_attempt_at")
     public Instant nextTranscriptAttemptAt;
 
+    /**
+     * When the transcript was split into chunks for search (POV-254); {@code null} = to be chunked. Written only by
+     * bulk statements ({@code TranscriptChunk}), never by an entity flush: a stale copy of the video must not reset it.
+     */
+    @Column(name = "transcript_chunked_at", insertable = false, updatable = false)
+    public Instant transcriptChunkedAt;
+
     public YouTubeVideo() {
     }
 

@@ -11,16 +11,13 @@ import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-
 /**
  * Validates a presented API key against the configured secret and, on success,
  * establishes a read-only identity for the configured user (POV-205).
  *
  * The identity carries the synthetic {@link Permission#ROLE_API_READONLY} role and its
- * VIEW permissions only; ApiKeyReadOnlyPolicy additionally rejects all non-GET requests.
+ * VIEW permissions only; ApiKeyReadOnlyPolicy additionally rejects all non-GET requests,
+ * except POST and DELETE on the MCP endpoint (McpPathPolicy).
  */
 @ApplicationScoped
 public class ApiKeyIdentityProvider implements IdentityProvider<ApiKeyAuthenticationRequest> {
@@ -36,7 +33,7 @@ public class ApiKeyIdentityProvider implements IdentityProvider<ApiKeyAuthentica
     public ApiKeyIdentityProvider(ApiKeyConfig config) {
         boolean enabled = config.enabled();
         this.configuredUserEmail = enabled ? config.configuredUserEmail().orElseThrow() : null;
-        this.expectedKeyHash = enabled ? sha256(config.configuredKey().orElseThrow()) : null;
+        this.expectedKeyHash = enabled ? KeyHash.sha256(config.configuredKey().orElseThrow()) : null;
     }
 
     @Override
@@ -48,7 +45,7 @@ public class ApiKeyIdentityProvider implements IdentityProvider<ApiKeyAuthentica
     public Uni<SecurityIdentity> authenticate(ApiKeyAuthenticationRequest request, AuthenticationRequestContext context) {
         // Guards against the provider being reached while unconfigured; the mechanism's
         // enabled gate normally prevents this, but the provider must fail closed regardless.
-        if (expectedKeyHash == null || !constantTimeEquals(request.getPresentedKey())) {
+        if (expectedKeyHash == null || !KeyHash.matches(expectedKeyHash, request.getPresentedKey())) {
             // Never include the presented key in the exception message or any log output.
             return Uni.createFrom().failure(new AuthenticationFailedException("Invalid API key"));
         }
@@ -74,26 +71,5 @@ public class ApiKeyIdentityProvider implements IdentityProvider<ApiKeyAuthentica
 
             return builder.build();
         });
-    }
-
-    /**
-     * Constant-time comparison of the presented key against the precomputed hash. Both
-     * sides are SHA-256 hashed so the compared arrays are always 32 bytes —
-     * {@link MessageDigest#isEqual} returns early on a length mismatch, which would
-     * otherwise leak the configured key's length via timing.
-     */
-    private boolean constantTimeEquals(String presented) {
-        if (presented == null) {
-            return false;
-        }
-        return MessageDigest.isEqual(expectedKeyHash, sha256(presented));
-    }
-
-    private static byte[] sha256(String value) {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 not available", e);
-        }
     }
 }

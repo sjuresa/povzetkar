@@ -5,6 +5,8 @@ import com.povzetkar.quarkus.builder.ContentSourceBuilder;
 import com.povzetkar.quarkus.builder.TopicBuilder;
 import com.povzetkar.quarkus.builder.UserBuilder;
 import com.povzetkar.quarkus.model.*;
+import com.povzetkar.quarkus.service.embedding.SummaryEmbeddingCatchupService;
+import com.povzetkar.quarkus.service.embedding.TranscriptChunkCatchupService;
 import com.povzetkar.quarkus.service.transcript.TranscriptOrchestrator;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
@@ -209,7 +211,10 @@ class ScheduledOrchestrationIntegrationTest {
                         JOB_METHOD,
                         ContentSourceDetailService.class.getName() + "#scheduledRefreshAllContentSources",
                         RetentionService.class.getName() + "#purgeOldAuditLogs",
-                        IdempotencyCleanupTask.class.getName() + "#cleanupOldIdempotencyRequests"),
+                        IdempotencyCleanupTask.class.getName() + "#cleanupOldIdempotencyRequests",
+                        SummaryEmbeddingCatchupService.class.getName() + "#runCatchup",
+                        TranscriptChunkCatchupService.class.getName() + "#runCatchup",
+                        SummaryWriterMetrics.class.getName() + "#refresh"),
                 jobs.stream().map(Trigger::getMethodDescription).collect(Collectors.toSet()));
         // the ${...} crons of every job (incl. retention and enrichment) parse - without asserting their values
         jobs.forEach(job -> assertNotNull(job.getNextFireTime(), job.getId()));

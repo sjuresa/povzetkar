@@ -38,6 +38,26 @@ import { customInstance } from '../../client';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -141,6 +161,10 @@ export type GetApiV1SourcesQueryResult = NonNullable<Awaited<ReturnType<typeof g
 export type GetApiV1SourcesQueryError = void
 
 
+/**
+ * Retrieves a paginated list of the content sources visible to the caller: the sources in the caller's topics (all sources for an admin).
+ * @summary Get content sources
+ */
 export function useGetApiV1Sources<TData = Awaited<ReturnType<typeof getApiV1Sources>>, TError = void>(
  params: undefined |  GetApiV1SourcesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Sources>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -151,6 +175,10 @@ export function useGetApiV1Sources<TData = Awaited<ReturnType<typeof getApiV1Sou
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of the content sources visible to the caller: the sources in the caller's topics (all sources for an admin).
+ * @summary Get content sources
+ */
 export function useGetApiV1Sources<TData = Awaited<ReturnType<typeof getApiV1Sources>>, TError = void>(
  params?: GetApiV1SourcesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Sources>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -161,14 +189,18 @@ export function useGetApiV1Sources<TData = Awaited<ReturnType<typeof getApiV1Sou
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a paginated list of the content sources visible to the caller: the sources in the caller's topics (all sources for an admin).
+ * @summary Get content sources
+ */
 export function useGetApiV1Sources<TData = Awaited<ReturnType<typeof getApiV1Sources>>, TError = void>(
  params?: GetApiV1SourcesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Sources>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves a paginated list of the content sources visible to the caller: the sources in the caller's topics (all sources for an admin).
  * @summary Get content sources
  */
-
 export function useGetApiV1Sources<TData = Awaited<ReturnType<typeof getApiV1Sources>>, TError = void>(
  params?: GetApiV1SourcesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Sources>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -229,25 +261,11 @@ export const getPostApiV1SourcesUrl = () => {
  */
 export const postApiV1Sources = async (contentSourceCreate: ContentSourceCreate, options?: Parameters<typeof customInstance>[1]): Promise<postApiV1SourcesResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<postApiV1SourcesResponse>(getPostApiV1SourcesUrl(),
+  return customInstance<postApiV1SourcesResponse>(getPostApiV1SourcesUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(contentSourceCreate)
   }
 );}
@@ -291,6 +309,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1SourcesMutationVariables = {data: ContentSourceCreate}
 
     /**
+ * Admin only. Resolves the identifier (handle, URL or channel ID) to the channel ID and returns the existing source for it (200) or creates one (201). Users add sources through a topic's newSources.
  * @summary Create content source
  */
 export const usePostApiV1Sources = <TError = void,
@@ -386,6 +405,7 @@ export type GetApiV1SourcesDetailsSourceTypeIdIdentifierQueryResult = NonNullabl
 export type GetApiV1SourcesDetailsSourceTypeIdIdentifierQueryError = void
 
 
+/** @summary Get Content Source Details */
 export function useGetApiV1SourcesDetailsSourceTypeIdIdentifier<TData = Awaited<ReturnType<typeof getApiV1SourcesDetailsSourceTypeIdIdentifier>>, TError = void>(
  sourceTypeId: number,
     identifier: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesDetailsSourceTypeIdIdentifier>>, TError, TData>> & Pick<
@@ -397,6 +417,7 @@ export function useGetApiV1SourcesDetailsSourceTypeIdIdentifier<TData = Awaited<
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Content Source Details */
 export function useGetApiV1SourcesDetailsSourceTypeIdIdentifier<TData = Awaited<ReturnType<typeof getApiV1SourcesDetailsSourceTypeIdIdentifier>>, TError = void>(
  sourceTypeId: number,
     identifier: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesDetailsSourceTypeIdIdentifier>>, TError, TData>> & Pick<
@@ -408,15 +429,13 @@ export function useGetApiV1SourcesDetailsSourceTypeIdIdentifier<TData = Awaited<
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Content Source Details */
 export function useGetApiV1SourcesDetailsSourceTypeIdIdentifier<TData = Awaited<ReturnType<typeof getApiV1SourcesDetailsSourceTypeIdIdentifier>>, TError = void>(
  sourceTypeId: number,
     identifier: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesDetailsSourceTypeIdIdentifier>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get Content Source Details
- */
-
+/** @summary Get Content Source Details */
 export function useGetApiV1SourcesDetailsSourceTypeIdIdentifier<TData = Awaited<ReturnType<typeof getApiV1SourcesDetailsSourceTypeIdIdentifier>>, TError = void>(
  sourceTypeId: number,
     identifier: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesDetailsSourceTypeIdIdentifier>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
@@ -519,9 +538,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostApiV1SourcesEnrichMutationError = void
 
 
-    /**
- * @summary Enrich Content Sources
- */
+    /** @summary Enrich Content Sources */
 export const usePostApiV1SourcesEnrich = <TError = void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1SourcesEnrich>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -571,25 +588,11 @@ export const getPatchApiV1SourcesIdUrl = (id: number,) => {
 export const patchApiV1SourcesId = async (id: number,
     contentSourcePatch: ContentSourcePatch, options?: Parameters<typeof customInstance>[1]): Promise<patchApiV1SourcesIdResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<patchApiV1SourcesIdResponse>(getPatchApiV1SourcesIdUrl(id),
+  return customInstance<patchApiV1SourcesIdResponse>(getPatchApiV1SourcesIdUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(contentSourcePatch)
   }
 );}
@@ -633,6 +636,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PatchApiV1SourcesIdMutationVariables = {id: number;data: ContentSourcePatch}
 
     /**
+ * Partially updates an existing content source.
  * @summary Partially update content source
  */
 export const usePatchApiV1SourcesId = <TError = void,
@@ -730,6 +734,10 @@ export type GetApiV1SourcesIdQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type GetApiV1SourcesIdQueryError = void
 
 
+/**
+ * Retrieves a content source visible to the caller; a source outside the caller's topics is reported as not found.
+ * @summary Get content source by ID
+ */
 export function useGetApiV1SourcesId<TData = Awaited<ReturnType<typeof getApiV1SourcesId>>, TError = void>(
  id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesId>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -740,6 +748,10 @@ export function useGetApiV1SourcesId<TData = Awaited<ReturnType<typeof getApiV1S
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a content source visible to the caller; a source outside the caller's topics is reported as not found.
+ * @summary Get content source by ID
+ */
 export function useGetApiV1SourcesId<TData = Awaited<ReturnType<typeof getApiV1SourcesId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesId>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -750,14 +762,18 @@ export function useGetApiV1SourcesId<TData = Awaited<ReturnType<typeof getApiV1S
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Retrieves a content source visible to the caller; a source outside the caller's topics is reported as not found.
+ * @summary Get content source by ID
+ */
 export function useGetApiV1SourcesId<TData = Awaited<ReturnType<typeof getApiV1SourcesId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Retrieves a content source visible to the caller; a source outside the caller's topics is reported as not found.
  * @summary Get content source by ID
  */
-
 export function useGetApiV1SourcesId<TData = Awaited<ReturnType<typeof getApiV1SourcesId>>, TError = void>(
  id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1SourcesId>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -861,6 +877,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteApiV1SourcesIdMutationVariables = {id: number}
 
     /**
+ * Deletes a specific content source.
  * @summary Delete content source
  */
 export const useDeleteApiV1SourcesId = <TError = void,

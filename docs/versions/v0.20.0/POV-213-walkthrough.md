@@ -39,8 +39,8 @@ test).
 - `allScheduledJobsHaveASchedule`: exactly the four expected jobs exist (by method) and each has a next fire time —
   the `${…}` crons parse (halted mode still creates the triggers), without asserting their values.
 
-**Daytime cron (production):** the host is off at night and missed runs are not caught up (prod log 09-27 → 10-07:
-retention 1×, enrichment 0×). `povzetkar.retention.cron=0 0 10 * * ?` (new in `application.properties`; the
+**Daytime cron:** a host may be off at night, and missed runs are not caught up (ten days of log:
+retention ran once, enrichment never). `povzetkar.retention.cron=0 0 10 * * ?` (new in `application.properties`; the
 annotation default `0 0 3 * * ?` removed, Javadoc aligned), `povzetkar.enrichment.cron=0 0 10 ? * MON`. The crons run
 in the JVM zone — UTC in the prod container (verified in the Brainstorm against the log).
 

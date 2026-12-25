@@ -31,4 +31,4 @@ This is a non-obvious Quarkus contract: returning `Uni<Void>` signals reactive i
 
 - **New `@Scheduled` methods that return `Uni<Void>` and need blocking entry**: always add `@Blocking`. Even if the method delegates to async services, any synchronous call before the first `.chain()` or `Uni.createFrom()` runs on the IO thread.
 - **Test coverage gap**: The existing scheduler tests mocked `OrchestrationLockService` entirely, so the blocking violation was invisible. Future scheduler tests should consider an integration variant that uses the real lock service against the test DB to catch this class of bug.
-- **`povzetkar.briefing.cron` removed from `application.properties`**: if the Synology `.env` still contains `POVZETKAR_BRIEFING_CRON`, Quarkus will ignore it (no error), but it should be removed from the env file to avoid confusion.
+- **`povzetkar.briefing.cron` removed from `application.properties`**: if the deployment's `.env` still contains `POVZETKAR_BRIEFING_CRON`, Quarkus will ignore it (no error), but it should be removed from the env file to avoid confusion.

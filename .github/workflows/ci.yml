@@ -27,7 +27,8 @@ jobs:
       tags: ${{ steps.build-image.outputs.tags }}
     services:
       postgres_test_db:
-        image: pgvector/pgvector:pg17
+        # Pinned to the same bookworm multi-arch image index digest as prod/dev/test (POV-250; docs/RUNBOOK.md §5.2).
+        image: pgvector/pgvector:1.0.0-pg17-bookworm@sha256:0a878d7e36210c23fc5a08d526a399a0c27726ac33e739e3dbfc78f5dea106ba
         env:
           POSTGRES_DB: ${{ secrets.TEST_DB_NAME }}
           POSTGRES_USER: ${{ secrets.TEST_DB_USER }}
@@ -62,7 +63,7 @@ jobs:
         cache: maven
 
     - name: Set up Node.js 24
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: '24'
         cache: 'npm'
@@ -73,6 +74,11 @@ jobs:
     # Fails in seconds on a type error, before any Maven run (Vitest does not type-check).
     - name: Frontend type check
       run: npx tsc -b
+      working-directory: ./frontend
+
+    # Fails on any lint error or warning (POV-247), also before any Maven run
+    - name: Frontend lint
+      run: npm run lint -- --max-warnings 0
       working-directory: ./frontend
 
     - name: Make mvnw executable
@@ -149,7 +155,7 @@ jobs:
         # trivy-action has no input for dev dependencies; Trivy reads the option from the environment (POV-224)
         TRIVY_INCLUDE_DEV_DEPS: 'true'
       with:
-        version: 'v0.75.0'
+        version: 'v0.77.0'
         scan-type: 'fs'
         scan-ref: '.'
         format: 'table'
@@ -192,7 +198,7 @@ jobs:
       # Pinned by commit SHA (tags were force-pushed in the March 2026 compromise, GHSA-69fq-xp46-6x23); bump deliberately, see checklist 3.1a
       uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
       with:
-        version: 'v0.75.0'
+        version: 'v0.77.0'
         image-ref: '${{ env.IMAGE }}:sha-${{ github.sha }}'
         format: 'table'
         exit-code: '1'

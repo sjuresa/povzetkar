@@ -7,10 +7,10 @@
 import type { ProcessingStatus } from './processingStatus';
 
 export type GetApiV1ContentItemsParams = {
-page?: number;
-size?: number;
-sort?: string[];
-sourceId?: number;
-status?: ProcessingStatus[];
-topicId?: number;
+  page?: number;
+  size?: number;
+  sort?: string[];
+  sourceId?: number;
+  status?: ProcessingStatus[];
+  topicId?: number;
 };

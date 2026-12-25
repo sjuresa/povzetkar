@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { apiErrorCode, BRIEFINGS_DISABLED } from '../../util/apiError';
 import { JobType } from '../../api/generated/model';
 import type { BackgroundJobDTO, JobStatus } from '../../api/generated/model';
 import {
@@ -9,6 +10,7 @@ import {
   usePostApiV1AdminJobsIdRestart,
 } from '../../api/generated/admin/admin';
 import { JobAuditModal } from './JobAuditModal';
+import { formatTimestamp } from '../../util/format';
 
 const ITEM_LEVEL_JOB_TYPES = new Set<JobType>(['GENERATE_ITEM_SUMMARY', 'RETRY_ITEM_PROCESSING']);
 
@@ -31,9 +33,9 @@ function formatDuration(startedAt: string | null | undefined, endedAt: string | 
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function formatStartedAt(value: string | null | undefined): string {
+function formatStartedAt(value: string | null | undefined, lang: string): string {
   if (!value) return '—';
-  return new Date(value).toLocaleString();
+  return formatTimestamp(value, lang);
 }
 
 type SortDirection = 'asc' | 'desc';
@@ -45,7 +47,7 @@ interface AdminJobsTableProps {
 }
 
 export function AdminJobsTable({ jobs, sort, onSortChange }: AdminJobsTableProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [auditJobId, setAuditJobId] = useState<string | null>(null);
 
@@ -63,8 +65,10 @@ export function AdminJobsTable({ jobs, sort, onSortChange }: AdminJobsTableProps
         toast.success(t('admin.jobs.toast.restarted'));
         invalidateJobs();
       },
-      onError: () => {
-        toast.error(t('admin.jobs.toast.restart_failed'));
+      onError: (error) => {
+        toast.error(apiErrorCode(error) === BRIEFINGS_DISABLED
+          ? t('errors.briefings_disabled')
+          : t('admin.jobs.toast.restart_failed'));
         invalidateJobs();
       },
     },
@@ -96,7 +100,7 @@ export function AdminJobsTable({ jobs, sort, onSortChange }: AdminJobsTableProps
               <tr key={job.jobId} className="hover:bg-[var(--color-surface-hover)]/30 transition-colors group">
                 <td className="px-6 py-4">
                   <div className="text-xs font-mono text-[var(--color-text-secondary)] group-hover:text-[var(--color-action-primary)] transition-colors">
-                    {formatStartedAt(job.startedAt)}
+                    {formatStartedAt(job.startedAt, i18n.language)}
                   </div>
                 </td>
                 <td className="px-6 py-4">

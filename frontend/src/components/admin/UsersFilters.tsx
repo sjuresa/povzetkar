@@ -69,7 +69,7 @@ export function UsersFilters({ filters, onFiltersChange }: UsersFiltersProps) {
         <button
           onClick={handleClear}
           className="p-2 text-[var(--color-text-secondary)] hover:text-[var(--color-status-error)] transition-colors"
-          title="Clear Filters"
+          title={t('common.clearFilters')}
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />

@@ -18,7 +18,6 @@ import com.povzetkar.quarkus.model.ContentSource;
 import com.povzetkar.quarkus.model.JobType;
 import com.povzetkar.quarkus.model.ProcessingStatus;
 import com.povzetkar.quarkus.model.Summary;
-import com.povzetkar.quarkus.model.Topic;
 import com.povzetkar.quarkus.model.User;
 import com.povzetkar.quarkus.model.YouTubeVideo;
 import jakarta.transaction.Transactional;
@@ -59,7 +58,6 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import java.net.URI;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 @Path("/api/v1/content-items")
@@ -304,10 +302,6 @@ public class ContentItemApiResource extends BaseApiResource {
     private Summary findVisibleSummary(Long contentItemId) {
         return Summary.findVisibleByContentIdWithAssociations(contentItemId, getContentScope())
                 .orElseThrow(() -> new NotFoundException("Summary for ContentItem " + contentItemId + NOT_FOUND));
-    }
-
-    private Optional<Topic> findTopicInScope(Long topicId, ContentScope scope) {
-        return scope.isUnrestricted() ? Topic.findByIdOptional(topicId) : userContextService.findOwnedTopic(topicId);
     }
 
     private ContentItem findAndValidateContentItemForAction(Long id) {

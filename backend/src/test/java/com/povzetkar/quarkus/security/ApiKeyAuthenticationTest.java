@@ -10,21 +10,34 @@ import com.povzetkar.quarkus.model.Briefing;
 import com.povzetkar.quarkus.model.ContentItem;
 import com.povzetkar.quarkus.model.ContentSource;
 import com.povzetkar.quarkus.model.Summary;
+import com.povzetkar.quarkus.model.TranscriptChunkDraft;
+import com.povzetkar.quarkus.model.TranscriptChunk;
 import com.povzetkar.quarkus.model.Topic;
 import com.povzetkar.quarkus.model.User;
 import com.povzetkar.quarkus.model.YouTubeVideo;
+import com.povzetkar.quarkus.service.embedding.OllamaEmbeddingClient;
+import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 /**
  * Integration tests for the read-only API-key authentication path (POV-205):
@@ -38,6 +51,9 @@ class ApiKeyAuthenticationTest {
     private static final String VALID_KEY = "test-api-key-2c4c07700e1f4b3f";
     /** Must match %test.povzetkar.api.key-user-email in application.properties. */
     private static final String MAPPED_EMAIL = "apikey@test.local";
+
+    @InjectMock
+    OllamaEmbeddingClient embeddingClient;
 
     User apiUser;
     Topic apiTopic;
@@ -83,7 +99,7 @@ class ApiKeyAuthenticationTest {
 
         Summary summary = SummaryBuilder.aSummary()
                 .withContentItem(video)
-                .withSummaryText("### Executive Summary\nAgent summary\n###\nFull text")
+                .withSummaryText("Agent summary\n\n### Main Topics Discussed\n* Full text")
                 .build();
         summary.persistAndFlush();
 
@@ -221,6 +237,72 @@ class ApiKeyAuthenticationTest {
                 .when().get("/api/v1/orchestrator/status")
                 .then()
                 .statusCode(403);
+    }
+
+    /** Semantic search over the real database: the key sees only what its mapped user sees (POV-243). */
+    @Test
+    void searchWithTheKeyNeverReturnsOutOfScopeSummaries() {
+        float[] query = new float[768];
+        query[0] = 1;
+        when(embeddingClient.embedQuery(any())).thenReturn(query);
+        Long[] foreign = new Long[2];
+        QuarkusTransaction.requiringNew().run(() -> {
+            float[] ownVector = new float[768];
+            ownVector[1] = 1;
+            Summary.<Summary>find("contentItem.id", video.id).firstResult().embedding = ownVector;
+
+            Topic otherTopic = Topic.find("name", "Other Topic").firstResult();
+            ContentSource source = ContentSourceBuilder.aContentSource().build();
+            source.persist();
+            otherTopic.contentSources.add(source);
+            YouTubeVideo otherVideo = YouTubeVideoBuilder.aYouTubeVideo()
+                    .withVideoId("foreign").withContentSource(source).build();
+            otherVideo.persist();
+            // closer to the query than the caller's own summary
+            Summary otherSummary = SummaryBuilder.aSummary().withContentItem(otherVideo).build();
+            otherSummary.embedding = query;
+            otherSummary.persist();
+            // the other user's briefing must not make it visible either
+            Briefing otherBriefing = Briefing.find("title", "Other Briefing").firstResult();
+            otherBriefing.summaries.add(otherSummary);
+            foreign[0] = otherTopic.id;
+            foreign[1] = source.id;
+
+            // POV-254: transcript chunks closer to the query than anything of the caller, on a foreign video with a
+            // summary and on one without — neither the video nor its passage may come back
+            TranscriptChunk.replaceChunks(otherVideo.id,
+                    List.of(new TranscriptChunkDraft(0, 0, 10, "foreign passage")), Instant.now());
+            YouTubeVideo foreignWithoutSummary = YouTubeVideoBuilder.aYouTubeVideo()
+                    .withVideoId("foreign-no-summary").withContentSource(source).build();
+            foreignWithoutSummary.persist();
+            TranscriptChunk.replaceChunks(foreignWithoutSummary.id,
+                    List.of(new TranscriptChunkDraft(0, 0, 10, "foreign passage without summary")), Instant.now());
+            TranscriptChunk.<TranscriptChunk>list("contentItem.id in ?1", List.of(otherVideo.id, foreignWithoutSummary.id))
+                    .forEach(chunk -> chunk.embedding = query);
+        });
+
+        given()
+                .header(API_KEY_HEADER, VALID_KEY)
+                .queryParam("q", "a 'quoted' term; DROP TABLE summaries;--")
+                .when().get("/api/v1/search")
+                .then()
+                .statusCode(200)
+                .body("data.contentItemId", contains(video.id.intValue()))
+                .body("data.passages.flatten().text", not(hasItem(startsWith("foreign passage"))));
+
+        given()
+                .header(API_KEY_HEADER, VALID_KEY)
+                .queryParam("q", "a").queryParam("topicId", foreign[0])
+                .when().get("/api/v1/search")
+                .then()
+                .statusCode(404);
+
+        given()
+                .header(API_KEY_HEADER, VALID_KEY)
+                .queryParam("q", "a").queryParam("sourceId", foreign[1])
+                .when().get("/api/v1/search")
+                .then()
+                .statusCode(404);
     }
 
     @Test

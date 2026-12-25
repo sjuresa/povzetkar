@@ -37,12 +37,14 @@ web fonts from the CDN with its stylesheet.
 
 | Provider | Purpose | Terms |
 | :--- | :--- | :--- |
-| **Google Gemini API** | Summaries and briefings (`google-genai` SDK) | [Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms) |
+| **Google Gemini API** | Summaries and briefings (`google-genai` SDK); can be switched off since POV-255 | [Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms) |
+| **Claude Code CLI** (Anthropic) | Optional, off by default: applies only to an installation that runs `scripts/summary_writer.py`; the script uses the sign-in of whoever runs it and covers only the topics of the writer key's user (POV-255, ADR-0016) | [Anthropic Consumer Terms](https://www.anthropic.com/legal/consumer-terms) |
 | **YouTube Data API v3** | Channel resolution, new videos, metadata | [YouTube API Services Terms](https://developers.google.com/youtube/terms/api-services-terms-of-service) |
 | **YouTube** | Video captions (transcripts) | [YouTube Terms of Service](https://www.youtube.com/t/terms) |
 | **Google Sign-In (OIDC)** | User authentication | [Google APIs Terms](https://developers.google.com/terms) |
 | **Supadata** (optional, disabled by default) | Fallback transcript provider | [Supadata](https://supadata.ai/) |
 | **Cloudflare Tunnel** | Public entry of the production deployment | [Cloudflare terms](https://www.cloudflare.com/website-terms/) |
+| **EmbeddingGemma** (local via Ollama) | 768-dimensional summary embeddings (`embeddinggemma`) | [Gemma Terms of Use](https://ai.google.dev/gemma/terms) |
 
 ---
 
@@ -52,9 +54,10 @@ web fonts from the CDN with its stylesheet.
 | :--- | :--- | :--- |
 | Frontend build | `node:24-alpine` | `Dockerfile` |
 | Backend build | `eclipse-temurin:25-jdk-alpine` | `Dockerfile` |
-| Healthcheck build | `golang:1.26.10-alpine` | `Dockerfile` |
+| Healthcheck build | `golang:1.26.12-alpine` | `Dockerfile` |
 | Runtime | `gcr.io/distroless/java25-debian13` | `Dockerfile` |
-| Database | `pgvector/pgvector:pg17` | `backend/docker-compose*.yml` |
+| Database | `pgvector/pgvector:1.0.0-pg17-bookworm` | `backend/docker-compose*.yml`, `.github/workflows/ci.yml` |
+| Embeddings | `ollama/ollama:0.40.23` | `backend/docker-compose.prod.yml` |
 | Metrics | `prom/prometheus`, `grafana/grafana-oss` | `backend/docker-compose*.yml` |
 | Tunnel | `cloudflare/cloudflared` | `backend/docker-compose.prod.yml` |
 

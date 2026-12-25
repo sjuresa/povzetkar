@@ -72,6 +72,11 @@ public class Topic extends BaseAuditableEntity {
         return find("user = ?1 and name = ?2", user, name).firstResultOptional();
     }
 
+    /** The user's topics by name, without their sources. */
+    public static List<Topic> listByUser(User user) {
+        return list("user = ?1 order by name, id", user);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o)

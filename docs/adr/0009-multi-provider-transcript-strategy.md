@@ -13,7 +13,7 @@ Since v0.5.0, the platform fetches YouTube transcripts via a **single integratio
 1. **IP rate-limiting:** Repeated transcript fetches from the same IP trigger Google's anti-abuse measures, producing transient 429/empty responses that are indistinguishable from "video has no transcripts." Symptoms have been observed anecdotally during high-volume orchestration runs.
 2. **No fallback:** If the YouTube path fails permanently for any reason (DOM change, IP-level ban, API deprecation), the entire transcript-dependent feature set is unavailable.
 
-A deeper architectural concern: the application is deployed on Oracle Cloud Infrastructure (OCI), whose IP ranges YouTube actively blocks. This makes the legacy scraping path inherently fragile regardless of rate-limiting behaviour.
+A deeper architectural concern: an application hosted at a cloud provider can sit in an IP range that YouTube blocks or throttles. This makes the legacy scraping path inherently fragile regardless of rate-limiting behaviour.
 
 Three candidate third-party transcript APIs exist with predictable cost/quota structures: Supadata (~100/month free), ytscribe (~50/month free), and transcriptapi ($5/month for 1000 fetches). However, integrating all three simultaneously inflates the work substantially without validating the abstraction first.
 
@@ -92,7 +92,7 @@ Adding ytscribe or transcriptapi reduces to: implement a `TranscriptProvider` ad
 
 > **Update (v0.18.0 / POV-194):** A third provider, `ProxyTranscriptProvider` (`name()="proxy"`), was added against the POV-193 transcript proxy and made the **primary** source (`transcript.providers.order=proxy,youtube-legacy,supadata`) — validating the above with zero interface or orchestrator changes. It applies its own caller-side 15–45s jitter, **throttled to sequential calls** — the jitter is skipped for the first/isolated call (e.g. the manual admin "Fetch Transcript" button) and applied only when the previous call was within `jitterMaxMs`, so batch ingestion stays protected while the manual UI path is responsive. Note: it has no quota concept, so it never throws `QuotaExhaustedException`.
 >
-> **Update (v0.18.0 / POV-196):** The transcript proxy **host moved from Railway to a self-hosted Synology DS220j**, reached over a Tailscale overlay. Railway's shared datacenter egress IP was being soft-throttled by YouTube (intermittent `502 proxy_blocked` interleaved with `200`s on the same video — evidence of volume-based throttling, not a hard ban or cold-start). A residential, always-on egress IP is throttled far less. **No application code changed** beyond the env-pointed `TRANSCRIPT_PROXY_URL`; the only proxy code change was per-branch failure logging (so `IpBlocked` vs `RequestBlocked` vs `upstream_error` are unambiguous). Railway is kept as a **passive, manual fallback** — one host active at a time, switched via `TRANSCRIPT_PROXY_URL`, both accepting the same `X-API-Key`. Operational detail in RUNBOOK §16.1b.
+> **Update (v0.18.0 / POV-196):** The transcript proxy can run on **a PaaS or a self-hosted machine reached over a VPN**. The shared datacenter egress IP of a PaaS proved soft-throttled by YouTube (intermittent `502 proxy_blocked` interleaved with `200`s on the same video — evidence of volume-based throttling, not a hard ban or cold-start). A residential, always-on egress IP is throttled far less. **No application code changed** beyond the env-pointed `TRANSCRIPT_PROXY_URL`; the only proxy code change was per-branch failure logging (so `IpBlocked` vs `RequestBlocked` vs `upstream_error` are unambiguous). A second host can serve as a **passive, manual fallback** — one host active at a time, switched via `TRANSCRIPT_PROXY_URL`, both accepting the same `X-API-Key`. Operational detail in `transcript-proxy/README.md`.
 >
 > **Update (v0.20.x / POV-222):** YouTube blocked the production host's IP for transcript requests (HTTP 429), so
 > the youtube-legacy jitter (§6) is **replaced by serial, human-like pacing**:
@@ -118,7 +118,7 @@ Adding ytscribe or transcriptapi reduces to: implement a `TranscriptProvider` ad
 
 **Positive:**
 
-- **Resilience:** Single-point-of-failure on YouTube/OCI is mitigated.
+- **Resilience:** Single-point-of-failure on YouTube and the host's IP range is mitigated.
 - **Cost Visibility:** Quota tracking and per-provider metrics make billing exposure observable before it becomes a surprise.
 - **Extensibility:** Abstraction makes future provider additions trivial (no spike needed in v0.18.0).
 - **Defensive Posture:** Jitter delay on the existing path reduces rate-limit incidence even before the new provider is enabled.
@@ -132,7 +132,7 @@ Adding ytscribe or transcriptapi reduces to: implement a `TranscriptProvider` ad
 ## Alternatives Considered
 
 1. **All three providers integrated in v0.17.0 (Rejected):** Triples integration cost without proportional value. Abstraction lets us add providers as commodity work.
-2. **Only jitter delay, no abstraction (Rejected):** Treats symptoms, not the root architectural fragility. Doesn't help if YouTube scrape path is broken by a DOM change or OCI IP block.
+2. **Only jitter delay, no abstraction (Rejected):** Treats symptoms, not the root architectural fragility. Doesn't help if YouTube scrape path is broken by a DOM change or an IP block.
 3. **Quota-aware routing (Deferred):** Smart routing based on `remainingQuota()` would prefer the cheapest available provider per-fetch. Deferred until quota tracking has produced enough data to inform a routing policy. v0.17.0 uses simple ordered-fallback.
 4. **Caching layer in front of providers (Out of Scope):** A `transcript_cache` table keyed on video URL would eliminate redundant fetches. Recognized as valuable, but orthogonal to the multi-provider concern. Logged in [improvements.md](../backlog/improvements.md).
 5. **`fetch(String videoUrl)` interface contract (Rejected):** Interface was drafted with full URL. Spike revealed callers already hold `videoId`; constructing URLs at the call site would be noisy. Each provider constructs its own URL format internally — cleaner separation.

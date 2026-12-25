@@ -9,9 +9,9 @@ Accepted (POV-214). Reverses the direction noted in POV-210 ("Caddy as the HTTP 
 
 ## Context
 
-Caddy was the public entry point of the OCI deployment: it terminated TLS (ACME), redirected HTTP to HTTPS,
+Caddy was the public entry point of the earlier cloud deployment: it terminated TLS (ACME), redirected HTTP to HTTPS,
 compressed responses, routed `povzetkar.<domain>` and `grafana.<domain>`, and added the security headers
-(HSTS, `X-Frame-Options`, `nosniff`, …). Production later moved to a local Docker stack behind a
+(HSTS, `X-Frame-Options`, `nosniff`, …). Production later moved to a Docker stack behind a
 **Cloudflare Tunnel**, and the tunnel was configured to route straight to `app:8080`. Caddy kept running but saw
 no production traffic: no security header reached a client, its ACME challenges failed on every start, and it
 still published host ports 80/443 — a path around the tunnel. `X-Forwarded-*` headers were honoured from any
@@ -20,8 +20,8 @@ peer.
 Every other role of Caddy is covered by the edge that exists: TLS, certificates and "Always Use HTTPS" by
 Cloudflare; the public entry by `cloudflared`, which connects outward (no open host port); compression by
 Cloudflare towards the client; per-hostname routing by the tunnel configuration. When the app is down, the
-Docker host usually is too, and a maintenance page is a Cloudflare Worker. On this Cloudflare plan no request
-logs are kept, so the application's access log is the forensic record either way.
+Docker host usually is too, and a maintenance page is a Cloudflare Worker. The decision does
+not rely on request logs at the edge: the application's access log is the forensic record either way.
 
 ## Decision
 

@@ -3,6 +3,7 @@ package com.povzetkar.quarkus.api;
 import com.povzetkar.quarkus.api.dto.MessageDTO;
 import com.povzetkar.quarkus.api.filter.Enveloped;
 import com.povzetkar.quarkus.security.Permission;
+import com.povzetkar.quarkus.service.BriefingSwitch;
 import com.povzetkar.quarkus.service.ContentItemService;
 import com.povzetkar.quarkus.service.OrchestrationManager;
 import com.povzetkar.quarkus.util.LogKeys;
@@ -38,11 +39,14 @@ public class OrchestratorResource {
 
     private final OrchestrationManager orchestrationManager;
     private final ContentItemService contentItemService;
+    private final BriefingSwitch briefingSwitch;
 
     @Inject
-    public OrchestratorResource(OrchestrationManager orchestrationManager, ContentItemService contentItemService) {
+    public OrchestratorResource(OrchestrationManager orchestrationManager, ContentItemService contentItemService,
+                                BriefingSwitch briefingSwitch) {
         this.orchestrationManager = orchestrationManager;
         this.contentItemService = contentItemService;
+        this.briefingSwitch = briefingSwitch;
     }
 
     @POST
@@ -51,7 +55,16 @@ public class OrchestratorResource {
     @Operation(summary = "Run orchestration manually", description = "Triggers the full orchestration flow (fetch, summarize, briefing) for a given date range.")
     @APIResponse(responseCode = "202", description = "Orchestration process started")
     @APIResponse(responseCode = "400", description = "Invalid date range or parameters")
+    @APIResponse(responseCode = "409", description = "Only a briefing was requested while briefings are switched off (BRIEFINGS_DISABLED)")
     public Response runOrchestrationManually(@jakarta.validation.constraints.NotNull @jakarta.validation.Valid OrchestrationRequest request) {
+        // POV-255: checked before the try block, whose catch-all would turn the 409 into a 500
+        boolean briefingRequested = !request.previewOnly() && request.createBriefing();
+        if (briefingRequested && !request.processPending() && !request.summarize()) {
+            briefingSwitch.requireEnabled();
+        }
+        String message = briefingRequested && !briefingSwitch.enabled()
+                ? "Orchestration process started; briefing step skipped: briefings are switched off."
+                : "Orchestration process started.";
         try {
             // The orchestration is intentionally not awaited here.
             // It runs in the background, and we immediately return a response to the client.
@@ -69,7 +82,7 @@ public class OrchestratorResource {
                     // We subscribe but intentionally ignore the result. This is a fire-and-forget operation.
                     .subscribeAsCompletionStage();
             return Response.status(Response.Status.ACCEPTED)
-                    .entity(new MessageDTO("Orchestration process started."))
+                    .entity(new MessageDTO(message))
                     .type(MediaType.APPLICATION_JSON)
                     .build();
         } catch (IllegalArgumentException e) {

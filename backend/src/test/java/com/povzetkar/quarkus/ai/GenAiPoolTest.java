@@ -1,6 +1,7 @@
 package com.povzetkar.quarkus.ai;
 
 import com.google.api.client.util.Sleeper;
+import com.google.genai.types.HttpOptions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -12,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -48,6 +50,15 @@ class GenAiPoolTest {
 
     private void advanceTime(long nanos) {
         currentTime += nanos;
+    }
+
+    @Test
+    @DisplayName("httpOptions pins API version v1 and disables the SDK retry (POV-248)")
+    void httpOptionsPinApiVersionV1AndDisableSdkRetry() {
+        HttpOptions options = GenAiPool.httpOptions();
+
+        assertEquals(Optional.of("v1"), options.apiVersion());
+        assertEquals(Optional.of(1), options.retryOptions().orElseThrow().attempts());
     }
 
     @Test

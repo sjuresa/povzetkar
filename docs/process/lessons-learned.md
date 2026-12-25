@@ -6,6 +6,30 @@ It serves as the definitive runbook and "portal" for any developer or AI Agent t
 
 ---
 
+## 🚀 Recent Highlights (v0.22.0)
+
+> [!WARNING]
+> **A prompt is half of a contract (POV-243)**:
+> A prompt change removed the heading a parser looked for; the test builders still produced the old format, so the
+> suite stayed green while the field was empty in production for months. Change a prompt and its parsers in the same
+> commit, keep test builders on the **current** AI output format, and bind each prompt to its parser with a contract
+> test (`SummaryOverviewPromptContractTest`).
+
+> [!WARNING]
+> **A retired model is routed silently (POV-248)**:
+> Google shut down `gemini-2.5-flash` and kept answering requests for it with `gemini-3.5-flash-lite`, without an
+> error; summaries halved in length and the app did not log which model answered. Log the answering `modelVersion`,
+> pin the API version (`HttpOptions.apiVersion`; the SDK default moved with 2.0.0) and change model and prompt
+> together. Details: [infrastructure-ops.md — External AI Models Change Without an Error](lessons/infrastructure-ops.md#external-ai-models-change-without-an-error-pov-248).
+
+> [!WARNING]
+> **A clean scanner is not a fixed dependency (POV-241)**:
+> `npm audit` and Trivy reported nothing for `undici` 7.30.1 while the maintainer had published several high-severity
+> advisories ten days earlier. Before removing an override or a pin that once fixed a CVE, check the upstream project's
+> releases and security advisories, not only the scanners.
+
+---
+
 ## 🚀 Recent Highlights (v0.21.0)
 
 > [!WARNING]
@@ -63,8 +87,8 @@ It serves as the definitive runbook and "portal" for any developer or AI Agent t
 
 > [!WARNING]
 > **The repository is public — a tool permission is not a data boundary (POV-223)**:
-> Everything committed or posted is public (`docs/protocols/public-content.md`): no secrets, personal data or
-> environment values; plain issue IDs. Two traps from preparing the publication: a deny rule on the agent's Read
+> Everything committed or posted is public (`docs/protocols/public-content.md`): no secrets, personal data,
+> environment values or choices of the author's installation; plain issue IDs. Two traps from preparing the publication: a deny rule on the agent's Read
 > tool does not stop a script that walks every tracked file from reading the same file — scripts must apply the
 > exclusions themselves; and "tracked files" are not the whole public surface — Deployments, Actions run logs, PR
 > refs and commits overwritten by force-pushes become public with the repository too.

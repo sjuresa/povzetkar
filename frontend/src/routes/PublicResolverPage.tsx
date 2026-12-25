@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { useGetApiV1PublicResolveUuid } from '../api/generated/public-insight-resolver/public-insight-resolver';
 import { PublicBriefingView } from './PublicBriefingView';
 import { PublicSummaryView } from './PublicSummaryView';
-import type { BriefingDetailDTO, PublicSummary } from '../api/generated/model';
 
 export function PublicResolverPage() {
   const { uuid } = useParams({ from: '/s/$uuid' });
@@ -46,11 +45,11 @@ export function PublicResolverPage() {
   }
 
   if (result.type === 'BRIEFING') {
-    return <PublicBriefingView briefing={result.data as BriefingDetailDTO} />;
+    return <PublicBriefingView briefing={result.data} />;
   }
 
   if (result.type === 'SUMMARY') {
-    return <PublicSummaryView summary={result.data as PublicSummary} />;
+    return <PublicSummaryView summary={result.data} />;
   }
 
   return null;

@@ -4,7 +4,7 @@
 
 ## 1. What was done
 
-While planning POV-206 (environment upgrade), a check on the Prometheus scrape token revealed that production (`https://povzetkar.juresa.si`, served from the local Docker stack) answered `/q/metrics`, `/q/health` and `/q/openapi` with **200 to anyone**. Root cause: `%prod.quarkus.micrometer.export.prometheus.security-enabled` / `…bearer-token` are not Quarkus properties (`PrometheusConfigGroup` only has `enabled`, `path`, `default-registry`) and were silently ignored; `/q/*` matched no `quarkus.http.auth.permission.*` rule; Caddy and the Cloudflare tunnel forward everything on `app:8080`. POV-206 was paused and this task preempted it.
+While planning POV-206 (environment upgrade), a check on the Prometheus scrape token revealed that production (`https://<your-domain>`) answered `/q/metrics`, `/q/health` and `/q/openapi` with **200 to anyone**. Root cause: `%prod.quarkus.micrometer.export.prometheus.security-enabled` / `…bearer-token` are not Quarkus properties (`PrometheusConfigGroup` only has `enabled`, `path`, `default-registry`) and were silently ignored; `/q/*` matched no `quarkus.http.auth.permission.*` rule; Caddy and the Cloudflare tunnel forward everything on `app:8080`. POV-206 was paused and this task preempted it.
 
 * **Quarkus management interface** — `quarkus.management.enabled=true` (build-time, profile-free). Metrics, health and OpenAPI now live only on port 9000 (9001 in tests); on 8080 they return 404 (`SpaRoutingHandler` already excluded `/q`, so no SPA fallback interferes). OpenAPI follows automatically (`quarkus.smallrye-openapi.management.enabled` defaults to `true`).
 * **Consumers re-pointed** — `Dockerfile` `HEALTHCHECK` → `localhost:9000/q/health/ready`; `prometheus.yml` target → `app:9000`; `docker-compose.prod.yml` lists `9000` under `expose` (Docker network only, no `ports:`).
@@ -30,7 +30,7 @@ Estimated ~3 h; actual **~3 h 05 min** of active work — close to the estimate,
 5. **The new image also ships the final POV-205 commits** (`dfd23b8a`, `ac2044ce`): the running image dated from 2026-07-08 before them. Already reviewed and covered by the full suite — accepted.
 6. **Review round after close-out** (PO `/code-review`: no findings; external review: 8 items, each verified). Fixed: a **dev-only regression this task introduced** — with the management interface on in dev, Swagger UI moved to 9000 and "Try it out" could not reach `/api` (404 on 9000, CORS on 8080) → `%dev.quarkus.management.enabled=false` (verified in dev mode: all `/q/*` on 8080, 9000 closed); misleading `EXPOSE`/`expose` comments reworded (they restrict nothing — the boundary is no publishing/routing); a wrong backlog proposal corrected (dev/test Quarkus binds `localhost`). Compose `${…:-}` defaults for the optional API-key vars (pre-existing) moved to POV-208. A second external review caught a false claim of mine — that API-key clients could use a "committed" `backend/target/openapi.json` (`target/` is gitignored): RUNBOOK §14.6 now documents a verified way to fetch the schema from the management port, and the CHANGELOG entry notes it; the negative guard was extended to `/q/health/live` and `/q/health/started`. Full suite re-run green (352).
 7. **CI-driven CVE patching (PO-approved scope extension).** PR #277 CI failed on Trivy — not because of this task, but because CVEs were published after the last green CI (July): Netty 4.1.135 (incl. CRITICAL CVE-2026-75595), PostgreSQL JDBC 42.7.11, axios 1.16.1 (FS scan); healthcheck Go stdlib 1.26.4 and 8 unfixed Debian 13 CVEs (image scan). Patched to the Quarkus 3.39.5 BOM versions (Netty 4.1.138, pgjdbc 42.7.13 — no conflict with POV-206), axios 1.20.0, `golang:1.26.8-alpine`; unfixed Debian CVEs suppressed with `exp:2026-12-31`. **I had run no local Trivy in this task** — and deployed at 15:09 without an image scan; that image was also built on a stale cached base. Corrected: RUNBOOK §10.3 (`build --pull`, scan before `up`), lesson in `infrastructure-ops.md`, production rebuilt with `--pull`, scanned and redeployed (18:24). A third CI run failed on a Maven Central `429` during Trivy POM resolution (infrastructure); re-run green.
-8. **Pre-existing findings logged, not fixed:** `OpenApiGeneratorTest` writes YAML (incl. 6 test-only paths) into `target/openapi.json`; dev Prometheus targets a non-existent `app` service; RUNBOOK still describes an OCI production host; 12 unrecognized config keys → POV-208.
+8. **Pre-existing findings logged, not fixed:** `OpenApiGeneratorTest` writes YAML (incl. 6 test-only paths) into `target/openapi.json`; dev Prometheus targets a non-existent `app` service; RUNBOOK still describes an earlier production host; 12 unrecognized config keys → POV-208.
 
 ## 5. Verification evidence
 
@@ -44,7 +44,7 @@ Estimated ~3 h; actual **~3 h 05 min** of active work — close to the estimate,
 
 | Check | Before | After |
 | --- | --- | --- |
-| `https://povzetkar.juresa.si/q/metrics` | 200 | 404 |
+| `https://<your-domain>/q/metrics` | 200 | 404 |
 | `…/q/health`, `…/q/health/ready` | 200 | 404 |
 | `…/q/openapi` | 200 | 404 |
 | `…/`, `…/api/v1/system/metadata` | 200 | 200 |

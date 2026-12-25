@@ -96,8 +96,9 @@ export function ExportMenu({ data, type = 'briefing', variant = 'outline', class
   };
 
   // Briefing hooks
+  // Shares the detail page's query key: a cached "not found" must not be thrown from this disabled observer (POV-245)
   const briefingDetailQuery = useGetApiV1BriefingsId(data.id!, {
-    query: { enabled: false }
+    query: { enabled: false, throwOnError: false }
   });
 
   const briefingShare = usePostApiV1BriefingsIdShare({
@@ -223,7 +224,8 @@ export function ExportMenu({ data, type = 'briefing', variant = 'outline', class
       topicName: data.topicName,
       briefingDate: data.date,
       metaSummary: result.metaSummary,
-      content: result.content
+      content: result.content,
+      type
     });
     
     const safeTopic = data.topicName.replaceAll(/\s+/g, '_');
@@ -252,7 +254,8 @@ export function ExportMenu({ data, type = 'briefing', variant = 'outline', class
       topicName: data.topicName,
       briefingDate: data.date,
       summaryHtml,
-      contentHtml: textHtml
+      contentHtml: textHtml,
+      type
     });
     
     const safeTopic = data.topicName.replaceAll(/\s+/g, '_');
