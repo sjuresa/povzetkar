@@ -24,7 +24,7 @@ Scoped: Quarkus 3.36.3 → 3.39.5 with override cleanup, frontend minor/patch up
 
 ## 4. Feed-forward
 
-* **Grafana subdomain:** `grafana.juresa.si` has no DNS record (NXDOMAIN) since the move off OCI, so Caddy fails its ACME challenge on every start and the subdomain is unreachable — decide: add the record/tunnel route or drop the Caddy site block (backlog).
+* **Grafana subdomain:** `grafana.<your-domain>` has no DNS record (NXDOMAIN) since the move to the current host, so Caddy fails its ACME challenge on every start and the subdomain is unreachable — decide: add the record/tunnel route or drop the Caddy site block (backlog).
 * **orval ≥8.22 is the most urgent follow-up** (CRITICAL advisories; backlog, priority High).
 * **Frontend majors** are grouped in the backlog; do the lint-debt cleanup before ESLint 10/react-hooks 7.
 * **Future upgrades:** start from an inventory of all version sources; for ORM/framework minors, grep for the affected query shapes and make sure a test executes each.

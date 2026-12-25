@@ -39,7 +39,7 @@ three parts); the full record is the table in §2.
 Findings of the verification worth knowing beyond the backlog:
 
 - The 500 requests per day per project read in AI Studio during POV-248 apply to the flash-lite model (PO correction);
-  `gemini-3.8-flash`, used in production, answers 429 after about 20 requests per key. POV-248's "quota is no
+  `gemini-3.8-flash`, the default model, answers 429 after about 20 requests per key. POV-248's "quota is no
   constraint on the model choice" rested on the wrong figure.
 - The cause stated for the headless `agy` Author's denied `read_file` (POV-250) was wrong: the Author settings
   already allow `read_file(<repo>/**)`. The cause is open; the entry now asks to log the denied path first.

@@ -47,10 +47,10 @@ stated "as of v0.20.0" (PO decision). RUNBOOK §6.1's dev-mode command aligned w
 **Pre-commit review fixes** (commit 6). One code-review and one security-review round over the whole task diff;
 every finding checked against the code (classification in §4.1).
 - **Transcript proxy off by default.** The review asked whether the former proxy host was still live; checking it
-  showed that it is gone, and the PO confirmed that production never set `TRANSCRIPT_PROXY_URL` — so the `proxy`
-  provider (enabled by default) had been calling the compose default, a host that no longer exists, after every
+  showed that it is gone. Without `TRANSCRIPT_PROXY_URL` the `proxy`
+  provider (enabled by default) called the compose default, a host that no longer exists, after every
   failed youtube-legacy fetch (15–45 s jitter, then a failed call carrying the proxy key). Commit 1 had made the
-  URL required, which would have stopped the next deploy. Now `transcript.providers.proxy.enabled` reads
+  URL required, which would have stopped the next deploy of an installation without it. Now `transcript.providers.proxy.enabled` reads
   `TRANSCRIPT_PROXY_ENABLED` (default `false`); the production compose file passes it and makes the URL and key
   optional (URL default `https://proxy.invalid`); `validate-infra-configs.sh` no longer sets proxy dummies.
   RUNBOOK 14.1/14.1a, the architecture overview, UC-14's preconditions, the transcript-proxy README
@@ -101,9 +101,9 @@ close-out from 22:57; review round 1 failed on a rate limit and was restarted on
 - **Agent claims caught before they stayed:** four statements written without checking (package location of the
   REST resources, a "missing" table, ADR-0002's decision, a CI lint step) were corrected by the check in the same
   step; one Time Log entry was written without reading the clock and was corrected.
-- **Agent error found by the review:** commit 1 made `TRANSCRIPT_PROXY_URL` required on the assumption that
-  production set it — never checked (the agent may not read `.env.docker`, and did not ask). It did not; the next
-  deploy would have stopped. Fixed in commit 6 (§1).
+- **Agent error found by the review:** commit 1 made `TRANSCRIPT_PROXY_URL` required on the assumption that every
+  deployment sets it — never checked (the agent may not read `.env.docker`, and did not ask). A deployment without it would have
+  stopped. Fixed in commit 6 (§1).
 - **Tier 1 claim too broad:** LEGAL was reported as checked against the code, but the check missed the Qute
   templates' CDN assets; found by the review, fixed in commit 6.
 - **Plan error:** Tier 1 named "Gemini via LangChain4j"; the code calls Gemini through the `google-genai` SDK.

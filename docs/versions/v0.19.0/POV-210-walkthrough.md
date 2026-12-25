@@ -4,8 +4,7 @@
 
 ## 1. What was done
 
-Cloudflare showed a wave of bots probing povzetkar for secrets and vulnerabilities (the PO then
-restricted non-domestic traffic in Cloudflare). The local logs could not answer what the bots
+Cloudflare showed a wave of bots probing povzetkar for secrets and vulnerabilities. The local logs could not answer what the bots
 requested or what they got: the Cloudflare tunnel routes straight to `app:8080`, so Caddy's access
 log never saw production traffic; the app had no access log (`AuditLogFilter` records only matched
 `/api/v1` calls in `audit_log`, not the probes); and Docker's `json-file` log is
@@ -23,7 +22,7 @@ discarded on every container recreation (the whole stack was recreated on 2026-0
   (inert while the log is off) so the test runs the production values;
   `record-request-start-time` applies in every profile (one timestamp per request).
 - **Persistent file log:** rotation in `application.properties` (10M × 10 backups, size only,
-  `rotate-on-boot=false` — the host restarts daily); switched on only in the prod container
+  `rotate-on-boot=false` — a restart must not rotate the log); switched on only in the prod container
   (`QUARKUS_LOG_FILE_ENABLED`, `QUARKUS_LOG_FILE_PATH=/var/log/app/quarkus.log`) on the new
   `app_logs` volume. The Dockerfile creates `/var/log/app` owned by `nonroot` (copied as the content
   of a parent directory — distroless has no shell), so a new volume inherits the ownership.
@@ -38,13 +37,13 @@ discarded on every container recreation (the whole stack was recreated on 2026-0
   field meaning and trust, reading the volume from an `alpine:3.24.2` container), §13.6 "Checking
   for Suspicious Traffic" (Cloudflare, access-log `awk` recipes, the Prometheus query and its
   limits); eight `[!WARNING] Out of date (POV-210)` marks on claims that no longer hold (Caddy on
-  the path, Grafana `localhost:3000` / `grafana.<domain>`, OCI host ×3, `Secure` cookie via Caddy).
+  the path, Grafana `localhost:3000` / `grafana.<domain>`, earlier host ×3, `Secure` cookie via Caddy).
 - **Backlog:** new — "Put Caddy on the traffic path" (High), "Suspicious-traffic detection and
   alerting", "SPA fallback answers 200 to probe paths", "Micrometer `uri`-tag explosion",
-  "Privacy policy"; pointers added to the OCI-RUNBOOK, `grafana.juresa.si`, security-header-test and
+  "Privacy policy"; pointers added to the RUNBOOK host entry, `grafana.<your-domain>`, security-header-test and
   Grafana-alerting entries.
-- **Outside the repo (PO-approved, before the task):** Cloudflare "Always Use HTTPS" enabled
-  (`http://` → `301`); a prototype Caddy file-log config deployed and reverted.
+- **Outside the repo (PO-approved, before the task):** a prototype Caddy file-log config deployed and reverted. The
+  redirect from `http://` to HTTPS is an edge setting (Cloudflare "Always Use HTTPS"), not part of the stack.
 
 ## 2. Incident record — the 2026-09 bot wave
 

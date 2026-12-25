@@ -18,10 +18,10 @@ publication (Phase 7) follows the commit.
 - **Claims written before checking** — four in one phase, all caught in the same step because the plan's working
   rule demanded a check per claim. Without that rule they would have reached the review or the public repository.
 - **A configuration change built on an unchecked premise.** Commit 1 made `TRANSCRIPT_PROXY_URL` required in the
-  production compose file, assuming production set it. The agent may not read `.env.docker` and did not ask; the
+  production compose file, assuming every deployment sets it. The agent may not read `.env.docker` and did not ask; the
   plan's safety argument ("a missing value fails safely at configuration read") was true but answered the wrong
-  question. Production had never set it — the next deploy would have stopped, and the proxy had been calling a
-  host that no longer exists. Found only because a security-review finding asked whether that host was still
+  question. A deployment that relies on the default would have stopped at its next deploy, and that default
+  called a host that no longer exists. Found only because a security-review finding asked whether that host was still
   live. When the agent cannot see a value, asking the PO is the check.
 - **Review round 1 was not lost:** it failed on a rate limit and ran the next morning; 28 findings, 16 fixed, the
   rest to the backlog or without action (walkthrough §4.1). The Tier 1 "checked against the code" for LEGAL missed

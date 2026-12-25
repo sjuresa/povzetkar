@@ -2,7 +2,7 @@
 
 ## Planned vs. actual
 
-Scoped: a stateless Python/FastAPI proxy in `transcript-proxy/`, single-video synchronous `GET`, `X-API-Key` auth, English only, Railway-deployable, Quarkus integration deferred. Delivered exactly that. No scope crept in; the deferred Quarkus adapter stayed deferred.
+Scoped: a stateless Python/FastAPI proxy in `transcript-proxy/`, single-video synchronous `GET`, `X-API-Key` auth, English only, deployable to a PaaS, Quarkus integration deferred. Delivered exactly that. No scope crept in; the deferred Quarkus adapter stayed deferred.
 
 The brainstorm itself removed significant planned complexity *before* implementation: an early model with an async job queue, batch submission, `job_id`s, and status polling was collapsed to a synchronous single-video endpoint once we recognized the inter-request delay belongs to the caller, not the proxy. That simplification is the main design win of this task.
 
@@ -22,5 +22,5 @@ The brainstorm itself removed significant planned complexity *before* implementa
 ## Feed-forward
 
 - **Next task (Quarkus integration):** implement `ProxyTranscriptProvider` against the existing `TranscriptProvider` interface (`backend/.../service/transcript/`). Map proxy `200` → segments → `TranscriptSegment`; `502` → `ProviderUnavailableException` (fall through chain); `404 video_unavailable` → stop; `404 not_available_yet` → retry-later semantics (note: the current `TranscriptProvider` interface has no explicit "stop chain" signal — decide whether to extend it or treat `not_available_yet` as a retryable empty result). The 15–45s jitter belongs on the caller, mirroring the existing `youtube-legacy` jitter config.
-- **Deployment validation pending:** the whole premise (Railway IPs not blocked by YouTube) is unverified until deployed. Have Fly.io / Hetzner ready as fallbacks if Railway is also blocked.
+- **Deployment validation pending:** the whole premise (PaaS IPs not blocked by YouTube) is unverified until deployed. Have other hosts ready as fallbacks if the first is also blocked.
 - **No automated tests** ship with this service — it is a thin wrapper verified manually via curl. If it grows (multi-language, caching), add pytest coverage of the exception→status mapping with a mocked `YouTubeTranscriptApi`.

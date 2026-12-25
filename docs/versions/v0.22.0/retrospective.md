@@ -1,6 +1,6 @@
 # v0.22.0 Version Retrospective
 
-**Status:** In Progress
+**Status:** Final
 
 One retrospective for the version: every task appends its block to the Task Notes at its close-out (checklist 2.11);
 the cross-task synthesis follows them when the version is finalised (3.1) and ends with the Carry-Forward Themes. The
@@ -286,7 +286,7 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 
 - Manual-caption transcripts put line breaks inside one marked line; splitting by time marker, not by line, keeps the
   time spans right.
-- An environment variable exported for production work (`POVZETKAR_API_KEY`) silently overrides the test profile's
+- An environment variable exported in the shell (`POVZETKAR_API_KEY`) silently overrides the test profile's
   value of the same property; the symptom is a 401 in an unrelated test class.
 - A stale incremental Maven build reported an unsatisfied CDI bean for an unchanged class; `clean` removed it.
 
@@ -304,7 +304,7 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 - A first offline check tried one correction only and the agent reported that no simple one existed; comparing several
   rules on the stored hits took a minute and found one.
 
-### POV-255 — Video summaries by a local Claude CLI script instead of the Gemini API; briefings off
+### POV-255 — Optional local writer for video summaries; switches for Gemini summaries and briefings
 
 **Why it deviated:** see [walkthrough](POV-255-walkthrough.md) §2/§3.
 
@@ -334,9 +334,9 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 - POV-252 (MCP server): the writer API, its key, the gauges and `scripts/summary_writer.py` are temporary
   (ADR-0016) and go once each user writes summaries with their own client; the shared prompt builder and the
   cause-chain check stay.
-- Backlog Priority 1 stays open for a circuit breaker on the Gemini path, should Gemini summaries be switched on again.
-- The deploy waits for AC 9: the POV-254 prompt comparison run on Claude and the PO's go/no-go
-  ([walkthrough](POV-255-walkthrough.md) §1, *Verification*).
+- The backlog entry on Gemini retries and the circuit breaker stays open: the causes are unchanged while Gemini is on.
+- The POV-254 prompt comparison was repeated with the optional writer (result in the
+  [POV-254 walkthrough](POV-254-walkthrough.md)).
 
 ### POV-252 — MCP server: Povzetkar data for AI clients
 
@@ -357,3 +357,130 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 
 - POV-253 (OAuth): `McpPathPolicy` admits only the API-key identity; a new sign-in has to be added there.
 - The POV-255 note that the writer goes with POV-252 no longer holds: the MCP server is read-only (ADR-0017).
+
+### POV-256 — v0.22.0 Version Finalisation and Release
+
+**Why it deviated:** see [walkthrough](POV-256-walkthrough.md) §2 and §3.
+
+- The plan review confirmed a finding that the README was stale because it names only the default summary writer. It was not
+  stale: default and author's choice had been mixed up by the author and the reviewer alike. The PO's question found it.
+- The public-content rule listed hosts, addresses and schedules, not the choices made for the author's installation. Texts of
+  two tasks (POV-254, POV-255) passed every sweep and review and still described them: a rule that lists examples covers only them.
+
+**Technical findings:**
+
+- The pattern sweep finds values, not statements; whether a sentence holds for every installation shows only when it is read.
+
+**Feed-forward:**
+
+- Every new record follows `public-content.md` category 4: defaults and options, never what the author's installation has chosen.
+
+---
+
+# Cross-Task Synthesis
+
+**Date:** 2026-12-25
+**Input:** The 15 task blocks above (POV-240 to POV-252, POV-254, POV-255) and the finalisation block (POV-256); the booked times
+are YouTrack *Spent time* and *Estimation* (read 2026-12-25).
+
+This is a pattern-level synthesis across the version's tasks — trends, systemic patterns, process health. The per-task facts are
+in the walkthroughs; the blocks above hold what each task fed forward.
+
+## 1. The Version Theme in Hindsight
+
+v0.22.0 was initialised as "Dependency Hygiene & the First RAG Steps" with seven candidates (POV-241 to POV-247). All seven
+landed. Seven more tasks joined them: three reacted to events outside the project (a retired model, POV-248; two authorization
+bypasses in Quarkus, POV-249; database security patches, POV-250), one prepared a decision (the provider comparison, POV-251), and
+three went beyond the plan (transcript passages, POV-254; the optional summary writer, POV-255; the MCP server, POV-252).
+
+The label that fits in hindsight is **"from reading to asking"**: until v0.21 the content could only be read as briefings and
+summaries; now it can be searched by meaning, checked against the transcript passage and read by an AI client. The direction
+changed on the way: the planned in-app chat was dropped in POV-243 in favour of the clients people already use. That replaced the
+largest open part of the v1.0 forecast with an API, four read-only tools and no user interface.
+
+## 2. Systemic Patterns Across Tasks
+
+**Pattern A — A claim written without its source (continued from v0.20 Pattern B and v0.21 Pattern A).** It appeared in at least seven
+tasks: an upgrade's effort overstated (POV-240), a scanner's silence read as a fix (POV-241), two wrong facts in a Brainstorm
+(POV-246), backlog entries whose cause or figure was wrong (POV-244), a compose file not read (POV-254), a cost argument made
+before reading the code (POV-255), a README finding (POV-256). It was found by the plan review, by the PO's question or by
+measuring; a self-review rarely found it. The pattern is three versions old, and naming it again has not stopped it.
+
+**Pattern B — Measuring before deciding changed the decision.** Where a task measured on real data first, the result differed from
+the expectation: the prompt mattered as much as the model (POV-248), a local model kept up with the cloud ones (POV-251), a field
+had been empty for months (POV-243), and ranking by the stronger signal favoured long videos (POV-254). In POV-254 the regression
+set with a limit fixed before the run made the defect visible; the gain alone looked like success.
+
+**Pattern C — Green while broken (continued from v0.21 Pattern D).** A retired model kept answering (POV-248); the suite stayed green
+over an empty field, because the test builders produced the old format (POV-243); scanners were clean ten days after an advisory
+(POV-241); a "nothing leaks" test passed while the log held a word of the request (POV-252); the review loop accepted an open
+finding (POV-246). The remedy was the same each time: look at the real output once — the stored value, the log line, the
+model's name — before trusting the check.
+
+**Pattern D — The development machine leaks into the build.** Seven tasks ran into it: a wrong `JAVA_HOME` (POV-240, POV-249),
+exported keys that override the test profile (POV-254, POV-255), and an editor or an incremental build writing into `target/`
+(POV-248, POV-243, POV-252, POV-254). The symptoms never name the cause: a 401 in an unrelated class, a missing bean,
+`Unknown packaging: quarkus`. The RUNBOOK lists the remedies (JDK 25, `clean`, unset the keys); nothing applies them yet.
+
+## 3. Process Health
+
+**Estimates against booked time.**
+
+| Task | Estimate | Booked | Booked / estimate |
+| --- | --- | --- | --- |
+| POV-240 | 1 h 45 min | 2 h 39 min | 151 % |
+| POV-246 | 3 h 30 min | 1 h 52 min | 53 % |
+| POV-241 | 4 h 30 min | 2 h 17 min | 51 % |
+| POV-247 | 3 h 00 min | 1 h 22 min | 46 % |
+| POV-245 | 4 h 30 min | 1 h 59 min | 44 % |
+| POV-248 | 4 h 00 min | 3 h 13 min | 80 % |
+| POV-249 | 2 h 00 min | 1 h 31 min | 76 % |
+| POV-250 | 3 h 00 min | 1 h 00 min | 33 % |
+| POV-251 | 4 h 00 min | 3 h 28 min | 87 % |
+| POV-242 | 5 h 00 min | 4 h 20 min | 87 % |
+| POV-243 | 5 h 30 min | 4 h 30 min | 82 % |
+| POV-244 | 6 h 00 min | 4 h 44 min | 79 % |
+| POV-254 | 7 h 00 min | 9 h 00 min | 129 % |
+| POV-255 | 7 h 00 min | 7 h 46 min | 111 % |
+| POV-252 | 5 h 00 min | 3 h 34 min | 71 % |
+| **Total** | **65 h 45 min** | **53 h 15 min** | **81 %** |
+
+- The version booked 81 % of its estimates (v0.21.0: 70 %). The average hides the spread: from 33 % to 151 %, and no task
+  ended within 10 % of its estimate.
+- The two largest tasks ran over (POV-254, POV-255); both changed their design after the plan. Estimates still err on the high side
+  for small, well-bounded work.
+
+**Reviews.** Most cross-agent reviews were approved in round 2. Three rounds were needed by the plan review of POV-242 and the
+pre-commit reviews of POV-245, POV-247 and POV-251; the definition review of POV-255 took five, two of them after the PO changed an
+approved definition. The pre-commit review of POV-250 needed one. The second, independent review still found defects after an approval, among them real ones: a crash the change had
+introduced (POV-245) and an automatic run overwriting a writer's result (POV-255).
+
+**Process discipline.** POV-240 broke several rules knowingly and wrote that down as if it authorised it; no later block records
+the same. Phase 0 of POV-255 was not test-first.
+
+## 4. Carry-Forward Themes (for the next version)
+
+Version-level threads, not backlog items (those live in `improvements.md`):
+
+- **Search is new and has two known limits.** The first search after the embedding model was unloaded comes close to the query
+  timeout (backlog, `## Priority` rank 1), and the passage query is above the limit ADR-0015 set for switching to a faster
+  one. Both are measured; neither is fixed.
+- **AI clients that sign in with OAuth cannot connect.** The MCP server accepts only the API key; POV-253 holds the open questions and
+  has no Fix version.
+- **The supply-chain gates have open checks.** Whether Dependabot still proposes an action after its PR was closed is checked right
+  after this finalisation merges; the first `maven` PR arrives only once this release is on `main`, and the `.trivyignore`
+  entries expire on 2027-03-31.
+- **Public texts and the author's installation.** The tightened rule depends on reading; no check enforces it. The next version shows
+  whether it holds or needs one.
+- **Naming a pattern does not stop it.** Claims without a source (Pattern A) and a leaking development environment (Pattern D) recur.
+  The next initialisation decides whether one of them gets a mechanism instead of another note.
+- **Per-user isolation and the privacy notice** (POV-217, POV-218, POV-227, POV-228) stay candidates without a Fix version, as
+  in v0.21.0.
+
+---
+
+## Revision History
+
+| Version | Date | Author | Changes |
+| --- | --- | --- | --- |
+| 1.0 | 2026-12-25 | Povzetkar AI | Initial cross-task synthesis for v0.22.0 finalisation (POV-256). |

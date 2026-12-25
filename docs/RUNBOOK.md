@@ -227,9 +227,9 @@ npm run test
 ./mvnw test -pl backend
 ```
 
-A `POVZETKAR_API_KEY` or `POVZETKAR_API_KEY_USER_EMAIL` set in the shell (for example the production key used for
-content questions) overrides the `%test` key, and `ApiKeyAuthenticationTest` then fails with 401. The same holds for
-`POVZETKAR_SUMMARY_WRITER_KEY` and `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` (set on the summary writer's host; the
+A `POVZETKAR_API_KEY` or `POVZETKAR_API_KEY_USER_EMAIL` set in the shell (for example the key of a running
+installation) overrides the `%test` key, and `ApiKeyAuthenticationTest` then fails with 401. The same holds for
+`POVZETKAR_SUMMARY_WRITER_KEY` and `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` (set where the writer script runs; the
 `SummaryWriter*Test` classes then fail with 401). Unset all four for the test run (PowerShell:
 `Remove-Item Env:POVZETKAR_API_KEY, Env:POVZETKAR_API_KEY_USER_EMAIL, Env:POVZETKAR_SUMMARY_WRITER_KEY, Env:POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL -ErrorAction SilentlyContinue`).
 
@@ -1050,7 +1050,7 @@ transcript.providers.supadata.enabled=true
 
 ### 16.1b Transcript Proxy Host
 
-The `proxy` provider calls the standalone FastAPI service in `transcript-proxy/` (see its README), which fetches a single YouTube transcript per request from a host whose IP YouTube does not block. The backend reaches it at `TRANSCRIPT_PROXY_URL` with `TRANSCRIPT_PROXY_API_KEY` (14.1a). The author's proxy hosts are documented in a private operations runbook (not part of this repository).
+The `proxy` provider calls the standalone FastAPI service in `transcript-proxy/` (see its README), which fetches a single YouTube transcript per request from a host whose IP YouTube does not block. The backend reaches it at `TRANSCRIPT_PROXY_URL` with `TRANSCRIPT_PROXY_API_KEY` (14.1a). The proxy is optional and off by default (`TRANSCRIPT_PROXY_ENABLED`); hosting options and a manual fallback host are described in its README.
 
 ### 14.1b Summary Embeddings Configuration (POV-242, ADR-0014)
 
@@ -1203,7 +1203,7 @@ Alternatively build it from the repo: `./mvnw package -pl backend -DskipTests` w
 
 ### 14.7 Summary Writer: Video Summaries by a Local Script (POV-255, ADR-0016)
 
-A script on a computer signed in to Claude Code (`scripts/summary_writer.py`)
+Optional and off by default. A script on a computer signed in to Claude Code (`scripts/summary_writer.py`)
 pulls the videos of its user's topics that wait with a transcript and no summary, writes each summary with the local
 Claude Code CLI (`claude -p`, subscription sign-in) and stores it. Gemini summaries and briefings stay on by default;
 with `GEMINI_SUMMARIES_ENABLED=false` the app makes no Gemini call and the writer alone writes summaries (then also set
@@ -1217,10 +1217,10 @@ left `RETRY_LATER`; the first stored summary wins (ADR-0016).
 | `povzetkar.summary-writer.key` | `POVZETKAR_SUMMARY_WRITER_KEY` | blank (off) | Secret of the `X-Summary-Writer-Key` header (`openssl rand -hex 32`). |
 | `povzetkar.summary-writer.key-user-email` | `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` | blank (off) | Existing `ENABLED` user the key acts as; only videos of this user's topics are listed. |
 | `povzetkar.summary-writer.max-batch` | — | `20` | Largest page of the work list. |
-| `transcript.threshold.minutes` | `TRANSCRIPT_THRESHOLD_MINUTES` | `3` | Shorter videos get no transcript. Production sets `2`, so videos from 150 s (`povzetkar.content.video.min-duration`) get one — with Gemini off nothing summarises a video from its URL. |
+| `transcript.threshold.minutes` | `TRANSCRIPT_THRESHOLD_MINUTES` | `3` | Shorter videos get no transcript. With Gemini summaries off set `2`, so that videos from 150 s (`povzetkar.content.video.min-duration`) get one: nothing then summarises a video from its URL. |
 
-All five environment variables are passed through `backend/docker-compose.prod.yml`; the env file sets the writer key,
-its user and `TRANSCRIPT_THRESHOLD_MINUTES=2`. Like the read-only key (§14.6), the writer is off unless both key values
+All five environment variables are passed through `backend/docker-compose.prod.yml`; an installation that
+uses the writer sets the two key values in its env file, and the other three only if it switches Gemini off. Like the read-only key (§14.6), the writer is off unless both key values
 are set, a half configuration logs a `WARN` at startup naming the missing property, and the key is never logged.
 
 **Key scope:** the writer key works only on `/api/v1/summary-writer` (403 elsewhere); no other identity — session,
@@ -1239,7 +1239,7 @@ released when the process ends, also after a crash or a shutdown). Exit codes: 0
 unknown output — the next run retries), 3 API error, 4 configuration missing. A timeout or an empty answer is tried
 once more in the same run before the video is reported; a prompt that is too long, or a summary the API refuses
 (400), is reported at once; a 404 or 409 on store means the video no longer waits. The log names videos by id only.
-Host setup and schedule are in the private operations runbook.
+How often it runs (by hand, a scheduler) is up to the installation.
 
 **Watching it:** `povzetkar_summaries_awaiting` and `povzetkar_summaries_awaiting_oldest_age_seconds` (from the item's
 creation) every 5 minutes; a growing age means the script is not running or stops. A video at `FAILED` with

@@ -38,8 +38,8 @@ Dockerfile, compose, documentation and backlog.
 - **Read the ingress before diagnosing a proxy.** The first explanation ("Caddy's stdout log does
   not work") was wrong: Caddy logged fine and received nothing. `docker logs povzetkar-cloudflared`
   prints the tunnel's ingress on every start — one line settled it, and it also exposed that
-  production has sent no security headers since the move off OCI and served plain `http://`
-  (Cloudflare "Always Use HTTPS" fixed the latter the same day).
+  a stack behind the tunnel sends no security headers without Caddy on the path and serves plain `http://`
+  unless the edge redirects it (Cloudflare "Always Use HTTPS").
 - **Quarkus' access log and a SPA reroute:** `RoutingContext.reroute` rewrites the request in
   place and re-runs the handler chain, so the default access log records the rerouted path, twice.
   `consolidate-rerouted-requests=true` + `%<r` gives one entry with the original request line.

@@ -38,7 +38,7 @@ web fonts from the CDN with its stylesheet.
 | Provider | Purpose | Terms |
 | :--- | :--- | :--- |
 | **Google Gemini API** | Summaries and briefings (`google-genai` SDK); can be switched off since POV-255 | [Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms) |
-| **Claude Code CLI** (Anthropic, on the operator's computer) | Video summaries written by `scripts/summary_writer.py` with the operator's own subscription, for the operator's own topics only (POV-255, ADR-0016) | [Anthropic Consumer Terms](https://www.anthropic.com/legal/consumer-terms) |
+| **Claude Code CLI** (Anthropic) | Optional, off by default: applies only to an installation that runs `scripts/summary_writer.py`; the script uses the sign-in of whoever runs it and covers only the topics of the writer key's user (POV-255, ADR-0016) | [Anthropic Consumer Terms](https://www.anthropic.com/legal/consumer-terms) |
 | **YouTube Data API v3** | Channel resolution, new videos, metadata | [YouTube API Services Terms](https://developers.google.com/youtube/terms/api-services-terms-of-service) |
 | **YouTube** | Video captions (transcripts) | [YouTube Terms of Service](https://www.youtube.com/t/terms) |
 | **Google Sign-In (OIDC)** | User authentication | [Google APIs Terms](https://developers.google.com/terms) |

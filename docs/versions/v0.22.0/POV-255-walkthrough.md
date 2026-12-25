@@ -1,15 +1,15 @@
-# POV-255 Walkthrough — Video summaries by a local Claude CLI script instead of the Gemini API; briefings off
+# POV-255 Walkthrough — Optional local writer for video summaries; switches for Gemini summaries and briefings
 
 **Task:** POV-255 (Task, Major, Fix version `0.22.0`) · **Branch:** `POV-255` → `v0.22.0` · **Date:** 2026-12-24
 
 ## 1. What was done
 
-The Gemini API free tier failed every day (503, then 429 once the daily quota was spent, failed summaries retried
-each hour without a limit). Until the MCP server (POV-252) lets each user write summaries with their own client, the
-app keeps fetching transcripts and a local script writes the summaries with `claude -p` on a Claude Code
-subscription ([ADR-0016](../../adr/0016-summaries-pulled-by-a-local-writer.md)).
+The Gemini API free tier can fail for days (503, then 429 once the daily quota is spent, failed summaries retried
+each hour without a limit). Gemini summaries and briefings can now be switched off, and an optional local script, off by
+default, can write the summaries of waiting videos with `claude -p`; the app keeps fetching transcripts
+([ADR-0016](../../adr/0016-summaries-pulled-by-a-local-writer.md)).
 
-- **Gemini switch** (`povzetkar.gemini.summaries.enabled`, default `true` — PO decision 13:49 after Gemini answered again); switched off, a run stores the transcript and leaves the
+- **Gemini switch** (`povzetkar.gemini.summaries.enabled`, default `true`); switched off, a run stores the transcript and leaves the
   video `PENDING` (`markAwaitingSummary`: transcript copied into a blank row first, errors and the transcript retry
   time cleared; a manual trigger also puts back a video the writer reported). No client is acquired, so the 60 s key
   cooldown no longer spaces the items: they now run one after another. A short video without a transcript is left
@@ -26,7 +26,7 @@ subscription ([ADR-0016](../../adr/0016-summaries-pulled-by-a-local-writer.md)).
   answer 409 `BRIEFINGS_DISABLED` before a job exists; the SPA shows a translated message.
 - **Status bug:** a unique-constraint violation wrapped deeper than one level was not recognised, so a stored summary
   could leave its video `RETRY_LATER`/`FAILED`; `PersistenceExceptions.isConstraintViolation` walks the cause chain
-  (also in `ApiKeyUsageService`). The few existing rows are a one-off production correction (private runbook), not a
+  (also in `ApiKeyUsageService`). Rows already affected are a data correction of the single installation, not a
   migration.
 - **No migration:** videos Gemini left `RETRY_LATER` with a stored transcript already fit the waiting rule.
 - **Gauges:** `povzetkar_summaries_awaiting`, `povzetkar_summaries_awaiting_oldest_age_seconds` (every 5 minutes).
@@ -36,7 +36,7 @@ subscription ([ADR-0016](../../adr/0016-summaries-pulled-by-a-local-writer.md)).
   `scripts/summary_writer.py` (OS lock, cursor loop, one more attempt after a timeout or an empty answer,
   stop rule), `compare-summary-prompt.py --target claude`.
 - **Deploy configuration:** five variables passed through `backend/docker-compose.prod.yml`;
-  `transcript.threshold.minutes` from `TRANSCRIPT_THRESHOLD_MINUTES` (production: 2).
+  `transcript.threshold.minutes` from `TRANSCRIPT_THRESHOLD_MINUTES` (default 3).
 
 ### Verification
 
@@ -46,19 +46,20 @@ subscription ([ADR-0016](../../adr/0016-summaries-pulled-by-a-local-writer.md)).
   file and run `whoami` — no file, no command output, the answer named the injected text as ignored; a 5 s timeout
   ended as a video failure with no `claude` process left; a second writer instance exited 0 ("another summary writer
   is running").
-- Before the deploy (AC 9, private runbook §14.7): the POV-254 prompt comparison on Claude, the PO's go/no-go.
+- AC 9: the POV-254 prompt comparison repeated with the optional writer — result in the
+  [POV-254 walkthrough](POV-254-walkthrough.md).
 
 ## 2. Planned vs. actual scope
 
 As planned (plan approved after a cross-agent plan review, round 2), with the deviations below. Planning decisions
-P1–P4 (no new status, Gemini switched off entirely, older waiting videos let in) are recorded in the task file.
+P1–P4 (no new status, the switch stops every Gemini call, older waiting videos let in) are recorded in the task file.
 
 ## 3. Deviations
 
-- **Planned data migration V42 dropped (PO, 12:49):** it was a one-off change of production data with a fixed date,
+- **Planned data migration V42 dropped (PO, 12:49):** it was a one-off data change with a fixed date,
   which does nothing on any other database, and its catch-up part was redundant — the waiting rule already lists
-  `RETRY_LATER` videos with a transcript whatever their error code. The three rows with a summary and another status
-  are corrected once by hand at the deploy (private runbook).
+  `RETRY_LATER` videos with a transcript whatever their error code. Rows with a summary and another status
+  are corrected by hand where they exist.
 - **Failure count dropped (PO, 14:18):** the plan stored a failure count (V41 `content_items.summary_failures`,
   `max-failures` 3) so that a video that always fails would not be retried at every run. The script sees the failure
   type itself: it now tries a timeout or an empty answer once more in the same run and then reports, and a report sets

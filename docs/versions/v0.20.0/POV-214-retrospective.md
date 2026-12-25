@@ -3,7 +3,7 @@
 ## 1. Planned vs. actual
 
 The task was carried forward from v0.19.0 as "put Caddy on the production traffic path". The Brainstorm's first
-question — what does Caddy still give us behind the Cloudflare tunnel? — reversed it: every OCI-era role of Caddy
+question — what does Caddy still give us behind the Cloudflare tunnel? — reversed it: every earlier role of Caddy
 is covered by Cloudflare/`cloudflared` except the security headers, and those are simpler and testable in the app.
 The PO chose to remove Caddy (ADR-0012). Reading the live stack during the Brainstorm added two things nobody had
 planned: production metrics had been down for a day (the dev compose had taken over the prod Prometheus/Grafana —

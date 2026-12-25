@@ -62,7 +62,7 @@ Estimated ~5.5 h; actual **~3 h 40 min** (Brainstorm 18:50 → 19:01, definition
 | --- | --- |
 | `Unrecognized configuration key` in startup log | **0** (was 12); no WARN |
 | Container health | healthy in ~30 s |
-| OIDC `redirect_uri` | `https://povzetkar.juresa.si/api/oidc/callback` |
+| OIDC `redirect_uri` | `https://<your-domain>/api/oidc/callback` |
 | Auth cookies | `Secure; HTTPOnly; SameSite=Lax` |
 | `/q/metrics` | 404 (POV-207 intact) |
 | Google login (PO, browser) | works |

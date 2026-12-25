@@ -17,7 +17,7 @@ v0.18.0 was declared retrospectively around a single spine: **make transcript in
 **Pattern A — Invisible third-party behavior repeatedly invalidated our assumptions.** Three independent tasks were derailed or reshaped by behavior that was real but undocumented in our plans:
 - POV-195: the Google GenAI SDK silently retried up to 5× (`RetryInterceptor` default), inflating real RPD ~4–5× and masking failures from our own circuit breaker.
 - POV-193: the planned `youtube-transcript-api` version and method signatures were fictional; the maintained 1.x line has a different API.
-- POV-196: the Synology shipped Python 3.8 (not the assumed 3.12), `/tmp` was `noexec`, and the DSM Python had no `pip`.
+- POV-196: the new proxy host shipped Python 3.8 (not the assumed 3.12), `/tmp` was `noexec`, and its Python had no `pip`.
 
 The throughline: **a network-touching or runtime-touching dependency has hidden contracts (retries, versions, mount flags, runtimes) that must be verified against the real surface, not assumed from memory.** The "Know The API" principle now demonstrably extends to PyPI libraries, vendor SDKs, and the deploy host itself.
 

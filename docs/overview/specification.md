@@ -108,7 +108,10 @@ A normalized PostgreSQL schema stores all application data.
 
 ### 3.4 RAG & Conversational API
 
-This is a future user-facing backend service.
+*No longer planned (POV-243): AI clients hold the conversation and read the data through the API and the optional MCP server
+(POV-252). The original idea is kept for reference.*
+
+This was to be a user-facing backend service.
 *   **Function:** It will expose a REST/WebSocket API for a frontend. When a user asks a question, the API will use LangChain4j to:
     1.  Convert the user's question into a vector embedding.
     2.  Query the `pgvector` store to find the most relevant summaries/documents.
@@ -132,6 +135,6 @@ The entire system is designed for container-based deployment.
 The development is executed in phases as defined in the official `roadmap.md` document. The high-level goals are:
 *   **Foundation & Migration (Completed):** Migrate the legacy logic to a new, autonomous Quarkus application with a robust database backend.
 *   **Standalone Deployment & Hardening:** Package the application for production-like deployments and enhance it with monitoring and a UI-facing API.
-*   **RAG & Conversational Interface:** Deliver the core "interactive report" feature with an advanced user interface.
+*   **Content Enrichment & Production Hardening:** Add categories and sentiment to the summaries; automate database backup and recovery. The conversational interface once planned here was dropped (POV-243).
 *   **Expansion & Advanced Analytics:** Broaden the platform's intelligence-gathering capabilities by adding new data sources and analytical features.
 *   **Content Creation & Refinement:** Evolve the platform from an analysis tool to a content creation partner.
