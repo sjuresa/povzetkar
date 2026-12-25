@@ -4,6 +4,7 @@
 
 | Version | Date             | Author       | Changes                                                                                         |
 |---------|------------------|--------------|-------------------------------------------------------------------------------------------------|
+| 1.13    | December 24, 2026 | Povzetkar AI | POV-252: minted US-API-003 (MCP server for AI clients), `(Planned)` → `(Implemented)`. |
 | 1.12    | December 23, 2026 | Povzetkar AI | POV-254: US-ING-009 `(Future)` → `(Planned)` → `(Implemented)`, narrowed to transcripts (no other non-summary content exists); US-API-002 note on transcript passages. |
 | 1.11    | December 19, 2026 | Povzetkar AI | POV-243: minted US-API-002 (semantic search for AI clients); US-RAG-001…004 `(Deferred)` — the in-app chat is no longer planned. |
 | 1.10    | December 17, 2026 | Povzetkar AI | POV-242: narrowed US-ING-008 to summary embeddings (`(Implemented)`) and minted US-ING-009 `(Future)` for transcript and non-summary content chunk embeddings. |
@@ -53,7 +54,7 @@ This section breaks down the system's functionality into user-centric stories. I
 
 ### 3.3. Conversational Interface (RAG)
 
-*The in-app chat is no longer planned (POV-243, PO): the conversation happens in AI clients, to which Povzetkar delivers the data through its API (US-API-002) and, later, an MCP server (POV-252). The stories stay with their IDs.*
+*The in-app chat is no longer planned (POV-243, PO): the conversation happens in AI clients, to which Povzetkar delivers the data through its API (US-API-002) and an MCP server (US-API-003). The stories stay with their IDs.*
 
 *   **US-RAG-001** (Deferred) **As a User, I want to** ask natural language questions about the collected information.
 *   **US-RAG-002** (Deferred) **As a User, I want to** receive answers that are synthesized from the underlying source documents.
@@ -79,6 +80,7 @@ This section breaks down the system's functionality into user-centric stories. I
 
 *   **US-API-001** (Implemented) **As an** account owner, **I want to** have a personal read-only API key so that my automation agents can access my briefings, summaries and transcripts programmatically. *(Read-only API-Key Authentication — POV-205)*
 *   **US-API-002** (Implemented) **As an** account owner, **I want** my AI clients and automation agents to find my summaries by meaning through the API, **so that** they can answer from my collected content. *(Semantic Search API — POV-243; since POV-254 also through transcript passages, returned as verbatim timestamped sources with each hit.)*
+*   **US-API-003** (Implemented) **As an** account owner, **I want** my AI clients to search and read my summaries and transcripts through MCP, **so that** I can ask about my collected content in the client I already use. *(MCP Server — POV-252)*
 
 ### 3.7. Administration & Hardening (migrated from v0.17 planning)
 

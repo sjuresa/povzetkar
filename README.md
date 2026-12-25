@@ -23,7 +23,7 @@ short summary of every new video with a link to the original.
 - **Reading and sharing** — a searchable briefing library, Markdown/HTML export, and public share links for single
   briefings or summaries.
 - **Operations** — account approval (new users browse demo content until approved), a background-job dashboard
-  with restart and audit trail, content management, GenAI usage per API key, and a read-only API key for
+  with restart and audit trail, content management, GenAI usage per API key, and a read-only API key (REST and an MCP server) for
   automation agents.
 - **English and Slovenian**, light and dark themes.
 

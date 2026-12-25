@@ -1170,7 +1170,7 @@ Secrets stay out of logs through three rules:
 
 An optional read-only API key lets automation agents (e.g., Claude Code) read briefings, summaries, content items (including transcripts via `GET /api/v1/content-items/{id}/transcript`), topics, sources and the dashboard without a browser OIDC session.
 
-**Behavior:** requests carrying `X-API-Key: <secret>` authenticate as the mapped user with the synthetic `api-readonly` role (the four VIEW permissions). Non-GET requests and admin paths return 403. A wrong key returns 401. Without the header, authentication is unchanged. The feature is **disabled unless both properties are set**.
+**Behavior:** requests carrying `X-API-Key: <secret>` authenticate as the mapped user with the synthetic `api-readonly` role (the four VIEW permissions). Non-GET requests and admin paths return 403; the one exception is the MCP endpoint (§14.8), which takes POST and DELETE. A wrong key returns 401. Without the header, authentication is unchanged. The feature is **disabled unless both properties are set**.
 
 **Setup (local or prod):**
 
@@ -1182,16 +1182,16 @@ An optional read-only API key lets automation agents (e.g., Claude Code) read br
     POVZETKAR_API_KEY_USER_EMAIL=<email of the existing user the key acts as>
     ```
 
-3.  Restart the application, then verify:
+3.  Restart the application locally; in production recreate the app container (`up -d --no-deps app` with the compose and env files of the deploy; a plain `restart` keeps the old environment). Then verify:
 
     ```bash
     curl -H "X-API-Key: <generated secret>" http://localhost:8080/api/v1/briefings          # 200
     curl -X POST -H "X-API-Key: <generated secret>" http://localhost:8080/api/v1/briefings/1/share  # 403 (read-only)
     ```
 
-The key must never appear in logs (§14.4). Rotation = replace the env value and restart.
+The key must never appear in logs (§14.4). Rotation = replace the env value, repeat step 3 and check that the old key gets 401.
 
-**Half-configured?** If only one of the two values is set, the feature stays disabled and startup logs a `WARN` naming the missing property (e.g. `povzetkar.api.key-user-email is not set - API-key access stays disabled …`); `X-API-Key` requests then get the normal OIDC login redirect. The key itself is never logged.
+**Half-configured?** If only one of the two values is set, the feature stays disabled and startup logs a `WARN` naming the missing property (e.g. `povzetkar.api.key-user-email is not set - API-key access stays disabled …`); `X-API-Key` requests then get the normal OIDC login redirect (on the MCP endpoint: 401, §14.8). The key itself is never logged.
 
 **Getting the API schema (since POV-207):** `/q/openapi` is no longer served publicly — it lives on the internal management port (§13.2). An agent running on the production host fetches the live contract (including the `apiKey` security scheme) through a container on the Docker network:
 
@@ -1203,7 +1203,7 @@ Alternatively build it from the repo: `./mvnw package -pl backend -DskipTests` w
 
 ### 14.7 Summary Writer: Video Summaries by a Local Script (POV-255, ADR-0016)
 
-Temporary until the MCP server (POV-252). A script on a computer signed in to Claude Code (`scripts/summary_writer.py`)
+A script on a computer signed in to Claude Code (`scripts/summary_writer.py`)
 pulls the videos of its user's topics that wait with a transcript and no summary, writes each summary with the local
 Claude Code CLI (`claude -p`, subscription sign-in) and stores it. Gemini summaries and briefings stay on by default;
 with `GEMINI_SUMMARIES_ENABLED=false` the app makes no Gemini call and the writer alone writes summaries (then also set
@@ -1251,6 +1251,53 @@ and are on the work list after the deploy.
 
 **Rollback:** remove `GEMINI_SUMMARIES_ENABLED=false` / `BRIEFINGS_ENABLED=false` from the env file (or set `true`),
 recreate the app container — no new image. The previous image runs on the same schema.
+
+### 14.8 MCP Server for AI Clients (POV-252, ADR-0017)
+
+AI clients reach the data of the key's user at `https://<your-domain>/api/v1/mcp` (Streamable HTTP) with the read-only
+key of §14.6 in the `X-API-Key` header. No setting of its own: the server is open when that key is configured.
+
+**Tools (all read-only):** `search_videos`, `list_recent_videos`, `get_video_summary`, `get_video_transcript`.
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http --scope user povzetkar https://<your-domain>/api/v1/mcp --header "X-API-Key: <key>"
+claude mcp list
+```
+
+**agy CLI:**
+
+```bash
+agy mcp add --header "X-API-Key: <key>" povzetkar https://<your-domain>/api/v1/mcp
+agy mcp list
+```
+
+A headless `agy -p` cannot ask for permission: without an allow-rule the call is refused. Give the rules for one run with
+`--settings <file>`:
+
+```json
+{"permissions": {"allow": ["mcp(povzetkar/search_videos)", "mcp(povzetkar/list_recent_videos)",
+  "mcp(povzetkar/get_video_summary)", "mcp(povzetkar/get_video_transcript)"]}}
+```
+
+**Claude on the web, Desktop and phone:** add a custom connector with the same URL and the header under *Request headers*.
+That field is a beta and not offered in every account; without it these clients wait for the OAuth sign-in (POV-253).
+Never put the key into the URL: URLs end up in logs.
+
+Both CLIs store the key as plain text in their own configuration file. After a rotation (§14.6) replace it in every
+client.
+
+**Access:** 401 = no key, a wrong key, no key or only one of its two values configured on the server, or a key user that is
+missing or not `ENABLED`; 403 = another identity (browser session, summary
+writer key) or a path below `/api/v1/mcp` (the unused legacy endpoints). After a restart of the app clients go on without
+a new sign-in.
+
+**Long transcripts** are returned whole. Claude Code and agy save a large result to a file and search it there.
+
+**Closing it:** blank `POVZETKAR_API_KEY` in the env file, recreate the app container (§14.6, step 3; a plain `restart` keeps
+the old key) and check that the old key gets 401; this also ends the REST access of §14.6. Rollback is the previous
+image; there is no migration.
 
 ## 18. Account Activation & User Onboarding
 

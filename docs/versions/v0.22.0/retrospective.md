@@ -330,3 +330,23 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 - Backlog Priority 1 stays open for a circuit breaker on the Gemini path, should Gemini summaries be switched on again.
 - The deploy waits for AC 9: the POV-254 prompt comparison run on Claude and the PO's go/no-go
   ([walkthrough](POV-255-walkthrough.md) §1, *Verification*).
+
+### POV-252 — MCP server: Povzetkar data for AI clients
+
+**Why it deviated:** see [walkthrough](POV-252-walkthrough.md) §3.
+
+- The log test passed while the log held a word of the request: the assertion looked for the whole probe text, the parser
+  quotes only its first word. A green "nothing leaks" test needs one look at the real log output.
+
+**Technical findings:**
+
+- `quarkus-mcp-server-http` cannot switch off only its legacy HTTP/SSE endpoints; they need a path policy.
+- Claude Code and agy both save a large tool result to a file and tell the model, so paging long texts is not needed.
+- A Java editor open on the project compiles into the same `target/`: a class it writes with an unresolved type stays there,
+  because Maven sees it as up to date. The symptom is a `NoClassDefFoundError` without a package name.
+- Stopping the `mvn quarkus:dev` task on Windows leaves the application's own Java process running; it locks `target/`.
+
+**Feed-forward:**
+
+- POV-253 (OAuth): `McpPathPolicy` admits only the API-key identity; a new sign-in has to be added there.
+- The POV-255 note that the writer goes with POV-252 no longer holds: the MCP server is read-only (ADR-0017).
