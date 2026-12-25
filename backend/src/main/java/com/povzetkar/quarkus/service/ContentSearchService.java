@@ -32,13 +32,17 @@ import java.util.stream.Collectors;
 /**
  * Semantic search over summaries and transcript passages (POV-243, POV-254): embeds the query once, finds the nearest
  * summaries (A) and the videos with the nearest transcript chunks (B) in the caller's scope, and ranks the union of
- * both by each video's stronger signal. Every hit carries its summary similarity and up to {@value #PASSAGES} passages.
+ * both by the weighted mean of the two signals. Every hit carries its summary similarity and up to {@value #PASSAGES} passages.
  */
 @ApplicationScoped
 public class ContentSearchService {
 
     private static final Logger LOG = Logger.getLogger(ContentSearchService.class);
     static final int PASSAGES = 3;
+    /** Candidates per query: the weighted mean can lift a video that is not among the first hits of either query. */
+    static final int CANDIDATES = 50;
+    /** Weight of the summary; the rest is the nearest passage. Chosen by the POV-254 quality report (ADR-0015). */
+    private static final double SUMMARY_WEIGHT = 0.4;
 
     /** A transcript passage of a hit with its cosine similarity to the query. */
     public record Passage(String text, int startSeconds, double score) {
@@ -76,10 +80,11 @@ public class ContentSearchService {
      */
     public List<Hit> search(String query, ContentScope scope, Summary.SearchFilter filter, int limit) {
         float[] vector = embed(query);
+        int candidateLimit = Math.max(limit, CANDIDATES);
         List<SummaryMatch> summaryMatches = summaryQueryTimer.record(
-                () -> Summary.findMostSimilar(vector, scope, filter, limit));
+                () -> Summary.findMostSimilar(vector, scope, filter, candidateLimit));
         List<VideoMatch> videoMatches = chunkQueryTimer.record(
-                () -> TranscriptChunk.findMostSimilarVideos(vector, scope, filter, limit));
+                () -> TranscriptChunk.findMostSimilarVideos(vector, scope, filter, candidateLimit));
         if (summaryMatches.isEmpty() && videoMatches.isEmpty()) {
             return List.of();
         }
@@ -129,12 +134,12 @@ public class ContentSearchService {
         return hits;
     }
 
-    /** The stronger signal; every candidate has at least one (it was found through it). */
+    /** Weighted mean, or the only signal; every candidate has at least one (it was found through it). */
     private static double rankingScore(Double summaryScore, Double chunkScore) {
         if (summaryScore == null) {
             return chunkScore;
         }
-        return chunkScore == null ? summaryScore : Math.max(summaryScore, chunkScore);
+        return chunkScore == null ? summaryScore : SUMMARY_WEIGHT * summaryScore + (1 - SUMMARY_WEIGHT) * chunkScore;
     }
 
     private float[] embed(String query) {

@@ -291,8 +291,8 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 **Main Flow**:
 1. The caller sends `GET /api/v1/search?q=…`, optionally with `limit` (default 10, at most 50), `publishedFrom`, `publishedTo` (dates, UTC, both inclusive), `topicId` and `sourceId`.
 2. The query is embedded once by the same model as summaries and chunks, with the query template of ADR-0014.
-3. Among the content visible to the caller, the nearest summaries and the videos with the nearest transcript chunks are found (exact comparison, the same scope and filters for both).
-4. The union of both is ranked by each video's stronger signal (`score` = the higher of the summary similarity and the nearest chunk similarity, ties by content item id); a video found only through its transcript is included.
+3. Among the content visible to the caller, the nearest summaries and the videos with the nearest transcript chunks are found, 50 of each (exact comparison, the same scope and filters for both).
+4. The union of both is ranked by `score` = 0.4 x the summary similarity + 0.6 x the nearest chunk similarity, or the only one the video has (ties by content item id); a video found only through its transcript is included.
 5. Each hit carries the content item id, title, URL, author, platform, publication date, duration, the summary overview (null without a summary), `summaryScore` (null without an embedded summary), up to 3 nearest transcript passages (text, start second, a link to that moment, similarity; empty without an embedded chunk) and `score`; the full summary is read from `GET /api/v1/content-items/{id}/summary`.
 **Alternate Flows**:
 - Missing, blank or too long `q`, `limit` out of range, an invalid date or `publishedFrom` after `publishedTo` → 400.
@@ -337,6 +337,7 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 ## 4. Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 1.16    | 2026-12-25 | Povzetkar AI | POV-254: UC-20 steps 3–4 — ranking by the weighted mean of both signals, 50 candidates per query. |
 | 1.15    | 2026-12-25 | Povzetkar AI | POV-252: added UC-22 (Read Collected Content from an AI Client, US-API-003); UC-17 exception for the MCP endpoint. |
 | 1.14    | 2026-12-24 | Povzetkar AI | POV-255: UC-16 steps 3–4 when Gemini summaries or briefings are switched off; UC-17 next to the summary writer key. |
 | 1.13    | 2026-12-23 | Povzetkar AI | POV-254: UC-20 extended to transcript passages (fused ranking, new hit fields); added UC-21 (Periodic Transcript Chunk Embedding & Backfill, US-ING-009). |

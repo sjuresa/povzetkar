@@ -834,7 +834,7 @@ All custom Povzetkar metrics use the `povzetkar_` prefix:
 - `povzetkar_summaries_embedding_missing`: Gauge for summaries without a vector embedding (`summaries.embedding IS NULL`, registered only when `povzetkar.embedding.enabled=true` and updated at startup and on every catch-up run).
 - `povzetkar_embedding_calls_total`: Counter for Ollama `/api/embed` HTTP calls (with `outcome="success|error"` tag).
 - `povzetkar_search_query_seconds`: Timer for the summary query of semantic search (the query embedding is not included); its growth towards 200 ms is the signal to use the HNSW index (ADR-0014).
-- `povzetkar_search_chunk_query_seconds`: Timer for the transcript chunk query of semantic search; its growth towards 200 ms is the signal to add the chunk index and rewrite the query (ADR-0015).
+- `povzetkar_search_chunk_query_seconds`: Timer for the transcript chunk query of semantic search; around 200 ms is the signal to make the query faster (ADR-0015). Reached on 2026-12-25: about 0.44 s with 76,066 chunks; the faster query is in the backlog.
 - `povzetkar_transcripts_chunking_missing`: Gauge for stored transcripts not chunked yet (registered only when `povzetkar.transcript-embedding.enabled=true`, updated at startup and on every run).
 - `povzetkar_transcript_chunks_embedding_missing`: Gauge for transcript chunks without a vector below the attempt limit; reaches 0 after the backfill.
 - `povzetkar_transcript_chunks_embedding_rejected`: Gauge for chunks without a vector after 3 failed attempts (out of the queue; reset: §14.1c).

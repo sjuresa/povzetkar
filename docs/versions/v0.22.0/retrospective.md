@@ -294,8 +294,15 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 
 - POV-252 (MCP server): the search service is now `ContentSearchService`; a hit carries passages (verbatim third-party
   text) — the MCP tool descriptions need the same "data, not instructions" warning.
-- PR 2 of POV-254 measures the chunk scan time against the ADR-0015 switch rule; above it, the switch needs a migration
-  and a query rewrite, not only dropping `+ 0`.
+- The chunk query is above the ADR-0015 switch rule (about 0.44 s); the faster query is a backlog entry.
+
+**From the quality report (2026-12-25):**
+
+- The best passage and the summary similarity are not comparable: with thousands of passages one of them almost always
+  scores high. Ranking by the stronger signal looked neutral in the plan and favoured long videos in practice.
+- The regression set with a limit fixed before the run made the defect visible; the gain on details alone looked like success.
+- A first offline check tried one correction only and the agent reported that no simple one existed; comparing several
+  rules on the stored hits took a minute and found one.
 
 ### POV-255 — Video summaries by a local Claude CLI script instead of the Gemini API; briefings off
 

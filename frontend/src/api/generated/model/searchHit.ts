@@ -33,6 +33,6 @@ export interface SearchHit {
   summaryScore?: number | null;
   /** Up to 3 transcript passages nearest to the query, nearest first; empty when the video has no embedded transcript passage. */
   passages?: SearchPassage[];
-  /** The ranking score: the higher of summaryScore and the best passage score. */
+  /** The ranking score: 0.4 x summaryScore + 0.6 x the best passage score, or the only one of the two that the video has. */
   score?: number;
 }
