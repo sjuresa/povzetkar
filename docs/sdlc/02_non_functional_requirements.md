@@ -1,7 +1,7 @@
 # Non-Functional Requirements (NFR) - Project Povzetkar
 
-**Version:** 2.7
-**Date:** December 25, 2026
+**Version:** 2.8
+**Date:** December 26, 2026
 
 ## 1. Introduction
 
@@ -63,7 +63,7 @@ IDs are stable: an entry is restated, never renumbered.
     timeout or an empty answer once more, then reports the video, which ends `FAILED` at once; errors not caused by the video stop the run
     without touching any video).*
 *   **R-3 (Data Durability):** The database is backed up daily to storage outside the production host. *Status:
-    Target — a requirement on the operator — the repository ships no backup job; automating it is a v1.0 goal
+    Target — a requirement on the operator — the repository ships no backup job; automating it is planned
     ([roadmap](../overview/roadmap.md)).*
 *   **R-4 (Load Spikes):** Ingestion spikes must not crash the system: work is queued and processed as resources become
     available. *Status: Met — without a message queue: orchestration runs in-process as background jobs with a
@@ -109,6 +109,7 @@ IDs are stable: an entry is restated, never renumbered.
 
 | Version | Date | Author | Changes |
 | :--- | :--- | :--- | :--- |
+| 2.8 | December 26, 2026 | Povzetkar AI | R-3: automated backups are planned without a version (POV-257). |
 | 2.7 | December 25, 2026 | Povzetkar AI | R-3 restated as a requirement on the operator (POV-256). |
 | 2.6 | December 25, 2026 | Povzetkar AI | SEC-3: the read-only API key also opens the MCP endpoint (POV-252, ADR-0017). |
 | 2.5 | December 24, 2026 | Povzetkar AI | R-2, SEC-2 and SEC-3: summary writer and its key (POV-255, ADR-0016). |

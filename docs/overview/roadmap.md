@@ -1,6 +1,59 @@
 # Project Povzetkar: Development Roadmap
 
-This document outlines the concrete steps for implementing the features described in the [`specification.md`](specification.md). It breaks down the high-level phases into actionable tasks.
+Where Povzetkar is heading, what is in progress, and what each version delivered. The original long-term vision of October 2025 is
+kept in [`specification.md`](specification.md) as a historical document.
+
+## Direction
+
+Povzetkar is a lasting, searchable archive of spoken content, with a link to the exact moment in the recording. It does the work
+that pays off when it is done once, at capture, or that looks across many videos and over time. Judging, conversation and writing stay with the user and
+their AI client, which reads the archive through the API and the optional MCP server (off without the read-only API key).
+
+Versions are scoped task by task. Only the version in progress has a number; *Next* and *Later* are intentions, without an order or dates.
+
+## v0.23: Verified Summaries & Claims Trial
+
+**Goal:** Measure how far the summaries can be trusted, and find out whether claims can be extracted from the transcripts reliably enough to build trends and comparisons on them.
+**Status:** 🚧 In Progress
+
+### Key Tasks & Implementation Steps:
+
+The next task candidates in their proposed order, not a version plan.
+
+1.  **Verified Summaries:**
+    *   **Judge Study** (POV-258): does an LLM judge find the wrong statements in a summary as reliably as a person?
+    *   **Summary-Writer Defects** (POV-259): three defects around the optional summary writer.
+    *   **Judge in the Pipeline**: marks a weak summary and measures the error rate; only if the study shows that the judge is reliable.
+2.  **Claims Trial** (POV-260): extract subject, stance, quote and time on about 50 hand-checked examples; decides whether a record of claims is worth building.
+3.  **Reliability & Upkeep:**
+    *   **Search Timeout** (POV-261): the first search after the embedding model was unloaded comes close to the timeout.
+    *   **Maven Updates & CI Time Limit** (POV-262): dependency updates without the major versions, a limit for hanging builds, a check of the build environment.
+    *   **Expired Session on the Event Stream** (POV-263): the live job updates answer an expired session with a redirect instead of a 401.
+    *   **Release Metadata Script** (POV-264): Slovenian texts are no longer overwritten with English ones; *Next* and *Later* are read too.
+    *   **GitHub Traffic Statistics** (POV-265): kept beyond GitHub's 14 days.
+
+## Next
+
+*   **Trends across your sources:** which subjects come up more often, where an author is heading, and what connects different topics. Counting
+    subjects does not need the claims trial; the direction of an author does.
+*   **Stance over time:** how an author's view of a subject changes across videos. Depends on the claims trial.
+*   **Alerts:** a message when someone mentions a subject you follow.
+*   **Source material for writing:** quotes checked against the transcript, with time and link, differing views on a subject, and what is new
+    since a given date. The writing itself stays with the AI client.
+*   **Automated database backups** and a tested recovery procedure.
+
+## Later
+
+*   **More sources:** blogs and RSS first, then podcasts.
+*   **Sign-in for AI clients** (POV-253): clients that sign in with OAuth cannot connect to the optional MCP server yet.
+
+## Not planned
+
+*   **In-app chat:** AI clients hold the conversation. It may return if users need it or as a learning project.
+*   **Writing finished texts** (blog posts, social media posts): the AI client does this better, with the user.
+*   **One sentiment label per video** and **a bias score per author:** a single value without a subject says little; *Stance over time* replaces both.
+
+## Delivered
 
 ## v0.5: The Architectural Skeleton
 
@@ -343,77 +396,10 @@ This document outlines the concrete steps for implementing the features describe
 6.  **Backlog:**
     *   **Backlog Cleanup** (POV-244): every entry of the improvement backlog kept, promoted or dropped; a ranked priority list.
 
-## v1.0: Content Enrichment & Production Hardening
-
-> **Forecast, not a commitment** (reviewed in POV-223). Versions are scoped task-first; items below that were
-> delivered earlier are marked *(delivered)*.
-
-**Goal:** Add categories and sentiment to the summaries and conclude the **Production Hardening** series with automated database backups and recovery procedures.
-
-### Key Tasks & Implementation Steps
-
-1.  **Evolve the Persistence Layer:**
-    *   *(delivered in v0.22, POV-242, as `vector(768)`)* Update the `Summary` JPA entity to include the `embedding` field (`vector(1536)`).
-    *   Implement the `Category` and `Sentiment` entities and their relationships with `Summary`.
-    *   *(delivered in v0.22, POV-242; the index exists, the search still uses an exact scan, ADR-0014)* Configure `pgvector` indexing on the `embedding` column for efficient similarity searches.
-
-2.  **Enhance the Processing & Enrichment Service:**
-    *   *(replaced in v0.22, POV-242: a direct call of a local Ollama model, no LangChain4j)* Integrate `LangChain4j` for embedding generation.
-    *   *(delivered in v0.22, POV-242, as a separate background job)* After generating `summary_text`, the service will use the AI Core to create a vector embedding from this text.
-    *   *(delivered in v0.22, POV-242)* The service will then persist the complete `Summary` object, including the embedding, to the database.
-    *   Add steps to perform categorization and sentiment analysis using the AI Core and persist these relationships.
-
-3.  **Build the RAG & Conversational API:** *(no longer planned — POV-243: AI clients hold the conversation and read the data through the API and MCP, POV-252)*
-    *   Create a new Quarkus REST endpoint (e.g., `/api/v1/chat`).
-    *   This endpoint will accept a user's question as a JSON payload.
-    *   The API method will orchestrate the RAG flow using `LangChain4j`:
-        1.  Generate an embedding for the user's question.
-        2.  Query the `summaries` table using a native query with `pgvector` functions (e.g., `<=>` for cosine distance) to find the top N most relevant summaries.
-        3.  Inject the retrieved summaries as context into a new prompt for the LLM.
-        4.  Send the augmented prompt to the LLM and return its final, context-aware answer to the client.
-
-4.  **User Experience Planning for Advanced UI:**
-    *   **ADR for Frontend:** Create an Architectural Decision Record for the choice of frontend framework. *(delivered — ADR-0004, v0.12)*
-    *   **Wireframes:** Develop basic wireframes for the user interface.
-    *   **User Feedback:** Establish a process for gathering user feedback and creating initial user guides.
-
-5.  **Documentation:**
-    *   **API Documentation:** Create and maintain API documentation using the **OpenAPI (Swagger)** standard for the new `/api/v1/chat` endpoint. *(no longer planned — POV-243)*
-    *   **Deployment Guide:** **Expand** the deployment guide to include the setup for the new frontend client and any additional services.
-    *   **Architectural Decision Record (ADR):** Continue to log significant decisions, such as the choice of `LangChain4j` or specific RAG strategies.
-
-## v1.1: Expansion & Advanced Analytics
-
-**Goal:** Broaden the platform's intelligence-gathering capabilities by adding new data sources and analytical features.
-
-### Key Tasks & Implementation Steps
-
-1.  **Implement New Ingestion Services:**
-    *   Create a `WebScraperService` that can extract article text from a given list of blog/news URLs.
-    *   Develop a service for at least one social media platform (e.g., X/Twitter or Reddit) to fetch relevant posts based on keywords or user accounts.
-    *   Ensure all new ingestion services are decoupled from the central processing service (the original vision's message queue does not exist; ingestion today is in-process, `ContentFetchingStrategy`).
-
-2.  **Develop Trend & Pattern Detection:**
-    *   Implement the `Trend` and `TrendSummaries` JPA entities.
-    *   Create a scheduled background task in Quarkus (using `@Scheduled`).
-    *   This task will periodically (e.g., daily) query recent summaries, perform analysis (e.g., keyword frequency, topic modeling) to identify emerging trends, and populate the `trends` table.
-
-3.  **Implement Author Bias Assessment:**
-    *   Implement the `AuthorAssessment` JPA entity.
-    *   Create another scheduled task or integrate it into the trend detection task.
-    *   This logic will analyze the sentiment and topics of a single author's content over time to generate a `bias_score` and a textual `assessment_details`, storing the results in the `author_assessments` table.
-
-4.  **Production Quality Testing:**
-    *   **Performance Testing:** Conduct initial load tests on the RAG API to identify performance bottlenecks.
-    *   **E2E UI Test Automation:** Introduce a framework (e.g., Playwright) for end-to-end testing of critical user flows. *(delivered — Playwright since v0.12, run in CI)*
-
-## v1.2: Content Creation & Refinement
-
-*(Details to be added as Phase 3 nears completion)*
-
 ## Revision History
 | Version | Date               | Author       | Changes                                                                                                                                                                  |
 |---------|--------------------|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 4.13    | 2026-12-26         | Povzetkar AI | POV-257: rebuilt around the current direction — Direction, v0.23 `🚧 In Progress`, Next, Later and Not planned come first, the delivered versions follow unchanged. The forecast sections v1.0–v1.2 are removed: categories stay a future requirement (US-REP-002), backups, trends and new sources move to Next and Later, sentiment, bias scores and content creation are no longer planned. |
 | 4.12    | 2026-12-25         | Povzetkar AI | v0.22 rewritten to actual delivery, retitled and marked `✅ Completed` (POV-256): POV-248, POV-249, POV-250, POV-251 and POV-255 added; the v1.0 items that v0.22 delivered or replaced are marked, its title and goal follow what is left; no next-version section is added (candidates are not a forecast). |
 | 4.11    | 2026-12-25         | Povzetkar AI | POV-252: the MCP server added to the v0.22 RAG section. |
 | 4.10    | 2026-12-23         | Povzetkar AI | POV-254: v0.22 RAG section gets transcript passages (search over summaries and passages); POV-252 after it. |

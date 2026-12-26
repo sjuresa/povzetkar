@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- (POV-257) **The landing page and the roadmap dialog show the current plans**: trends across your channels, alerts when a subject is mentioned, and blogs and podcasts as further sources; answers to questions in the app and social media posts are no longer announced.
+
+### Documentation
+
+- (POV-257) **Roadmap rebuilt around the current direction**: a searchable archive of spoken content with links to the moment. The version in progress, *Next*, *Later* and *Not planned* come first, without version numbers for later work; the forecast sections v1.0–v1.2 are removed and the requirements that followed them are deferred. The rules for opening a version are settled in the checklist — see the [walkthrough](docs/versions/v0.23.0/POV-257-walkthrough.md).
+
 ## [0.22.0] - 2026-12-25
 
 ### Summary
