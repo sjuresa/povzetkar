@@ -450,12 +450,12 @@
       "title": "Coming soon",
       "intro": "Povzetkar is growing. Here's what's planned:",
       "planned": "Planned",
-      "item1_title": "Ask your briefings",
-      "item1_desc": "Ask a question and get an answer from your channels' content — with sources.",
-      "item2_title": "Beyond YouTube",
-      "item2_desc": "Web articles and social posts in the same briefing.",
-      "item3_title": "Trends across your channels",
-      "item3_desc": "Spot the themes gaining momentum before they make the headlines."
+      "item1_title": "Trends across your channels",
+      "item1_desc": "Spot the themes gaining momentum before they make the headlines.",
+      "item2_title": "Alerts on what matters",
+      "item2_desc": "Get a message when someone mentions a subject you follow.",
+      "item3_title": "Beyond YouTube",
+      "item3_desc": "Blogs first, then podcasts, next to your channels."
     },
     "final": {
       "title": "Join early access.",
@@ -546,16 +546,16 @@
     ],
     "roadmap_phases": [
       {
-        "title": "v1.0: Content Enrichment & Production Hardening",
-        "desc": "Add categories and sentiment to the summaries and conclude the **Production Hardening** series with automated database backups and recovery procedures."
+        "title": "v0.23: Verified Summaries & Claims Trial",
+        "desc": "Measure how far the summaries can be trusted, and find out whether claims can be extracted from the transcripts reliably enough to build trends and comparisons on them."
       },
       {
-        "title": "v1.1: Expansion & Advanced Analytics",
-        "desc": "Broaden the platform's intelligence-gathering capabilities by adding new data sources and analytical features."
+        "title": "Next: Trends, Stance over Time & Alerts",
+        "desc": "Trends across your sources, how an author's view of a subject changes, alerts when a subject is mentioned, checked quotes as source material for writing, and automated database backups."
       },
       {
-        "title": "v1.2: Content Creation & Refinement",
-        "desc": ""
+        "title": "Later: More Sources & Sign-in for AI Clients",
+        "desc": "Blogs and RSS first, then podcasts; AI clients that sign in with OAuth can connect."
       }
     ],
     "changelog": {
