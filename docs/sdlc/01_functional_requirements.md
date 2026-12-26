@@ -4,6 +4,7 @@
 
 | Version | Date             | Author       | Changes                                                                                         |
 |---------|------------------|--------------|-------------------------------------------------------------------------------------------------|
+| 1.14    | December 26, 2026 | Povzetkar AI | POV-257: US-REP-001, US-REP-005, US-CRT-001 and US-CRT-002 `(Future)` → `(Deferred)`, following the roadmap; the User role names the access from AI clients instead of a future chat. |
 | 1.13    | December 24, 2026 | Povzetkar AI | POV-252: minted US-API-003 (MCP server for AI clients), `(Planned)` → `(Implemented)`. |
 | 1.12    | December 23, 2026 | Povzetkar AI | POV-254: US-ING-009 `(Future)` → `(Planned)` → `(Implemented)`, narrowed to transcripts (no other non-summary content exists); US-API-002 note on transcript passages. |
 | 1.11    | December 19, 2026 | Povzetkar AI | POV-243: minted US-API-002 (semantic search for AI clients); US-RAG-001…004 `(Deferred)` — the in-app chat is no longer planned. |
@@ -25,7 +26,7 @@ This document outlines the functional requirements for Project Povzetkar. It des
 
 ## 2. User Roles
 
-*   **User/Consumer:** The primary user who consumes the generated intelligence: manages their own topics and YouTube channels and reads the daily briefings in the web application (React SPA). In the future, this role may interact with a conversational interface.
+*   **User/Consumer:** The primary user who consumes the generated intelligence: manages their own topics and YouTube channels and reads the daily briefings in the web application (React SPA). The collected content can also be read from an AI client (US-API-002, US-API-003); an in-app chat is deferred (§3.3).
 *   **Administrator:** The user responsible for operating the system: approves and manages user accounts, monitors and restarts background jobs, and manages content items across all users.
 
 ## 3. User Stories
@@ -46,11 +47,11 @@ This section breaks down the system's functionality into user-centric stories. I
 
 ### 3.2. Analysis & Reporting
 
-*   **US-REP-001** (Future) **As a System, I want to** analyze the sentiment (positive, negative, neutral) of each piece of content.
+*   **US-REP-001** (Deferred) **As a System, I want to** analyze the sentiment (positive, negative, neutral) of each piece of content. *(No longer planned — POV-257: a label without a subject says little; stance on a subject over time replaces it.)*
 *   **US-REP-002** (Future) **As a System, I want to** automatically categorize each summary based on a predefined taxonomy.
 *   **US-REP-003** (Implemented) **As a User, I want to** view a daily aggregated report (briefing) that includes a meta-summary of all individual summaries from that period.
 *   **US-REP-004** (Future) **As a User, I want to** see emerging trends and patterns identified from the content within a specific time frame.
-*   **US-REP-005** (Future) **As a User, I want to** view an assessment of a content source's potential bias based on its historical content.
+*   **US-REP-005** (Deferred) **As a User, I want to** view an assessment of a content source's potential bias based on its historical content. *(No longer planned — POV-257: stance on a subject over time replaces a single score.)*
 
 ### 3.3. Conversational Interface (RAG)
 
@@ -63,8 +64,8 @@ This section breaks down the system's functionality into user-centric stories. I
 
 ### 3.4. Content Creation
 
-*   **US-CRT-001** (Future) **As a User, I want to** select a topic or a report and have the system generate a draft for a blog post.
-*   **US-CRT-002** (Future) **As a User, I want to** generate a series of social media posts (e.g., for X/Twitter) based on a specific summary or trend.
+*   **US-CRT-001** (Deferred) **As a User, I want to** select a topic or a report and have the system generate a draft for a blog post. *(No longer planned — POV-257: the AI client writes; Povzetkar supplies the source material.)*
+*   **US-CRT-002** (Deferred) **As a User, I want to** generate a series of social media posts (e.g., for X/Twitter) based on a specific summary or trend. *(No longer planned — POV-257: as US-CRT-001.)*
 
 ### 3.5. User Interface & Management
 

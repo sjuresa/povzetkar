@@ -11,7 +11,7 @@ Final Behavioral Verification runs after all code modifications in the approved 
    - Changes uncommitted: `git stash -u`, run the suite on the base state, `git stash pop`.
    - Changes committed (e.g., during the PR review loop): check out the base branch, run, return to the task branch.
    - Task-introduced failures must be fixed before proceeding. Pre-existing failures must be fixed or explicitly escalated to the user.
-3. **Gate:** proposing a commit message before the full suite passes is forbidden. After any PR-review-loop fix, the full suite runs again before a follow-up commit.
+3. **Gate:** proposing a commit message before the full suite passes is forbidden. One exception: a version's start commit (version fields only, checklist 1.1), whose suites CI runs on the push. After any PR-review-loop fix, the full suite runs again before a follow-up commit.
 
 ## Pre-deploy Verification
 

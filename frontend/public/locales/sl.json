@@ -456,12 +456,12 @@
       "title": "Kmalu",
       "intro": "Povzetkar raste. To pripravljamo:",
       "planned": "Načrtovano",
-      "item1_title": "Vprašaj svoje preglede",
-      "item1_desc": "Postavi vprašanje in dobi odgovor iz vsebine svojih kanalov — z viri.",
-      "item2_title": "Več kot YouTube",
-      "item2_desc": "Spletni članki in objave z družbenih omrežij v istem pregledu.",
-      "item3_title": "Trendi na tvojih kanalih",
-      "item3_desc": "Opazi, katere teme se krepijo, preden postanejo glavna novica."
+      "item1_title": "Trendi na tvojih kanalih",
+      "item1_desc": "Opazi, katere teme se krepijo, preden postanejo glavna novica.",
+      "item2_title": "Opozorila o tem, kar te zanima",
+      "item2_desc": "Izvedi, ko kdo omeni temo, ki jo spremljaš.",
+      "item3_title": "Več kot YouTube",
+      "item3_desc": "Najprej blogi, nato podcasti, ob tvojih kanalih."
     },
     "final": {
       "title": "Pridruži se zgodnjemu dostopu.",
@@ -552,16 +552,16 @@
     ],
     "roadmap_phases": [
       {
-        "title": "v1.0: Obogatitev vsebin in utrjevanje produkcije",
-        "desc": "Kategorije in ocena naklonjenosti pri povzetkih ter zaključek serije **Utrjevanja produkcije** s samodejnimi varnostnimi kopijami baz in postopki okrevanja."
+        "title": "v0.23: Preverjeni povzetki in poskus s trditvami",
+        "desc": "Izmeriti, koliko lahko povzetkom zaupamo, in ugotoviti, ali je trditve iz prepisov mogoče izluščiti dovolj zanesljivo, da na njih gradimo trende in primerjave."
       },
       {
-        "title": "v1.1: Širitev in napredna analitika",
-        "desc": "Razširitev platforminih sposobnosti zbiranja in sestavljanja informacij z dodajanjem novih podatkovnih virov in analitičnih funkcij."
+        "title": "Naslednje: trendi, stališča skozi čas in opozorila",
+        "desc": "Trendi v tvojih virih, spreminjanje avtorjevega pogleda na izbrano temo, opozorila ob omembi teme, preverjeni citati kot gradivo za pisanje in samodejne varnostne kopije baze."
       },
       {
-        "title": "v1.2: Ustvarjanje in izpopolnjevanje vsebin",
-        "desc": ""
+        "title": "Pozneje: več virov in prijava za odjemalce AI",
+        "desc": "Najprej blogi in RSS, nato podcasti; povežejo se lahko tudi odjemalci AI, ki se prijavijo z OAuth."
       }
     ],
     "changelog": {

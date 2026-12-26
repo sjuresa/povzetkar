@@ -1,6 +1,6 @@
 # The Povzetkar Methodology
 
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-26
 **Status:** Active
 
 ## 1. Core Philosophy
@@ -54,7 +54,7 @@ Our lifecycle is divided into four distinct phases. The **Task** is the primary 
 
 *Goal: Open the branch, register the version, create the version hub, and consume the previous version's retrospective.*
 
-1.  **Create Branch:** Create the new version branch (e.g., `v0.18.0`) from `main` and update version numbers.
+1.  **Create Branch:** Create the new version branch (e.g., `v0.18.0`) from `main` and update version numbers. This start commit goes directly on the branch before its first push; checklist 1.1 has the rule and the checks before the push.
 2.  **Create Milestone:** The User registers the version as a Fix-version value in YouTrack.
 3.  **Roadmap Entry:** Add the version to `docs/overview/roadmap.md` as in-progress.
 4.  **Create Version Hub:** Create `docs/versions/vX.Y.Z/version.md` (status, task list table, empty Carry-Forward Review section) and the version retrospective `retrospective.md` (empty Task Notes).

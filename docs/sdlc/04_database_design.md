@@ -46,8 +46,8 @@ migrated database by `scripts/qa/gen-er-diagram.py` and checked in CI, so it can
   `orchestration_locks` prevents overlapping runs; `idempotent_requests` stores idempotency keys with the
   response returned for them; `api_key_usage`, `transcript_provider_quota_usage` and `audit_log` record usage and requests.
 - **Tables not used by the code yet.** `trends`, `trend_summaries`, `sentiments`, `summary_sentiments`,
-  `categories`, `summary_categories` and `content_source_assessments` exist since V1 for planned analysis features;
-  no code reads or writes them.
+  `categories`, `summary_categories` and `content_source_assessments` were created in V1 for
+  analysis features that are not built; no code reads or writes them.
 
 ## 4. Source of Truth
 
@@ -61,6 +61,7 @@ migrated database by `scripts/qa/gen-er-diagram.py` and checked in CI, so it can
 
 | Version | Date               | Author       | Changes                                                                                                                                                     |
 |---------|--------------------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 2.4     | December 26, 2026  | Povzetkar AI | POV-257 (no schema change): the unused analysis tables are no longer described as planned features. |
 | 2.3     | December 24, 2026  | Povzetkar AI | POV-255 (ADR-0016, no schema change): the waiting state of the summary writer. |
 | 2.2     | December 23, 2026  | Povzetkar AI | POV-254 (V40, ADR-0015): `transcript_chunks` (passages with time span, text, `vector(768)` embedding, attempt counter; cascade with the item) and `content_items.transcript_chunked_at` with partial queue indexes; ER diagram regenerated. |
 | 2.1     | December 17, 2026  | Povzetkar AI | POV-242 (V39, ADR-0014): `summaries.embedding` resized to `vector(768)` with HNSW cosine-distance index (`idx_summaries_embedding_hnsw`) and partial catch-up index (`idx_summaries_embedding_missing`); ER diagram regenerated. |
