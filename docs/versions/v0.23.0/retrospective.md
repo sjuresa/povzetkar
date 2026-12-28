@@ -71,3 +71,23 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 
 - A rule about retries or skipping is checked against two failures in a row before it is proposed.
 - What a program shows on the screen is checked once with the real dependency.
+
+### POV-260 — Study of claims extracted from transcripts
+
+**Why it deviated:** the facts are in the [walkthrough](POV-260-walkthrough.md) §4 and §5.
+
+- The issue asked for hand-checked examples; the product owner did not want to rate, so two models and a script did.
+- The definition counted on "well under 50" transcripts with speaker names; only 8 were usable, seen at planning.
+
+**Technical findings:**
+
+- About 40 % of the transcripts carry `>>`, usually a change of speaker; the earlier finding "mostly no labels" had counted
+  names only.
+- `claude_cli` answers an unknown error with `CALL_ERROR` since POV-259; the POV-258 study script does not know it.
+
+**Feed-forward:**
+
+- A record of claims checks each quote and time by script and treats `mixed` and `neutral` as "stance not determined".
+- Its first version needs a spot check by a person: the go rests on the agreement of models, and crypto alone would not have met it.
+- A decision rule for a sample of several groups says beforehand whether each group has to meet it.
+- Check how much reference data exists before the definition promises a measure on it.
