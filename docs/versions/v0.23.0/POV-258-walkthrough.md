@@ -20,7 +20,9 @@ definition the outcome is not known (§2).
 - **Hand labels:** the flags were grouped without judge names; the product owner confirmed or rejected each group against
   the transcript.
 - **Go rule per judge:** at least 70 % of its flags other than those on planted errors confirmed, at least 70 % of all
-  confirmed errors found, at least 80 % of the planted errors found. Go needs one Claude judge to pass; the Antigravity judges are a comparison only (ADR-0016).
+  confirmed errors other than the planted ones found, at least 80 % of the planted errors found. Go needs one Claude judge
+  to pass. The Antigravity judges are a comparison only and cannot give go: that CLI's terms forbid using it as a model
+  proxy (ADR-0016), so it cannot serve the pipeline.
 
 The study scripts, data, labels and the computed tables are in the private operations repository.
 
@@ -29,7 +31,7 @@ The study scripts, data, labels and the computed tables are in the private opera
 243 flags fell into 103 groups: 30 on planted errors and 73 others. The product owner labelled **32 of the 73**: 1 confirmed,
 31 rejected. A range below covers every possible label of the groups left open.
 
-| Judge | Confirmed share of its non-planted flags (>= 70 %) | Share of all confirmed errors (>= 70 %) | Planted found (>= 80 %) | Passes |
+| Judge | Confirmed share of its non-planted flags (>= 70 %) | Share of all confirmed non-planted errors (>= 70 %) | Planted found (>= 80 %) | Passes |
 | --- | --- | --- | --- | --- |
 | `claude-sonnet-5-6` | 8 % (1/13) to 15 % (2/13) | 2 % (1/41) to 100 % (2/2) | 100 % (30/30) | no |
 | `claude-opus-5-6` | 0 % (0/10) to 10 % (1/10) | 0 % (0/41) to 50 % (1/2) | 100 % (30/30) | no |
