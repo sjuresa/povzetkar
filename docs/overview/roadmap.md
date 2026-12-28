@@ -24,7 +24,7 @@ The next task candidates in their proposed order, not a version plan.
     *   ✅ **Judge Study** (POV-258): does an LLM judge find the wrong statements in a summary as reliably as a person? Result: no-go, on flags judged by meaning ([walkthrough](../versions/v0.23.0/POV-258-walkthrough.md)).
     *   ✅ **Summary-Writer Defects** (POV-259): three defects around the optional summary writer, a notification for failed videos and stopped runs.
     *   **Judge in the Pipeline**: not built — it depended on the study showing that a judge is reliable.
-2.  **Claims Trial** (POV-260): extract subject, stance, quote and time on about 50 hand-checked examples; decides whether a record of claims is worth building.
+2.  ✅ **Claims Trial** (POV-260): can subject, stance, quote and time be extracted from the transcripts? Result: conditional go, without a check by hand; who speaks is not reliable in videos with several speakers ([walkthrough](../versions/v0.23.0/POV-260-walkthrough.md)).
 3.  **Reliability & Upkeep:**
     *   **Search Timeout** (POV-261): the first search after the embedding model was unloaded comes close to the timeout.
     *   **Maven Updates & CI Time Limit** (POV-262): dependency updates without the major versions, a limit for hanging builds, a check of the build environment.
@@ -35,8 +35,10 @@ The next task candidates in their proposed order, not a version plan.
 ## Next
 
 *   **Trends across your sources:** which subjects come up more often, where an author is heading, and what connects different topics. Counting
-    subjects does not need the claims trial; the direction of an author does.
-*   **Stance over time:** how an author's view of a subject changes across videos. Depends on the claims trial.
+    subjects needs no record of claims; the direction of an author does, and the claims trial allows one (see *Stance over time*).
+*   **Stance over time:** how an author's view of a subject changes across videos. The claims trial allows a record of claims whose
+    first version needs a spot check by a person. In a video with several speakers only the channel is known, not who made a claim, so an
+    author's view can be followed only where the author speaks alone.
 *   **Alerts:** a message when someone mentions a subject you follow.
 *   **Source material for writing:** quotes checked against the transcript, with time and link, differing views on a subject, and what is new
     since a given date. The writing itself stays with the AI client.
@@ -399,6 +401,7 @@ The next task candidates in their proposed order, not a version plan.
 ## Revision History
 | Version | Date               | Author       | Changes                                                                                                                                                                  |
 |---------|--------------------|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 4.15    | 2026-12-28         | Povzetkar AI | POV-260: the claims trial is done with the result conditional go; *Trends across your sources* and *Stance over time* under Next follow it. |
 | 4.14    | 2026-12-28         | Povzetkar AI | POV-258: the judge study is done with the result no-go; the judge in the pipeline is not built. |
 | 4.13    | 2026-12-26         | Povzetkar AI | POV-257: rebuilt around the current direction — Direction, v0.23 `🚧 In Progress`, Next, Later and Not planned come first, the delivered versions follow unchanged. The forecast sections v1.0–v1.2 are removed: categories stay a future requirement (US-REP-002), backups, trends and new sources move to Next and Later, sentiment, bias scores and content creation are no longer planned. |
 | 4.12    | 2026-12-25         | Povzetkar AI | v0.22 rewritten to actual delivery, retitled and marked `✅ Completed` (POV-256): POV-248, POV-249, POV-250, POV-251 and POV-255 added; the v1.0 items that v0.22 delivered or replaced are marked, its title and goal follow what is left; no next-version section is added (candidates are not a forecast). |
