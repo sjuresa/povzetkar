@@ -420,6 +420,35 @@ class YouTubeSummarizationStrategyTest {
         }
     }
 
+    /** POV-259: the run took a writer-failed video, and the writer reported it anew since; the new FAILED stands. */
+    @Test
+    void geminiFailsAfterTheWriterReportedAWriterFailedVideoAnew_videoStaysFailed() {
+        try (MockedStatic<QuarkusTransaction> tx = mockStatic(QuarkusTransaction.class);
+             MockedStatic<JobExecutionAudit> audit = mockStatic(JobExecutionAudit.class)) {
+            PanacheMock.mock(Summary.class);
+            PanacheMock.mock(ContentItem.class);
+            Mockito.when(Summary.findByContentId(1L)).thenReturn(null);
+            Content content = mock(Content.class);
+            when(contentCreationService.createContentForVideo(eq(mockVideo), any(ProcessingContext.class))).thenReturn(content);
+            when(videoSummaryService.generateContent(eq(mockClient), eq(content), anyString(), anyString(), anyString()))
+                    .thenThrow(new ApiException(503, "unavailable", null));
+            mockVideo.processingStatus = ProcessingStatus.FAILED;
+            mockVideo.errorCode = ContentProcessingError.SUMMARY_WRITER_FAILED.name();
+            YouTubeVideo stored = new YouTubeVideo();
+            stored.id = 1L;
+            stored.version = mockVideo.version + 2;
+            stored.processingStatus = ProcessingStatus.FAILED;
+            stored.errorCode = ContentProcessingError.SUMMARY_WRITER_FAILED.name();
+            Mockito.when(ContentItem.findById(1L)).thenReturn(stored);
+            mockTransactions(tx);
+
+            assertFalse(strategy.summarize(mockClient, mockVideo, mockOrchestrationDate, ProcessingContext.manualItem()));
+
+            assertEquals(ProcessingStatus.FAILED, stored.processingStatus);
+            assertEquals(ContentProcessingError.SUMMARY_WRITER_FAILED.name(), stored.errorCode);
+        }
+    }
+
     /** POV-255: the writer reported the video FAILED while the Gemini call was in flight; its FAILED stands. */
     @Test
     void geminiFailsAfterTheWriterReportedTheVideo_videoStaysFailed() {

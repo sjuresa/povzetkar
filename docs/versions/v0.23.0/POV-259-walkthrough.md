@@ -46,6 +46,10 @@ video that is only in disabled topics leaves it waiting when Gemini summaries ar
   video and its Gemini call was overwritten; videos marked `FAILED` were announced only when a run ended normally;
   three texts were inaccurate. Logged in the backlog: a cut-off API response is not caught (older than this task).
   Kept: no cap on videos marked by the probe in one run (the known limit below).
+- **PR review:** fixed — a manual run that started from a writer's `FAILED` also replaced a newer one reported during
+  its Gemini call (now told apart by the row version); an error before the run started, such as a missing lock
+  directory, showed no notification. Kept: the CLI's error line is stored as the failure reason; a notification lost
+  with the response or the process is not replayed (the video and the log keep the fact).
 
 ## 4. Traceability
 

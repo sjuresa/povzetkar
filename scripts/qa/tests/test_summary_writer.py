@@ -381,6 +381,15 @@ class NotificationTest(unittest.TestCase):
         self.assertNotIn("secret text", self.shown[0])
         self.assertTrue(self.marker.exists())
 
+    def test_an_error_before_the_run_starts_is_shown_and_raised(self):
+        def broken(path):
+            raise FileNotFoundError("no such directory")
+
+        with unittest.mock.patch.object(summary_writer, "acquire_lock", broken):
+            with self.assertRaises(FileNotFoundError):
+                self.run_main()
+        self.assertEqual(len(self.shown), 1)
+
     def test_missing_configuration_is_shown(self):
         with unittest.mock.patch.dict(os.environ, {"POVZETKAR_SUMMARY_WRITER_KEY": ""}):
             self.assertEqual(self.run_main(), 4)

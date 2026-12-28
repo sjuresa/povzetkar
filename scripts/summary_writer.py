@@ -291,7 +291,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--lock-file", type=Path, default=DEFAULT_LOCK)
     args = parser.parse_args(argv)
     marker = Path(f"{args.lock_file}.stopped")
+    try:
+        return _run(args, marker)
+    except Exception:
+        _report(marker, None)
+        raise
 
+
+def _run(args: argparse.Namespace, marker: Path) -> int:
     base_url = os.environ.get("POVZETKAR_SUMMARY_WRITER_URL", "").strip()
     key = os.environ.get("POVZETKAR_SUMMARY_WRITER_KEY", "").strip()
     problem = None
@@ -323,9 +330,6 @@ def main(argv: list[str] | None = None) -> int:
               f" exit {code}")
         _report(marker, code)
         return code
-    except Exception:
-        _report(marker, None)
-        raise
     finally:
         release_lock(lock)
 
