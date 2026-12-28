@@ -36,8 +36,9 @@ The next task candidates in their proposed order, not a version plan.
 
 *   **Trends across your sources:** which subjects come up more often, where an author is heading, and what connects different topics. Counting
     subjects needs no record of claims; the direction of an author does, and the claims trial allows one (see *Stance over time*).
-*   **Stance over time:** how an author's view of a subject changes across videos. The claims trial allows a record of claims, by channel rather than by
-    speaker; its first version needs a spot check by a person.
+*   **Stance over time:** how an author's view of a subject changes across videos. The claims trial allows a record of claims whose
+    first version needs a spot check by a person. In a video with several speakers only the channel is known, not who made a claim, so an
+    author's view can be followed only where the author speaks alone.
 *   **Alerts:** a message when someone mentions a subject you follow.
 *   **Source material for writing:** quotes checked against the transcript, with time and link, differing views on a subject, and what is new
     since a given date. The writing itself stays with the AI client.
