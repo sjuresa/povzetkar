@@ -11,6 +11,7 @@
 | Task | Walkthrough |
 | --- | --- |
 | POV-257 — v0.23.0 Version Initialisation | [walkthrough](POV-257-walkthrough.md) |
+| POV-258 — Study of an LLM judge of the summaries (no-go) | [walkthrough](POV-258-walkthrough.md) |
 
 ## Carry-Forward Review
 
