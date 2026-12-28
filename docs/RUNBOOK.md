@@ -1204,7 +1204,7 @@ Alternatively build it from the repo: `./mvnw package -pl backend -DskipTests` w
 ### 14.7 Summary Writer: Video Summaries by a Local Script (POV-255, ADR-0016)
 
 Optional and off by default. A script on a computer signed in to Claude Code (`scripts/summary_writer.py`)
-pulls the videos of its user's topics that wait with a transcript and no summary, writes each summary with the local
+pulls the videos of its user's enabled topics that wait with a transcript and no summary, writes each summary with the local
 Claude Code CLI (`claude -p`, subscription sign-in) and stores it. Gemini summaries and briefings stay on by default;
 with `GEMINI_SUMMARIES_ENABLED=false` the app makes no Gemini call and the writer alone writes summaries (then also set
 `BRIEFINGS_ENABLED=false`: briefings call Gemini). With both on, the writer also takes videos Gemini is working on or
@@ -1215,7 +1215,7 @@ left `RETRY_LATER`; the first stored summary wins (ADR-0016).
 | `povzetkar.gemini.summaries.enabled` | `GEMINI_SUMMARIES_ENABLED` | `true` | `false` = no Gemini call; a video with a transcript waits for the writer. |
 | `povzetkar.briefings.enabled` | `BRIEFINGS_ENABLED` | `true` | `false` = no briefings; every briefing-only trigger answers 409 `BRIEFINGS_DISABLED`. |
 | `povzetkar.summary-writer.key` | `POVZETKAR_SUMMARY_WRITER_KEY` | blank (off) | Secret of the `X-Summary-Writer-Key` header (`openssl rand -hex 32`). |
-| `povzetkar.summary-writer.key-user-email` | `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` | blank (off) | Existing `ENABLED` user the key acts as; only videos of this user's topics are listed. |
+| `povzetkar.summary-writer.key-user-email` | `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` | blank (off) | Existing `ENABLED` user the key acts as; only videos of this user's enabled topics are listed. |
 | `povzetkar.summary-writer.max-batch` | — | `20` | Largest page of the work list. |
 | `transcript.threshold.minutes` | `TRANSCRIPT_THRESHOLD_MINUTES` | `3` | Shorter videos get no transcript. With Gemini summaries off set it no higher than `povzetkar.content.video.min-duration` in whole minutes (`2` for the default 150 s), so that every stored video gets one: nothing then summarises a video from its URL. |
 
@@ -1235,10 +1235,19 @@ video becomes `FAILED` with `SUMMARY_WRITER_FAILED` and the reason; same 409/404
 **Running the script:** `python scripts/summary_writer.py [--limit 10] [--max-videos N] [--timeout 900]` with
 `POVZETKAR_SUMMARY_WRITER_URL` (API base, ending in `/api/v1`; `https`, plain `http` only for localhost) and `POVZETKAR_SUMMARY_WRITER_KEY` set;
 `SUMMARY_WRITER_MODEL` optionally picks the CLI model. One instance at a time (an OS lock on a file in the temp directory,
-released when the process ends, also after a crash or a shutdown). Exit codes: 0 done or another instance running, 2 stopped by the CLI (usage limit, sign-in,
-unknown output — the next run retries), 3 API error, 4 configuration missing. A timeout or an empty answer is tried
-once more in the same run before the video is reported; a prompt that is too long, or a summary the API refuses
-(400), is reported at once; a 404 or 409 on store means the video no longer waits. The log names videos by id only.
+released when the process ends, also after a crash or a shutdown). Exit codes: 0 done or another instance running, 2 stopped by the CLI (no CLI
+found, or an error that the probe below confirms — usage limit, sign-in; the next run retries), 3 API error, 4
+configuration missing. A timeout, an empty answer or another CLI error is tried once more in the same run. A video with a
+timeout or an empty answer twice is then reported; after another error twice the script first sends a short fixed prompt
+(one extra CLI call) and reports the video only if it is answered. A prompt that is too long, or a summary the API
+refuses (400), is reported at once; a 404 or 409 on store or on the report means the video no longer waits and nothing
+changes. The log names videos by id only.
+
+**On Windows** the script shows a notification for each video it reports `FAILED` (by id, at once), and when a run stops
+with an error — only the first time until a run ends with 0 again (a marker file `<lock file>.stopped` remembers that it
+was shown; one that PowerShell could not show is tried again in the next run; one Windows itself suppresses counts as shown). It
+also titles its console window after the video it works on. Elsewhere neither happens. A scheduled task has to run in
+the signed-in user's session for the notification to appear.
 How often it runs (by hand, a scheduler) is up to the installation.
 
 **Watching it:** `povzetkar_summaries_awaiting` and `povzetkar_summaries_awaiting_oldest_age_seconds` (from the item's

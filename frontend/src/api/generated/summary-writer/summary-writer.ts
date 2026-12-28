@@ -107,7 +107,7 @@ export const getGetApiV1SummaryWriterVideosUrl = (params?: GetApiV1SummaryWriter
 }
 
 /**
- * Videos of the key user's topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.
+ * Videos of the key user's enabled topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.
  * @summary Videos waiting for a summary
  */
 export const getApiV1SummaryWriterVideos = async (params?: GetApiV1SummaryWriterVideosParams, options?: Parameters<typeof customInstance>[1]): Promise<getApiV1SummaryWriterVideosResponse> => {
@@ -155,7 +155,7 @@ export type GetApiV1SummaryWriterVideosQueryError = void
 
 
 /**
- * Videos of the key user's topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.
+ * Videos of the key user's enabled topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.
  * @summary Videos waiting for a summary
  */
 export function useGetApiV1SummaryWriterVideos<TData = Awaited<ReturnType<typeof getApiV1SummaryWriterVideos>>, TError = void>(
@@ -169,7 +169,7 @@ export function useGetApiV1SummaryWriterVideos<TData = Awaited<ReturnType<typeof
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Videos of the key user's topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.
+ * Videos of the key user's enabled topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.
  * @summary Videos waiting for a summary
  */
 export function useGetApiV1SummaryWriterVideos<TData = Awaited<ReturnType<typeof getApiV1SummaryWriterVideos>>, TError = void>(
@@ -183,7 +183,7 @@ export function useGetApiV1SummaryWriterVideos<TData = Awaited<ReturnType<typeof
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Videos of the key user's topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.
+ * Videos of the key user's enabled topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.
  * @summary Videos waiting for a summary
  */
 export function useGetApiV1SummaryWriterVideos<TData = Awaited<ReturnType<typeof getApiV1SummaryWriterVideos>>, TError = void>(
@@ -191,7 +191,7 @@ export function useGetApiV1SummaryWriterVideos<TData = Awaited<ReturnType<typeof
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Videos of the key user's topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.
+ * Videos of the key user's enabled topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.
  * @summary Videos waiting for a summary
  */
 export function useGetApiV1SummaryWriterVideos<TData = Awaited<ReturnType<typeof getApiV1SummaryWriterVideos>>, TError = void>(

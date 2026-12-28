@@ -22,7 +22,7 @@ The next task candidates in their proposed order, not a version plan.
 
 1.  **Verified Summaries:**
     *   ✅ **Judge Study** (POV-258): does an LLM judge find the wrong statements in a summary as reliably as a person? Result: no-go, on flags judged by meaning ([walkthrough](../versions/v0.23.0/POV-258-walkthrough.md)).
-    *   **Summary-Writer Defects** (POV-259): three defects around the optional summary writer.
+    *   ✅ **Summary-Writer Defects** (POV-259): three defects around the optional summary writer, a notification for failed videos and stopped runs.
     *   **Judge in the Pipeline**: not built — it depended on the study showing that a judge is reliable.
 2.  **Claims Trial** (POV-260): extract subject, stance, quote and time on about 50 hand-checked examples; decides whether a record of claims is worth building.
 3.  **Reliability & Upkeep:**

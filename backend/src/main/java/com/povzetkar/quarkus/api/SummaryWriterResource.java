@@ -59,7 +59,7 @@ public class SummaryWriterResource {
     @GET
     @Path("/videos")
     @Operation(summary = "Videos waiting for a summary",
-            description = "Videos of the key user's topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.")
+            description = "Videos of the key user's enabled topics that have a transcript and no summary (PENDING or RETRY_LATER), oldest first, with the filled summary prompt. Page with 'after' = the previous page's nextAfter.")
     @APIResponse(responseCode = "200", description = "One page of waiting videos",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = SummaryWriterPageDTO.class)))
     @APIResponse(responseCode = "400", description = "Invalid after or limit")

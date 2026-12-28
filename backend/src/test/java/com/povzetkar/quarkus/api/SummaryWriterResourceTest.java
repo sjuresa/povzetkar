@@ -110,6 +110,16 @@ class SummaryWriterResourceTest {
         topic.persist();
     }
 
+    private static void disabledTopic(User user, String name, Long sourceId) {
+        disabledTopic(user, name, ContentSource.<ContentSource>findById(sourceId));
+    }
+
+    private static void disabledTopic(User user, String name, ContentSource source) {
+        Topic topic = TopicBuilder.aTopic().withName(name).withUser(user).disabled().build();
+        topic.contentSources.add(source);
+        topic.persist();
+    }
+
     private static YouTubeVideo video(ContentSource source, ProcessingStatus status, String transcript) {
         YouTubeVideo video = YouTubeVideoBuilder.aYouTubeVideo()
                 .withVideoId("sw-" + UUID.randomUUID())
@@ -175,6 +185,33 @@ class SummaryWriterResourceTest {
         list("?limit=0").statusCode(400);
         list("?limit=x").statusCode(400);
         list("?after=-1").statusCode(400);
+    }
+
+    // --- disabled topics (POV-259) ---
+
+    @Test
+    void videosOfOnlyDisabledTopicsDoNotWaitForTheWriter() {
+        YouTubeVideo off = QuarkusTransaction.requiringNew().call(() -> {
+            ContentSource source = ContentSourceBuilder.aContentSource().withName("Switched off channel").build();
+            source.persist();
+            disabledTopic(User.find("email", WRITER_EMAIL).firstResult(), "Writer topic off", source);
+            return video(source, ProcessingStatus.PENDING, "transcript off");
+        });
+
+        list("").body("data.items.id", equalTo(List.of(waitingPending.id.intValue(), waitingRetry.id.intValue())));
+        assertThat(service.waitingStats().count()).isEqualTo(2);
+        store(off.id, summaryBody("x")).statusCode(409)
+                .body("error.errorCode", equalTo(SummaryWriterService.CODE_NOT_WAITING));
+        fail(off.id, "x").statusCode(409);
+        assertThat(reload(off).processingStatus).isEqualTo(ProcessingStatus.PENDING);
+    }
+
+    @Test
+    void aSourceThatIsAlsoInAnEnabledTopicStillWaits() {
+        QuarkusTransaction.requiringNew().run(() -> disabledTopic(User.find("email", WRITER_EMAIL).firstResult(),
+                "Writer topic off", waitingPending.contentSource.id));
+
+        list("").body("data.items.id", equalTo(List.of(waitingPending.id.intValue(), waitingRetry.id.intValue())));
     }
 
     // --- store ---

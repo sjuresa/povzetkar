@@ -50,3 +50,24 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 - A study with hand labels states the expected number of labels and agrees it with the product owner before the run.
 - Commit or copy a new script before editing it with another script.
 - A new try at a judge starts from a definition of an error by its effect on meaning, and is measured anew.
+
+### POV-259 — Summary-writer defects
+
+**Why it deviated:** the facts are in the [walkthrough](POV-259-walkthrough.md) §2 and §3.
+
+- The agent proposed a rule for unknown errors, and the product owner accepted it, before the agent had played through two
+  broken videos in a row.
+- The agent first recommended against skipping disabled topics without weighing how small the leftover is.
+
+**Technical findings:**
+
+- The Claude CLI renames the console window it runs in; a caller that titles the window has to turn that off.
+- "What was the state before" has to be read where the work was taken on, not just before the slow call: a run selects
+  its items long before it reaches each one.
+- Windows PowerShell ends a single-quoted string at typographic quotes too; pass text to it encoded.
+- A mocked CLI could not show this: only the check with a real call did.
+
+**Feed-forward:**
+
+- A rule about retries or skipping is checked against two failures in a row before it is proposed.
+- What a program shows on the screen is checked once with the real dependency.
