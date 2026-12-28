@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- (POV-259) **One video no longer blocks the optional summary writer:** after an error the writer does not know, it asks the local CLI a short question; if the CLI answers, the video is marked `FAILED` and the run goes on.
+- (POV-259) **A manual *Generate summary* keeps Gemini's error** on a video the writer had failed earlier, and the video is retried as usual.
+- (POV-259) **The optional writer skips videos of disabled topics**; they are taken up when the topic is enabled again.
+
+### Added
+
+- (POV-259) **The optional writer tells you on Windows** which videos it marked `FAILED` and when a run stopped with an error, and names its console window after the video it works on.
+
 ### Changed
 
 - (POV-257) **The landing page and the roadmap dialog show the current plans**: trends across your channels, alerts when a subject is mentioned, and blogs and podcasts as further sources; answers to questions in the app and social media posts are no longer announced.

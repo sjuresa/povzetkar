@@ -90,6 +90,8 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
             return leaveForSummaryWriter(video, context, transcriptNewlyStored);
         }
 
+        // POV-259: the item as it was taken for this run — a writer failure reported since then stands
+        boolean writerFailedBefore = isWriterFailed(video);
         try {
             String summaryText = generateSummary(client, video, content);
             persistSummary(video, summaryText, orchestrationDate);
@@ -101,9 +103,9 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
             );
             return true;
         } catch (PersistenceException e) {
-            return handlePersistenceException(video, e);
+            return handlePersistenceException(video, e, writerFailedBefore);
         } catch (ApiException e) {
-            return handleApiException(video, e);
+            return handleApiException(video, e, writerFailedBefore);
         }
     }
 
@@ -303,7 +305,7 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
         });
     }
 
-    private boolean handlePersistenceException(YouTubeVideo video, PersistenceException e) {
+    private boolean handlePersistenceException(YouTubeVideo video, PersistenceException e, boolean writerFailedBefore) {
         if (PersistenceExceptions.isConstraintViolation(e)) {
             logger.info(
                 LogKeys.ACTION, LogKeys.PERSIST_SUMMARY,
@@ -319,12 +321,13 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
                 LogKeys.VIDEO_ID, video.videoId,
                 LogKeys.ERROR_MESSAGE, e.getMessage()
             );
-            updateStatusInNewTransaction(video.id, video.title, ProcessingStatus.FAILED, ContentProcessingError.UNKNOWN_ERROR, e.getMessage());
+            updateStatusInNewTransaction(video.id, video.title, ProcessingStatus.FAILED, ContentProcessingError.UNKNOWN_ERROR, e.getMessage(),
+                    writerFailedBefore);
             return false;
         }
     }
 
-    private boolean handleApiException(YouTubeVideo video, ApiException e) {
+    private boolean handleApiException(YouTubeVideo video, ApiException e, boolean writerFailedBefore) {
         ContentProcessingError error;
 
         if (e.code() == 429) {
@@ -357,7 +360,7 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
             );
         }
         
-        updateStatusInNewTransaction(video.id, video.title, status, error, e.getMessage());
+        updateStatusInNewTransaction(video.id, video.title, status, error, e.getMessage(), writerFailedBefore);
         return false;
     }
 
@@ -390,11 +393,16 @@ public class YouTubeSummarizationStrategy implements SummarizationStrategy {
         }
     }
 
-    private void updateStatusInNewTransaction(Long videoId, String title, ProcessingStatus status, ContentProcessingError errorCode, String errorMessage) {
+    private static boolean isWriterFailed(ContentItem item) {
+        return item != null && item.processingStatus == ProcessingStatus.FAILED
+                && ContentProcessingError.SUMMARY_WRITER_FAILED.name().equals(item.errorCode);
+    }
+
+    private void updateStatusInNewTransaction(Long videoId, String title, ProcessingStatus status, ContentProcessingError errorCode,
+                                              String errorMessage, boolean writerFailedBefore) {
         QuarkusTransaction.requiringNew().run(() -> {
             ContentItem item = ContentItem.findById(videoId);
-            boolean writerFailed = item != null && item.processingStatus == ProcessingStatus.FAILED
-                    && ContentProcessingError.SUMMARY_WRITER_FAILED.name().equals(item.errorCode);
+            boolean writerFailed = !writerFailedBefore && isWriterFailed(item);
             if (item != null && (writerFailed || Summary.findByContentId(videoId) != null)) {
                 // POV-255: the summary writer stored a summary or reported the video while this call was in flight —
                 // its COMPLETED or FAILED stands (a FAILED video is no longer due; only the admin puts it back)
