@@ -381,6 +381,14 @@ class NotificationTest(unittest.TestCase):
         self.assertNotIn("secret text", self.shown[0])
         self.assertTrue(self.marker.exists())
 
+    def test_a_broken_run_is_shown_while_the_lock_is_still_held(self):
+        # after the release another run could succeed, and the marker written late would silence the next stop
+        with unittest.mock.patch.object(summary_writer, "release_lock", lambda handle: self.shown.append("released")):
+            with self.assertRaises(RuntimeError):
+                self.run_main(error=RuntimeError("x"))
+        self.assertEqual(self.shown[-1], "released")
+        self.assertEqual(len(self.shown), 2)
+
     def test_an_error_before_the_run_starts_is_shown_and_raised(self):
         def broken(path):
             raise FileNotFoundError("no such directory")

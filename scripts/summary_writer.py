@@ -291,30 +291,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--lock-file", type=Path, default=DEFAULT_LOCK)
     args = parser.parse_args(argv)
     marker = Path(f"{args.lock_file}.stopped")
+    base_url = os.environ.get("POVZETKAR_SUMMARY_WRITER_URL", "").strip()
+    key = os.environ.get("POVZETKAR_SUMMARY_WRITER_KEY", "").strip()
+    problem = lock = None
     try:
-        return _run(args, marker)
+        if not base_url or not key:
+            problem = "POVZETKAR_SUMMARY_WRITER_URL and POVZETKAR_SUMMARY_WRITER_KEY must be set"
+        elif not _safe_url(base_url):
+            problem = "POVZETKAR_SUMMARY_WRITER_URL must use https (plain http only for localhost): the key travels in a header"
+        elif args.timeout <= 0 or args.limit <= 0 or args.max_videos < 0:
+            problem = "--timeout and --limit must be positive, --max-videos zero or positive"
+        else:
+            lock = acquire_lock(args.lock_file)
     except Exception:
         _report(marker, None)
         raise
-
-
-def _run(args: argparse.Namespace, marker: Path) -> int:
-    base_url = os.environ.get("POVZETKAR_SUMMARY_WRITER_URL", "").strip()
-    key = os.environ.get("POVZETKAR_SUMMARY_WRITER_KEY", "").strip()
-    problem = None
-    if not base_url or not key:
-        problem = "POVZETKAR_SUMMARY_WRITER_URL and POVZETKAR_SUMMARY_WRITER_KEY must be set"
-    elif not _safe_url(base_url):
-        problem = "POVZETKAR_SUMMARY_WRITER_URL must use https (plain http only for localhost): the key travels in a header"
-    elif args.timeout <= 0 or args.limit <= 0 or args.max_videos < 0:
-        problem = "--timeout and --limit must be positive, --max-videos zero or positive"
     if problem:
         print(problem)
         _report(marker, 4)
         return 4
     model = os.environ.get("SUMMARY_WRITER_MODEL", "").strip() or None
 
-    lock = acquire_lock(args.lock_file)
     if lock is None:
         print("another summary writer is running; nothing to do")
         return 0
@@ -330,6 +327,10 @@ def _run(args: argparse.Namespace, marker: Path) -> int:
               f" exit {code}")
         _report(marker, code)
         return code
+    except Exception:
+        # reported under the lock: after it another run may succeed and must not find a marker written late
+        _report(marker, None)
+        raise
     finally:
         release_lock(lock)
 
