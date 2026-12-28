@@ -30,3 +30,23 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 - POV-264 lands before the finalisation: the next run of the script would drop *Next* and *Later* from both locale files.
 - POV-258 comes before the judge in the pipeline, which has no issue yet: it is created only if the study supports it.
 - POV-260: most transcripts carry no speaker labels, so "who speaks" is measured apart from "who is quoted".
+
+### POV-258 — Study of an LLM judge of the summaries
+
+**Why it deviated:** the facts are in the [walkthrough](POV-258-walkthrough.md) §3 and §4.
+
+- The plan counted model calls and not the product owner's time: every flag needed a check against a long transcript, and
+  labelling stopped at less than half.
+- The agent edited a study script that was not yet in version control, and a failed write emptied it.
+
+**Technical findings:**
+
+- A judge asked for everything "contradicted or not supported" also flags wording that keeps the meaning (seen in the
+  labelled part of the flags); errors planted to be checkable were found by every judge and did not separate them.
+- `Path.write_text` with an invalid `newline` argument raises after the file has been truncated.
+
+**Feed-forward:**
+
+- A study with hand labels states the expected number of labels and agrees it with the product owner before the run.
+- Commit or copy a new script before editing it with another script.
+- A new try at a judge starts from a definition of an error by its effect on meaning, and is measured anew.
