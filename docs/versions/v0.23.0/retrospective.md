@@ -155,3 +155,21 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 - Behaviour of a browser that an issue takes for granted is measured before the definition; a small local server is enough.
 - A retry rule is checked against the condition the endpoint itself uses, not against one that usually goes with it.
 - The size of a change says little about whether its plan needs a review; timers, requests in flight and unmounting do.
+
+### POV-265 — GitHub traffic statistics
+
+**Why it deviated:** it did not; the facts are in the [walkthrough](POV-265-walkthrough.md).
+
+- The agent said that something was not in use after searching one folder only; that was wrong.
+- The first version of the public documents named details of the author's installation, although the plan had excluded them. The first review found
+  none, the second did.
+
+**Technical findings:**
+
+- The token of a GitHub Actions workflow cannot be given the `administration` permission, so a workflow would have needed a token of its own.
+- A local scheduled job fails silently unless it reports the failure itself.
+
+**Feed-forward:**
+
+- A statement that something is not in use names the places that were searched.
+- A test that an error leaves files unchanged needs new input data; with the old data an early write is not seen.

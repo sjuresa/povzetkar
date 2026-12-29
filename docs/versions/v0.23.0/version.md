@@ -17,6 +17,7 @@
 | POV-261 — Read timeout of the query embedding | [walkthrough](POV-261-walkthrough.md) |
 | POV-262 — Maven updates without the majors, CI time limit, build environment check | [walkthrough](POV-262-walkthrough.md) |
 | POV-263 — Expired session on the event stream | [walkthrough](POV-263-walkthrough.md) |
+| POV-265 — GitHub traffic statistics | [walkthrough](POV-265-walkthrough.md) |
 
 ## Carry-Forward Review
 
