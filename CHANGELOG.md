@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - (POV-259) **One video no longer blocks the optional summary writer:** after an error the writer does not know, it asks the local CLI a short question; if the CLI answers, the video is marked `FAILED` and the run goes on.
 - (POV-259) **A manual *Generate summary* keeps Gemini's error** on a video the writer had failed earlier, and the video is retried as usual.
 - (POV-259) **The optional writer skips videos of disabled topics**; they are taken up when the topic is enabled again.
+- (POV-262) **The changelog and roadmap pages of the admin interface work in production again**: their two files were missing in the image. The links on them now lead to the documents on GitHub.
 
 ### Added
 
@@ -21,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - (POV-261) **A search waits up to 15 s for the embedding of its query, instead of 5 s**, so that a slow load of the embedding model (up to 5.8 s measured) no longer ends it with `503 SEARCH_UNAVAILABLE`.
 - (POV-257) **The landing page and the roadmap dialog show the current plans**: trends across your channels, alerts when a subject is mentioned, and blogs and podcasts as further sources; answers to questions in the app and social media posts are no longer announced.
+- (POV-262) **Build dependencies updated**: the Gemini client library (`google-genai` 2.12.0), Maven 3.10.3 and four Maven plugins. Quarkus 4 is left for a task of its own.
+- (POV-262) **CI no longer needs repository secrets and no longer hangs**: a test database that does not start ends the wait after about a minute with an error, and every job has a time limit.
+- (POV-262) **A wrong build environment is named or has no effect**: a build with a JDK older than 25 says that `JAVA_HOME` has to change, and API keys set in the shell no longer break the backend tests — see the [walkthrough](docs/versions/v0.23.0/POV-262-walkthrough.md).
 
 ### Documentation
 

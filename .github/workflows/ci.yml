@@ -22,17 +22,28 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # A normal run takes about 10 minutes; without a limit a hanging step runs for 6 hours (POV-262)
+    timeout-minutes: 30
     outputs:
       image-id: ${{ steps.build-image.outputs.image-id }}
       tags: ${{ steps.build-image.outputs.tags }}
+    # Connection of psql and pg_isready to the test database below
+    env:
+      PGHOST: localhost
+      PGPORT: 5433
+      PGUSER: user
+      PGPASSWORD: password
+      PGDATABASE: povzetkar_test
     services:
       postgres_test_db:
         # Pinned to the same bookworm multi-arch image index digest as prod/dev/test (POV-250; docs/RUNBOOK.md §5.2).
         image: pgvector/pgvector:1.0.0-pg17-bookworm@sha256:0a878d7e36210c23fc5a08d526a399a0c27726ac33e739e3dbfc78f5dea106ba
+        # Plain values, not secrets: the database lives only for this run, and Dependabot runs get no Actions secrets
+        # (POV-262). They equal the defaults of the %test datasource in application.properties, which the backend uses.
         env:
-          POSTGRES_DB: ${{ secrets.TEST_DB_NAME }}
-          POSTGRES_USER: ${{ secrets.TEST_DB_USER }}
-          POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASS }}
+          POSTGRES_DB: povzetkar_test
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: password
         ports:
           - 5433:5432
 
@@ -88,35 +99,21 @@ jobs:
       run: sudo apt-get update && sudo apt-get -y install postgresql-client
 
     - name: Wait for PostgreSQL
-      env:
-        PGHOST: localhost
-        PGPORT: 5433
-        PGUSER: ${{ secrets.TEST_DB_USER }}
-        PGPASSWORD: ${{ secrets.TEST_DB_PASS }}
-        PGDATABASE: ${{ secrets.TEST_DB_NAME }}
       run: |
-        until pg_isready -q; do
+        for _ in $(seq 30); do
+          pg_isready -q && exit 0
           echo "Waiting for database connection..."
           sleep 2
         done
+        echo "::error::The test database did not accept connections. Its log is in the step 'Stop containers'."
+        exit 1
 
     # The only Maven run outside the image build: tests, package (writes backend/target/openapi.json) and SpotBugs.
     - name: Backend build, tests and SpotBugs
       run: ./mvnw verify
-      env:
-        TEST_DB_KIND: ${{ secrets.TEST_DB_KIND }}
-        TEST_JDBC_URL: jdbc:postgresql://localhost:5433/${{ secrets.TEST_DB_NAME }}
-        TEST_DB_USER: ${{ secrets.TEST_DB_USER }}
-        TEST_DB_PASS: ${{ secrets.TEST_DB_PASS }}
 
     # Reads the schema the verify run above migrated (POV-231).
     - name: ER diagram drift check
-      env:
-        PGHOST: localhost
-        PGPORT: 5433
-        PGUSER: ${{ secrets.TEST_DB_USER }}
-        PGPASSWORD: ${{ secrets.TEST_DB_PASS }}
-        PGDATABASE: ${{ secrets.TEST_DB_NAME }}
       run: |
         rc=0
         python -I scripts/qa/gen-er-diagram.py --check || rc=$?
@@ -232,6 +229,7 @@ jobs:
     needs: build
     if: ${{ success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       packages: write
     steps:

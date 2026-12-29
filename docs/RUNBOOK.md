@@ -25,10 +25,11 @@
 This document provides all the necessary instructions for setting up the local development environment, running the application, and executing tests.
 It is the primary technical guide for developers working on the project.
 ## 2. Prerequisites
-- **Java:** JDK 25 or later.
+- **Java:** JDK 25 or later, with `JAVA_HOME` pointing to it. With an older JDK, Maven stops because it cannot find a Quarkus
+  artifact with the version `JAVA_HOME-must-point-to-JDK-25-or-newer`; the root `pom.xml` sets that version on purpose.
 - **Node.js:** v24 (LTS) — the version of the Docker build image (`node:24-alpine`) and CI.
 - **NPM:** v11.x (ships with Node 24). Install dependencies with `npm ci` (root and `frontend/`), as the Dockerfile and CI do; `npm ci` fails when `package-lock.json` does not match `package.json`.
-- **Maven:** Version 3.8.x or later.
+- **Maven:** Version 3.9.0 or later, required by the Surefire plugin. The included wrapper (`./mvnw`) brings Maven 3.10.3, so no installation is needed.
 - **Docker & Docker Compose:** For running the local development environment.
 - **IDE:** IntelliJ IDEA or VS Code are recommended.
 - **Git:** For version control.
@@ -227,11 +228,11 @@ npm run test
 ./mvnw test -pl backend
 ```
 
-A `POVZETKAR_API_KEY` or `POVZETKAR_API_KEY_USER_EMAIL` set in the shell (for example the key of a running
-installation) overrides the `%test` key, and `ApiKeyAuthenticationTest` then fails with 401. The same holds for
-`POVZETKAR_SUMMARY_WRITER_KEY` and `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` (set where the writer script runs; the
-`SummaryWriter*Test` classes then fail with 401). Unset all four for the test run (PowerShell:
-`Remove-Item Env:POVZETKAR_API_KEY, Env:POVZETKAR_API_KEY_USER_EMAIL, Env:POVZETKAR_SUMMARY_WRITER_KEY, Env:POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL -ErrorAction SilentlyContinue`).
+A `POVZETKAR_API_KEY`, `POVZETKAR_API_KEY_USER_EMAIL`, `POVZETKAR_SUMMARY_WRITER_KEY` or
+`POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` set in the shell (for example the key of a running installation) does not reach the
+tests: Maven keeps the four variables out of the test JVM (`excludedEnvironmentVariables` in the root `pom.xml`). A test started
+from an IDE without Maven still inherits them; they override the `%test` keys, and the API-key tests then fail with 401. The same
+holds for the variables in `backend/.env` (§14.6), which Quarkus reads itself: comment them out for a test run.
 
 **Frontend (Vitest):**
 ```bash
@@ -353,7 +354,7 @@ PGUSER=<test_db_user> PGPASSWORD=<test_db_password> PGDATABASE=<test_db_name> \
   error (psql failed, a composite foreign key or one outside `public`, bad arguments). The file is LF
   (`.gitattributes`), so a Windows checkout compares byte for byte.
 - CI step **"ER diagram drift check"** runs after **"Backend build, tests and SpotBugs"** (`./mvnw verify`, which
-  migrated the test database) with the CI test-database secrets in `PG*`, and fails on drift.
+  migrated the test database) with the fixed values of the CI test database in `PG*`, and fails on drift.
 
 ## 9. Building the Full Stack
 
@@ -1134,7 +1135,7 @@ Secrets are injected via **environment variables** and resolved by Quarkus Confi
 |:---|:---|:---|
 | **Local Dev** | `.env` file | Copy `backend/.env.example` to `backend/.env` and fill in real values. Loaded by Quarkus Dev mode. |
 | **Docker** | `--env-file` | Create a `.env.docker` file (never committed) and pass via `docker run --env-file .env.docker`. |
-| **CI/CD** | GitHub Secrets | Injected as environment variables in the `ci.yml` workflow via `${{ secrets.* }}`. |
+| **CI/CD** | None needed | The tests use the default values of the `%test` profile and a database that lives only for the run. The only secret in `ci.yml` is GitHub's built-in `GITHUB_TOKEN`, for publishing the image. |
 | **Kubernetes** | K8s Secrets | Mount as environment variables from a `Secret` resource (option; this project deploys with Docker Compose). |
 
 ### 14.3 Startup Secret Validation (Fail-Fast)

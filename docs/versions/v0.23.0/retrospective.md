@@ -110,3 +110,25 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 - A share counted from a log is a rate only if the requests are spread like normal use; look at their distribution first.
 - The backlog entry on the chunk query has to look at the first search after a pause too, not only at the usual time.
 - A timeout is compared with the time of the call it limits, not with the time of the request around it.
+
+### POV-262 — Maven updates without the majors, CI time limit, build environment check
+
+**Why it deviated:** the facts are in the [walkthrough](POV-262-walkthrough.md) §2 and §3.
+
+- The definition fixed how the key problem was to be solved (stop the run) before the options of surefire had been read.
+
+**Technical findings:**
+
+- "CI fails by design" was the documented state of Dependabot PRs. It hid how the runs failed: they hung for 6 hours.
+- With a JDK that is too old, Maven stops while it reads the POMs; a check in a plugin never runs, a profile activated by the JDK does.
+- Dependabot fetches the modules of every Maven profile, active or not, and stops when one does not exist.
+- Tests run on the local build, not on the image: a file the Dockerfile does not copy is missing only in production, and Maven's
+  resource copy says nothing. The Dockerfile has to check for it.
+- Surefire can keep single environment variables out of the test JVM (`excludedEnvironmentVariables`).
+
+**Feed-forward:**
+
+- After the 0.23.0 release is on `main` (checklist 4.2), the PO deletes the repository secrets `TEST_DB_*` and `TEST_JDBC_URL`.
+  Until then the workflow on `main` still reads `TEST_DB_*`.
+- When the finalisation closes PR #336 (checklist 3.1a), it names POV-267 for the deferred major versions.
+- After the deploy, compare `model_version` in the log with `gemini.model.name`: the Gemini client library changed.

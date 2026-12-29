@@ -27,7 +27,7 @@ The next task candidates in their proposed order, not a version plan.
 2.  ✅ **Claims Trial** (POV-260): can subject, stance, quote and time be extracted from the transcripts? Result: conditional go, without a check by hand; who speaks is not reliable in videos with several speakers ([walkthrough](../versions/v0.23.0/POV-260-walkthrough.md)).
 3.  **Reliability & Upkeep:**
     *   ✅ **Search Timeout** (POV-261): a search now waits up to 15 s for the embedding model to load.
-    *   **Maven Updates & CI Time Limit** (POV-262): dependency updates without the major versions, a limit for hanging builds, a check of the build environment.
+    *   ✅ **Maven Updates & CI Time Limit** (POV-262): dependency updates without the major versions, a limit for hanging builds, a clear message for a wrong JDK.
     *   **Expired Session on the Event Stream** (POV-263): the live job updates answer an expired session with a redirect instead of a 401.
     *   **Release Metadata Script** (POV-264): Slovenian texts are no longer overwritten with English ones; *Next* and *Later* are read too.
     *   **GitHub Traffic Statistics** (POV-265): kept beyond GitHub's 14 days.
