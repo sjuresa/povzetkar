@@ -20,13 +20,19 @@ because they target `main`.
 `JAVA_HOME-must-point-to-JDK-25-or-newer` in its message; before, it said only `Unknown packaging: quarkus`. API keys of a running installation set in the
 shell no longer reach the tests, where they caused failures with 401.
 
+**Changelog and roadmap pages** (`/ui/system/*`, admin only). Added in the PR review: a comment on a broken link led to a larger defect. In
+production both pages showed "Resource not found in classpath", because the Dockerfile did not copy the two files and
+Maven skips a missing file without an error. The image now contains them and its build fails when they are missing. Relative links on the
+pages lead to the file on GitHub, at the commit the application was built from.
+
 **Verification:**
 
-- Full backend suite with the four key variables set to dummy values: green, 1,013 tests, none failed, 3 skipped, SpotBugs 0.
+- Full backend suite with the four key variables set to dummy values: green, 1,014 tests, none failed, 3 skipped, SpotBugs 0.
   With the exclusion removed and the same variables set, 24 of the 47 tests in the classes for the two keys fail.
 - QA script tests: green, 245 tests.
 - The script of the wait step, run in the database image: exit 1 with the error after 62 s without a database, exit 0 with one.
 - JDK 8 gives the new message, from the root and from `backend/`; `mvnw` and `mvnw.cmd` start Maven 3.10.3 on JDK 25.
+- Changelog and roadmap: the new link test fails with the old code. The two files are missing in the image of the last release and present in a newly built one.
 - The PR run is the check of `ci.yml` as a whole. No Dependabot run has used it yet.
 
 **Known limits:** a test started from an IDE without Maven still inherits the keys, and keys in `backend/.env` still reach the tests,
@@ -35,7 +41,7 @@ a run.
 
 ## 2. Planned vs. actual scope
 
-As planned. The plan had changed one point of the definition: a key set in the shell was to stop the test run; it is kept out of the
+As planned, plus the repair of the changelog and roadmap pages, which the product owner added in the PR review. The plan had changed one point of the definition: a key set in the shell was to stop the test run; it is kept out of the
 tests instead, so nobody has to unset a key that other scripts use.
 
 ## 3. Deviations
@@ -51,6 +57,6 @@ tests instead, so nobody has to unset a key that other scripts use.
 
 ## 4. Traceability
 
-N/A — build, CI and tooling; no user-facing behaviour
+N/A — build, CI and tooling, and the repair of two existing admin pages
 
 **Design docs:** none — no trigger of checklist 2.14 applies

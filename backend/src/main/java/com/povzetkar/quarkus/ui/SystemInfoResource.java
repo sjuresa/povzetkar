@@ -1,14 +1,20 @@
 package com.povzetkar.quarkus.ui;
 
+import com.povzetkar.quarkus.config.AppDetails;
 import com.povzetkar.quarkus.ui.exception.UiRenderingException;
 import com.povzetkar.quarkus.ui.model.MarkdownContent;
 import com.povzetkar.quarkus.ui.util.Breadcrumb;
 import com.povzetkar.quarkus.ui.util.ViewUtils;
+import com.vladsch.flexmark.ast.Link;
 import com.vladsch.flexmark.ext.tables.TablesExtension;
 import com.vladsch.flexmark.html.HtmlRenderer;
 import com.vladsch.flexmark.parser.Parser;
+import com.vladsch.flexmark.util.ast.Document;
+import com.vladsch.flexmark.util.ast.NodeVisitor;
+import com.vladsch.flexmark.util.ast.VisitHandler;
 import com.vladsch.flexmark.util.data.DataHolder;
 import com.vladsch.flexmark.util.data.MutableDataSet;
+import com.vladsch.flexmark.util.sequence.BasedSequence;
 import io.quarkus.qute.Location;
 import io.quarkus.qute.Template;
 import io.quarkus.qute.TemplateInstance;
@@ -25,6 +31,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +52,8 @@ public class SystemInfoResource {
     private static final String CHANGELOG_RESOURCE_PATH = "CHANGELOG.md";
     private static final String ROADMAP_RESOURCE_PATH = "docs/overview/roadmap.md";
 
+    private static final String REPOSITORY_FILES = "https://github.com/sjuresa/povzetkar/blob/";
+
     private final Template changelog;
     private final Template roadmap;
     private final ViewUtils viewUtils;
@@ -56,16 +65,19 @@ public class SystemInfoResource {
     public SystemInfoResource(@Location("changelog.qute.html") Template changelog,
             @Location("roadmap.qute.html") Template roadmap,
             ViewUtils viewUtils,
+            AppDetails appDetails,
             jakarta.enterprise.inject.Instance<RoutingContext> contextInstance) {
         this.changelog = changelog;
         this.roadmap = roadmap;
         this.viewUtils = viewUtils;
         this.contextInstance = contextInstance;
-        this.cachedChangelog = loadMarkdownResource(CHANGELOG_RESOURCE_PATH);
-        this.cachedRoadmap = loadMarkdownResource(ROADMAP_RESOURCE_PATH);
+        // The commit of the build, so that a link never names a document that is not on main yet
+        String ref = "local".equals(appDetails.getCommit()) ? "main" : appDetails.getCommit();
+        this.cachedChangelog = loadMarkdownResource(CHANGELOG_RESOURCE_PATH, ref);
+        this.cachedRoadmap = loadMarkdownResource(ROADMAP_RESOURCE_PATH, ref);
     }
 
-    private MarkdownContent loadMarkdownResource(String resourcePath) {
+    private MarkdownContent loadMarkdownResource(String resourcePath, String ref) {
         try (InputStream inputStream = getClass().getClassLoader()
                 .getResourceAsStream(resourcePath)) {
             if (inputStream == null) {
@@ -82,12 +94,24 @@ public class SystemInfoResource {
                 return MarkdownContent.warning(errorMsg);
             }
 
-            return MarkdownContent.success(MARKDOWN_RENDERER.render(MARKDOWN_PARSER.parse(markdown)));
+            Document document = MARKDOWN_PARSER.parse(markdown);
+            resolveLinks(document, URI.create(REPOSITORY_FILES + ref + "/" + resourcePath));
+            return MarkdownContent.success(MARKDOWN_RENDERER.render(document));
         } catch (Exception e) {
             String errorMsg = "Error reading or rendering resource " + resourcePath + ": " + e.getMessage();
             LOG.error(errorMsg, e);
             return MarkdownContent.error(errorMsg);
         }
+    }
+
+    /** Relative links are written for the repository; the application does not serve their targets. */
+    private static void resolveLinks(Document document, URI fileInRepository) {
+        new NodeVisitor(new VisitHandler<>(Link.class, link -> {
+            String url = link.getUrl().toString();
+            if (!url.startsWith("#")) {
+                link.setUrl(BasedSequence.of(fileInRepository.resolve(url).toString()));
+            }
+        })).visit(document);
     }
 
     @GET

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - (POV-259) **One video no longer blocks the optional summary writer:** after an error the writer does not know, it asks the local CLI a short question; if the CLI answers, the video is marked `FAILED` and the run goes on.
 - (POV-259) **A manual *Generate summary* keeps Gemini's error** on a video the writer had failed earlier, and the video is retried as usual.
 - (POV-259) **The optional writer skips videos of disabled topics**; they are taken up when the topic is enabled again.
+- (POV-262) **The changelog and roadmap pages of the admin interface work in production again**: their two files were missing in the image. The links on them now lead to the documents on GitHub.
 
 ### Added
 

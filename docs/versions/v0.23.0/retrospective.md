@@ -122,6 +122,8 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 - "CI fails by design" was the documented state of Dependabot PRs. It hid how the runs failed: they hung for 6 hours.
 - With a JDK that is too old, Maven stops while it reads the POMs; a check in a plugin never runs, a profile activated by the JDK does.
 - Dependabot fetches the modules of every Maven profile, active or not, and stops when one does not exist.
+- Tests run on the local build, not on the image: a file the Dockerfile does not copy is missing only in production, and Maven's
+  resource copy says nothing. The Dockerfile has to check for it.
 - Surefire can keep single environment variables out of the test JVM (`excludedEnvironmentVariables`).
 
 **Feed-forward:**

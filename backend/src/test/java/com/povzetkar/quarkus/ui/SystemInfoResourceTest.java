@@ -12,6 +12,7 @@ import java.util.List;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.not;
 
 @QuarkusTest
 @TestSecurity(user = "testUser", roles = { "user", "admin" })
@@ -56,5 +57,23 @@ class SystemInfoResourceTest {
                 .body(containsString("<table")) // Verify table rendering (flexible match for attributes)
                 .body(containsString("<thead>"))
                 .body(containsString("<tbody>"));
+    }
+
+    /** The files are written for the repository, so their relative links have to lead there (POV-262). */
+    @Test
+    void relativeLinksLeadToTheRepository() {
+        String repository = "href=\"https://github.com/sjuresa/povzetkar/blob/main/";
+        given()
+                .when().get("/ui/system/changelog")
+                .then()
+                .statusCode(200)
+                .body(containsString(repository + "docs/versions/"))
+                .body(not(containsString("href=\"docs/")));
+        given()
+                .when().get("/ui/system/roadmap")
+                .then()
+                .statusCode(200)
+                .body(containsString(repository + "docs/adr/"))
+                .body(not(containsString("href=\"../")));
     }
 }
