@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - (POV-259) **A manual *Generate summary* keeps Gemini's error** on a video the writer had failed earlier, and the video is retried as usual.
 - (POV-259) **The optional writer skips videos of disabled topics**; they are taken up when the topic is enabled again.
 - (POV-262) **The changelog and roadmap pages of the admin interface work in production again**: their two files were missing in the image. The links on them now lead to the documents on GitHub.
+- (POV-263) **Live job updates no longer stay dead until the page is reloaded**: when the session has expired, the app goes to the sign-in and back to the same page; when the server was only briefly unavailable, the updates come back by themselves.
 
 ### Added
 

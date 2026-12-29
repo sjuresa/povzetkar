@@ -78,7 +78,8 @@ The edge was hardened further on the same principle (the app owns the HTTP conce
   redirects are relative. A frontend on a separate origin would need CORS and absolute redirects again.
 - **401 for unauthenticated XHR:** `java-script-auto-redirect=false` with a `JavaScriptRequestChecker`
   (`XhrAuthenticationChallenge`) answers `X-Requested-With` requests with `401`, independent of `Origin`; browser
-  navigations keep the 302 to Google.
+  navigations keep the 302 to Google. Since POV-263 also a request with exactly `Accept: text/event-stream`, because
+  `EventSource` cannot send the header.
 - **Bounded `uri` metric tag:** `HttpMetricsConfig` is an allow-list — it keeps endpoint templates, Quarkus'
   special values and the fixed login routes, and collapses every other path into `SPA`/`STATIC`/`UNKNOWN` (the tag
   carries the raw path, so raw variants of an SPA route must not survive); `suppress4xx-errors` turns untemplated
