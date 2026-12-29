@@ -132,3 +132,25 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
   Until then the workflow on `main` still reads `TEST_DB_*`.
 - When the finalisation closes PR #336 (checklist 3.1a), it names POV-267 for the deferred major versions.
 - After the deploy, compare `model_version` in the log with `gemini.model.name`: the Gemini client library changed.
+
+### POV-263 — Expired session on the event stream
+
+**Why it deviated:** the facts are in the [walkthrough](POV-263-walkthrough.md) §2 and §3.
+
+- The issue said that the browser keeps reconnecting. A measurement before the definition showed the opposite, and changed what had to be built.
+- The agent saw no need for a review of the plan, because the change was small. The review the product owner asked for found two
+  medium gaps: races in the recovery, and a test run limited to one file.
+- "A valid session but a refused stream" stood in the plan as an odd case. It is the normal state of an account waiting for approval; only the
+  second review of the code asked who gets a 403 there. The fix then checked the account state instead of the role the endpoint requires, and a third
+  review had to correct it.
+
+**Technical findings:**
+
+- A browser retries only a dropped connection of an `EventSource`; any other answer than a stream closes it for good, and the status is not available.
+- A 200 answer to the event stream in a Playwright mock ends at once, which the browser treats as a dropped connection.
+
+**Feed-forward:**
+
+- Behaviour of a browser that an issue takes for granted is measured before the definition; a small local server is enough.
+- A retry rule is checked against the condition the endpoint itself uses, not against one that usually goes with it.
+- The size of a change says little about whether its plan needs a review; timers, requests in flight and unmounting do.

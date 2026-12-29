@@ -33,14 +33,14 @@ when the two drift ([RUNBOOK](../RUNBOOK.md) §8.3). When a task changes a conve
 *   **Authentication:** a browser session from Google sign-in (OIDC) in an HTTP-only session cookie
     (`SameSite=Lax`), or an optional `X-API-Key` header that grants a read-only identity, or an optional
     `X-Summary-Writer-Key` header (POV-255, ADR-0016) valid only under `/api/v1/summary-writer`. An unauthenticated XHR
-    request returns `401 Unauthorized` (`security.XhrAuthenticationChallenge`); a browser navigation is redirected to
-    the Google sign-in. Summary-writer paths always answer `401` without a valid writer key, never the redirect;
+    request, or one with exactly `Accept: text/event-stream` (the SSE stream), returns `401 Unauthorized`
+    (`security.XhrAuthenticationChallenge`); a browser navigation is redirected to the Google sign-in. Summary-writer paths always answer `401` without a valid writer key, never the redirect;
     so does the MCP endpoint `/api/v1/mcp` without a valid API key (POV-252, ADR-0017).
 *   **Authorization:** permission-based (PBAC): an endpoint that reads or changes domain data requires a permission
     (`@RolesAllowed` on the `Permission` constants); a missing permission returns `403 Forbidden`. The exceptions are
     public endpoints (`@PermitAll`: `/api/v1/public/resolve/{uuid}` and `/api/v1/system/metadata`) and self-service endpoints that need
-    only a signed-in user (`@Authenticated` or `Permission.ROLE_USER`: `/api/v1/users/me` and its onboarding state,
-    the user's own jobs `/api/v1/jobs`, the SSE stream). The read-only API key cannot call a mutating method;
+    no permission: only a signed-in user (`@Authenticated`) or the role `user` (`Permission.ROLE_USER`, granted on
+    approval; others get `403`): `/api/v1/users/me` and its onboarding state, the user's own jobs `/api/v1/jobs`, the SSE stream. The read-only API key cannot call a mutating method;
     POST and DELETE on exactly `/api/v1/mcp` are the protocol of the MCP server, whose tools only read, and that path
     refuses (`403`) every other identity (`security.McpPathPolicy`). It speaks JSON-RPC, without the envelope, and is not in
     the OpenAPI document. The
@@ -69,7 +69,7 @@ when the two drift ([RUNBOOK](../RUNBOOK.md) §8.3). When a task changes a conve
     on the SSE stream and poll `GET /api/v1/jobs/{id}` only as a fallback.
 *   **Real time:** `GET /api/v1/events/stream` (SSE) sends `CONNECTED` when the stream opens, `PULSE` every 30 s as a
     keep-alive, and the events `JOB_STATUS_CHANGED`, `ORCHESTRATION_COMPLETED` and `ORCHESTRATION_PREVIEW_COMPLETED`
-    (`service.EventBroadcaster`).
+    (`service.EventBroadcaster`). The session is checked only when the stream opens; without a valid one the answer is `401`.
 *   **GenAI calls:** summaries and briefings are produced by background processing, never inside a request. A failed
     item gets a failure or retry status and does not stop the run; a briefing is built from the summaries that
     exist. Since POV-255 each can be switched off (both on by default): with Gemini summaries off, a video with a
@@ -102,6 +102,7 @@ are not renamed or removed without a matching frontend change and the versioning
 ## 2. Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 2.3     | December 29, 2026 | Povzetkar AI | An unauthenticated SSE request gets 401 instead of the redirect (POV-263). |
 | 2.2     | December 25, 2026 | Povzetkar AI | MCP endpoint: key only, 401 without redirect, no envelope (POV-252). |
 | 2.1     | December 24, 2026 | Povzetkar AI | Summary writer key and path rule, summaries written outside the app, `BRIEFINGS_DISABLED` (POV-255). |
 | 2.0     | December 5, 2026 | Povzetkar AI | Reduced to the API conventions (POV-231): the v0.11 endpoint catalogue (§2–§3) removed — the endpoints are the generated OpenAPI document; every convention checked against the code and restated as implemented (cookie `SameSite=Lax` + read-only API key, `428` without `If-Match`, optional idempotency key, real job and processing states, 404 for foreign topics/briefings); soft delete, ETag caching, the GenAI timeout rule and response-time budgets removed (not implemented). |

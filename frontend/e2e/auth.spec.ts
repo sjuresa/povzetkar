@@ -68,6 +68,13 @@ test.describe('Auth & Authorization', () => {
       body: JSON.stringify({ data: null, error: { code: 'UNAUTHORIZED', message: 'Unauthorized' }, meta: { timestamp: new Date().toISOString() } })
     }));
 
+    // The event stream stays accepted, so the dashboard's 401 is the only trigger (POV-263)
+    await page.route('**/api/v1/events/stream', route => route.fulfill({
+      status: 200,
+      contentType: 'text/event-stream',
+      body: 'event: CONNECTED\ndata: {}\n\n'
+    }));
+
     // 3. Intercept the navigation to /auth/login before it leaves the SPA
     await page.route('**/auth/login**', route => {
       return route.fulfill({
@@ -90,6 +97,41 @@ test.describe('Auth & Authorization', () => {
     const url = new URL(currentUrl);
     const redirectParam = url.searchParams.get('redirect');
     expect(redirectParam).toBe('/dashboard');
+  });
+
+  /**
+   * TC-GRX-007: Expired Session on the Event Stream (POV-263)
+   * The real EventSource gets a 401: the browser closes it without a retry, the app checks the session and goes
+   * to the sign-in. /me answers 401 only once the stream was requested, so nothing else can cause the redirect.
+   */
+  test('401 on the event stream redirects to /auth/login with redirect param', async ({ page }) => {
+    const json = (status: number, data: unknown) => ({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify({ data, error: null, meta: { timestamp: new Date().toISOString() } })
+    });
+    let streamAccept: string | undefined;
+
+    await page.route('**/api/v1/users/me', route => route.fulfill(streamAccept === undefined
+      ? json(200, { id: 1, name: 'Test User', email: 'user@povzetkar.ai', permissions: ['TOPIC_VIEW'] })
+      : json(401, null)));
+    await page.route('**/api/v1/dashboard', route => route.fulfill(json(200, {})));
+    await page.route('**/api/v1/system/metadata', route => route.fulfill(json(200, {})));
+    await page.route('**/api/v1/events/stream', route => {
+      streamAccept = route.request().headers()['accept'];
+      return route.fulfill({ status: 401 });
+    });
+    await page.route('**/auth/login**', route => route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: '<html lang="en"><body>Mock Login</body></html>'
+    }));
+
+    await page.goto('/dashboard');
+    await page.waitForURL(url => url.pathname === '/auth/login', { timeout: 10000 });
+
+    expect(streamAccept).toBe('text/event-stream');
+    expect(new URL(page.url()).searchParams.get('redirect')).toBe('/dashboard');
   });
 
   /**

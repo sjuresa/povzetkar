@@ -28,7 +28,7 @@ The next task candidates in their proposed order, not a version plan.
 3.  **Reliability & Upkeep:**
     *   ✅ **Search Timeout** (POV-261): a search now waits up to 15 s for the embedding model to load.
     *   ✅ **Maven Updates & CI Time Limit** (POV-262): dependency updates without the major versions, a limit for hanging builds, a clear message for a wrong JDK.
-    *   **Expired Session on the Event Stream** (POV-263): the live job updates answer an expired session with a redirect instead of a 401.
+    *   ✅ **Expired Session on the Event Stream** (POV-263): the live job updates lead to the sign-in when the session has expired, and come back by themselves after an interruption.
     *   **Release Metadata Script** (POV-264): Slovenian texts are no longer overwritten with English ones; *Next* and *Later* are read too.
     *   **GitHub Traffic Statistics** (POV-265): kept beyond GitHub's 14 days.
 

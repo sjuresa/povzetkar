@@ -51,8 +51,13 @@ via `react-markdown`; Zod for form validation. Tests: Vitest (unit) and Playwrig
 - **Account status:** a banner explains a pending approval; new users browse demo content until approved.
 - **Real time:** one `EventSource` on `GET /api/v1/events/stream` (`hooks/useJobEvents.ts`) handles
   `JOB_STATUS_CHANGED` (updates job state, toast, optional sound — ADR-0006), `ORCHESTRATION_COMPLETED` and
-  `ORCHESTRATION_PREVIEW_COMPLETED` (toast and sound) and `PULSE` (keep-alive); the browser reconnects the stream by
-  itself — there is no polling fallback for the stream. Separately, the admin System jobs list refetches every 30 s
+  `ORCHESTRATION_PREVIEW_COMPLETED` (toast and sound) and `PULSE` (keep-alive). The browser retries a dropped connection
+  by itself, but closes the stream for good on any other answer than a stream. Then the hook makes one
+  session check (`GET /api/v1/users/me` with the client's usual retries, given up after 15 s), in a visible tab only (a
+  hidden one waits until it is visible): a `401` leads to the session-expiry flow above, also without a click by the user;
+  an account without the role `user` may not read the stream, so nothing more happens; after any other result the stream is
+  reopened after 3 s, doubled per attempt up to 60 s and starting at 3 s again
+  when it was closed while the tab was hidden (POV-263). There is no polling fallback for the stream. Separately, the admin System jobs list refetches every 30 s
   while one of its jobs is `RUNNING`.
 - **Loading:** skeleton placeholders on the dashboard and lists; lists are paginated.
 - **Security:** the backend sends a hash-based Content-Security-Policy without `unsafe-inline` for scripts (POV-214);
@@ -126,5 +131,6 @@ without a session.
 
 | Version | Date | Author | Changes |
 | :--- | :--- | :--- | :--- |
+| 2.1 | December 29, 2026 | Povzetkar AI | Event stream closed for good: session check, sign-in or reopening (POV-263). |
 | 2.0 | December 5, 2026 | Povzetkar AI | Rewritten as the specification of the built SPA (POV-231): routes, layout, client behaviour, screens and permission checks taken from `frontend/src/`; v0.11 requirements that were never built removed (SSR landing page, `POST` logout, `/settings`, error-monitoring service, permission matrix with disabled buttons and tooltips, field-level server validation errors, SSE polling fallback, source edit/delete UI, admin system-trigger buttons). |
 | 1.0 | 2026 (v0.11) | Povzetkar AI | Initial requirements for the standalone SPA. |

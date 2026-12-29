@@ -740,9 +740,14 @@ The application provides a centralized **Server-Sent Events (SSE)** endpoint for
 *   **Event Types:**
     *   `JOB_STATUS_CHANGED`: Pushed whenever a background job changes state (e.g., QUEUED -> RUNNING -> COMPLETED).
     *   `PULSE`: Periodic heartbeat sent every 30 seconds to keep the connection alive.
+*   **Sign-in:** the stream needs the role `user`, which approval grants (`admin` does not include it). Without a valid session it answers `401`, not the
+    redirect to Google (POV-263); a signed-in account without the role and the read-only API key get `403`. The web app
+    goes to the sign-in after a `401` and reopens a stream that was closed for another reason (e.g. a restart).
 *   **Consuming via CLI:**
     ```bash
-    curl -N -H "Accept: text/event-stream" http://localhost:8080/api/v1/events/stream
+    # Cookie: copy the header of any API request from the browser's developer tools while signed in.
+    # It is a credential: do not share or post it.
+    curl -N -H "Accept: text/event-stream" -H "Cookie: <value>" http://localhost:8080/api/v1/events/stream
     ```
 
 ## 15. Monitoring & Observability
@@ -1340,10 +1345,10 @@ INSERT INTO users (username, email, name, account_status, created_at, updated_at
 VALUES ('admin@yourdomain.com', 'admin@yourdomain.com', 'Initial Admin', 'ENABLED', NOW(), NOW(), 0)
 ON CONFLICT (email) DO NOTHING;
 
--- Assign the admin role (role ID 1 = 'admin' from V11 seed, verify with: SELECT id FROM roles WHERE name = 'admin')
+-- Assign both roles: 'admin' does not include 'user', which the live job updates and /api/v1/jobs require
 INSERT INTO user_roles (user_id, role_id)
 SELECT u.id, r.id FROM users u, roles r
-WHERE u.email = 'admin@yourdomain.com' AND r.name = 'admin'
+WHERE u.email = 'admin@yourdomain.com' AND r.name IN ('admin', 'user')
 ON CONFLICT DO NOTHING;
 ```
 
