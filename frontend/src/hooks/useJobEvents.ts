@@ -15,7 +15,7 @@ export const SESSION_CHECK_TIMEOUT_MS = 15_000;
 const STREAM_ROLE = 'user';
 
 /**
- * Keeps the job event stream open. The browser retries a dropped connection by itself, but any answer other than a
+ * Keeps the job event stream open. The browser retries a dropped connection by itself, but a final answer that is not a
  * stream (an expired session's 401, a 502 during a deploy) closes an EventSource for good and does not say why
  * (POV-263). Then the hook makes one session check, in a visible tab only: on a 401 the API client's interceptor
  * goes to the sign-in; an account without the role `user` may not read the stream, so nothing is retried; after any

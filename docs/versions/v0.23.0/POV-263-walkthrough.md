@@ -8,8 +8,8 @@ the redirect to Google, the browser closed it, and the updates were gone until t
 **Backend.** A request without a session that carries exactly `Accept: text/event-stream` gets 401 instead of the redirect
 (`XhrAuthenticationChallenge`). A browser navigation keeps the redirect, and so does a list of types that only contains this one.
 
-**Frontend.** A browser retries a dropped connection by itself, but closes the stream for good on any other answer than a
-stream, and does not say why. `useJobEvents` then makes one session check, in a visible tab only; a hidden tab waits until it is visible:
+**Frontend.** A browser retries a dropped connection by itself, but closes the stream for good when the final answer is
+not a stream, and does not say why. `useJobEvents` then makes one session check, in a visible tab only; a hidden tab waits until it is visible:
 
 - 401: the existing flow leads to the sign-in and back to the same page, also when the user has not clicked anything;
 - an account without the role `user` (e.g. waiting for approval): nothing more, because it may not read the stream;
@@ -23,7 +23,8 @@ from the sign-in is reloaded, so that it does not stay in that state.
 **Verification:**
 
 - Behaviour of the browser measured in Chromium with a local server: after a redirect to another origin, a 401 and a 502 there is one
-  request, one error and no retry; after a dropped connection it retries about every 3 s.
+  request, one error and no retry; after a dropped connection it retries about every 3 s. It follows a redirect on
+  the same origin, and the stream stays open when that leads to one.
 - Full backend suite: green, 1,018 tests, none failed, 3 skipped, SpotBugs 0. The two new cases that expect 401 failed before the change.
 - Frontend: Vitest 207 tests, lint without a warning, type check, and Playwright with 30 tests against the development server and the
   production build under its security policy: all green. Fifteen of the sixteen new hook tests and the new Playwright case fail with the

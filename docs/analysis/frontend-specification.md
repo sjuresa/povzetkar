@@ -52,7 +52,7 @@ via `react-markdown`; Zod for form validation. Tests: Vitest (unit) and Playwrig
 - **Real time:** one `EventSource` on `GET /api/v1/events/stream` (`hooks/useJobEvents.ts`) handles
   `JOB_STATUS_CHANGED` (updates job state, toast, optional sound — ADR-0006), `ORCHESTRATION_COMPLETED` and
   `ORCHESTRATION_PREVIEW_COMPLETED` (toast and sound) and `PULSE` (keep-alive). The browser retries a dropped connection
-  by itself, but closes the stream for good on any other answer than a stream. Then the hook makes one
+  by itself, but closes the stream for good when the final answer is not a stream. Then the hook makes one
   session check (`GET /api/v1/users/me` with the client's usual retries, given up after 15 s), in a visible tab only (a
   hidden one waits until it is visible): a `401` leads to the session-expiry flow above, also without a click by the user;
   an account without the role `user` may not read the stream, so nothing more happens; after any other result the stream is

@@ -146,7 +146,8 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 
 **Technical findings:**
 
-- A browser retries only a dropped connection of an `EventSource`; any other answer than a stream closes it for good, and the status is not available.
+- A browser retries only a dropped connection of an `EventSource`; it follows a redirect it
+  is allowed to, but when the final answer is not a stream (a 401, a 502, a redirect to another origin without CORS), it closes it for good. The status is not available.
 - A 200 answer to the event stream in a Playwright mock ends at once, which the browser treats as a dropped connection.
 
 **Feed-forward:**
