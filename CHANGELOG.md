@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- (POV-261) **A search waits up to 15 s for the embedding of its query, instead of 5 s**, so that a slow load of the embedding model (up to 5.8 s measured) no longer ends it with `503 SEARCH_UNAVAILABLE`.
 - (POV-257) **The landing page and the roadmap dialog show the current plans**: trends across your channels, alerts when a subject is mentioned, and blogs and podcasts as further sources; answers to questions in the app and social media posts are no longer announced.
 
 ### Documentation
