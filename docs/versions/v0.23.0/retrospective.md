@@ -91,3 +91,22 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 - Its first version needs a spot check by a person: the go rests on the agreement of models, and crypto alone would not have met it.
 - A decision rule for a sample of several groups says beforehand whether each group has to meet it.
 - Check how much reference data exists before the definition promises a measure on it.
+
+### POV-261 — Read timeout of the query embedding
+
+**Why it deviated:** no change of scope; the facts are in the [walkthrough](POV-261-walkthrough.md).
+
+- The issue compared the time of a whole search with a timeout that covers only the embedding of the query, so the
+  margin looked smaller than it was.
+
+**Technical findings:**
+
+- The Ollama log and the access log together show which searches met an unloaded model.
+- In 5 of the 7 searches that met an unloaded model, more than half of the time was outside the embedding; the database
+  queries are the likely part.
+
+**Feed-forward:**
+
+- A share counted from a log is a rate only if the requests are spread like normal use; look at their distribution first.
+- The backlog entry on the chunk query has to look at the first search after a pause too, not only at the usual time.
+- A timeout is compared with the time of the call it limits, not with the time of the request around it.

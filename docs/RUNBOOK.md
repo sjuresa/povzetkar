@@ -1069,7 +1069,7 @@ A single periodic catch-up scheduler (`SummaryEmbeddingCatchupService`) generate
 | `quarkus.rest-client.ollama.read-timeout` | — | `120000` | Read timeout in milliseconds. |
 | `quarkus.rest-client.ollama-query.url` | `OLLAMA_BASE_URL` | the `ollama` client's URL | Ollama base URL for the query embedding of semantic search. |
 | `quarkus.rest-client.ollama-query.connect-timeout` | — | `2000` | Connect timeout of the query embedding in milliseconds. |
-| `quarkus.rest-client.ollama-query.read-timeout` | — | `5000` | Read timeout of the query embedding in milliseconds; a search waits for this call. |
+| `quarkus.rest-client.ollama-query.read-timeout` | — | `15000` | Read timeout of the query embedding in milliseconds; a search waits for this call, which includes loading the model when it is not in memory. |
 | — | `OLLAMA_KEEP_ALIVE` | `5m` (in prod compose) | How long Ollama keeps the loaded model in RAM between ticks. |
 | — | `OLLAMA_MEM_LIMIT` | `4g` (in prod compose) | Container memory cap (`mem_limit`) for `ollama` so an OOM hits Ollama rather than PostgreSQL or `app`. |
 
