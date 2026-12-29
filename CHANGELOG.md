@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - (POV-258) **Study of an LLM judge of the summaries: no-go.** Judge models were tried on summaries with planted errors: all found every planted error, but of their other flags the part checked by hand was nearly all rejected when judged by meaning, so no judge is built into the summary pipeline — see the [walkthrough](docs/versions/v0.23.0/POV-258-walkthrough.md).
 - (POV-260) **Study of claims extracted from transcripts: conditional go.** Subject, stance, verbatim quote and time passed the rule fixed beforehand, checked by a script and two other models, not by hand; who speaks in a video with several speakers could not be told reliably — see the [walkthrough](docs/versions/v0.23.0/POV-260-walkthrough.md).
 - (POV-263) **The estimate of a task is set at its start**: it is part of the task definition and goes into the issue when the definition is approved, not at the end.
+- (POV-265) **GitHub's traffic statistics of the repository are kept beyond 14 days**, by a job outside the application.
 
 ## [0.22.0] - 2026-12-25
 
