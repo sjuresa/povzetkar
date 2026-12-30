@@ -76,7 +76,7 @@ describe('LandingPage', () => {
   it('marks the moment in the video for every summary in the sample, without a link', () => {
     renderAs(false);
 
-    const sample = screen.getByTestId('sample-briefing');
+    const sample = screen.getByRole('region', { name: 'landing.sample.aria' });
     expect(within(sample).getAllByTestId('sample-moment').map((mark) => mark.textContent)).toEqual([
       expect.stringMatching(/^\d+:\d{2}$/),
       expect.stringMatching(/^\d+:\d{2}$/),
@@ -86,9 +86,9 @@ describe('LandingPage', () => {
   });
 
   it('orders the sections: how it works, news, coming soon, closing call, questions at the bottom', () => {
-    const { container } = renderAs(false);
+    renderAs(false);
 
-    const headings = [...container.querySelectorAll('main h2')].map((h) => h.textContent);
+    const headings = within(screen.getByRole('main')).getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([
       'landing.sample.title',
       'landing.how.title',

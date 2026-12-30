@@ -23,6 +23,14 @@ class NewsDatesTest(unittest.TestCase):
                 with self.subTest(language=language, version=release["version"]):
                     self.assertEqual(release["date"], released.get(release["version"], ""))
 
+    def test_newest_release_stands_first(self) -> None:
+        for language in ("en", "sl"):
+            path = ROOT / "frontend" / "public" / "locales" / f"{language}.json"
+            news = json.loads(path.read_text(encoding="utf-8"))["system"]["news"]
+            versions = [tuple(map(int, release["version"].split("."))) for release in news]
+            with self.subTest(language=language):
+                self.assertEqual(versions, sorted(versions, reverse=True))
+
 
 if __name__ == "__main__":
     unittest.main()
