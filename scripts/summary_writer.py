@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Writes the summaries of waiting videos with the local Claude Code CLI (POV-255).
 
-Pulls the work list from the Povzetkar API (/api/v1/summary-writer: videos of the key user's topics that have a
+Pulls the work list from the Povzetkar API (/api/v1/summary-writer: videos of the key user's enabled topics that have a
 transcript and no summary, each with its filled prompt), runs every prompt through scripts/claude_cli.py and stores
-the answer. A timeout or an empty answer is tried once more in the same run; if that fails too, or the prompt is too
-long, the video is reported and the app marks it FAILED (the admin's Generate summary puts it back). Stops the whole run on anything it does not understand (usage limit,
-sign-in, API error); the next scheduled run starts again from the oldest waiting video.
+the answer. A timeout, an empty answer or any other CLI error is tried once more in the same run. If a timeout or an
+empty answer fails twice, or the prompt is too long, the video is reported and the app marks it FAILED (the admin's
+Generate summary puts it back). If another CLI error fails twice, a short probe asks whether the CLI still answers: if
+it does, the video is at fault and is reported too; if not (usage limit, sign-in), the run stops. An API error stops
+the run as well; the next scheduled run starts again from the oldest waiting video.
+
+On Windows a notification names the videos marked FAILED and, until a run succeeds again, the first stopped run; the
+console window is titled after the video being written.
 
 Environment (set where the script runs):
   POVZETKAR_SUMMARY_WRITER_URL  API base, e.g. https://<host>/api/v1
@@ -28,18 +33,22 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import claude_cli  # noqa: E402
+import desktop_notify  # noqa: E402
 import key_http  # noqa: E402
 
 PROVIDER = "claude-cli"
 USER_AGENT = "povzetkar-summary-writer/1.0"
 HEADER = "X-Summary-Writer-Key"
 DEFAULT_LOCK = Path(tempfile.gettempdir()) / "povzetkar-summary-writer.lock"
+NAME = "Povzetkar summary writer"
+WINDOW_TITLE = "Povzetkar: summary writer"
+PROBE_PROMPT = "Reply with the single word OK."
 
 
 class ApiError(Exception):
@@ -131,12 +140,18 @@ def release_lock(handle) -> None:
 @dataclass
 class Totals:
     done: int = 0
-    failed: int = 0
+    failed_ids: list[int] = field(default_factory=list)
     conflicts: int = 0
 
+    @property
+    def failed(self) -> int:
+        return len(self.failed_ids)
 
-def write_summaries(api: Api, summarize, limit: int, max_videos: int, log=print) -> tuple[int, Totals]:
-    """Returns the exit code and the counts. {@code summarize(prompt)} returns a claude_cli.Outcome."""
+
+def write_summaries(api: Api, summarize, limit: int, max_videos: int, log=print,
+                    progress=lambda text: None, on_failed=lambda video: None) -> tuple[int, Totals]:
+    """Returns the exit code and the counts. {@code summarize(prompt)} returns a claude_cli.Outcome;
+    {@code progress(text)} is told which video comes next."""
     totals = Totals()
     after = 0
     handled = 0
@@ -156,11 +171,19 @@ def write_summaries(api: Api, summarize, limit: int, max_videos: int, log=print)
                 return 0, totals
             handled += 1
             video = item["id"]
+            progress(f"video {handled} (id {video})")
             started = time.monotonic()
             outcome = summarize(item["prompt"])
-            if outcome.kind == claude_cli.VIDEO_FAILURE and outcome.reason != claude_cli.PROMPT_TOO_LONG:
+            if _worth_a_second_attempt(outcome):
                 log(f"video {video}: {outcome.reason}, trying once more")
                 outcome = summarize(item["prompt"])
+            if outcome.kind == claude_cli.CALL_ERROR:
+                probe = summarize(PROBE_PROMPT)
+                if probe.kind != claude_cli.OK:
+                    log(f"stop: video {video}: {outcome.reason}; probe failed: {probe.reason}")
+                    return 2, totals
+                # the CLI answers, so this video is what fails
+                outcome = claude_cli.Outcome(claude_cli.VIDEO_FAILURE, reason=outcome.reason)
             seconds = round(time.monotonic() - started)
             if outcome.kind == claude_cli.OK:
                 status = _store(api, video, outcome)
@@ -173,21 +196,14 @@ def write_summaries(api: Api, summarize, limit: int, max_videos: int, log=print)
                 elif status == 400:
                     # the API refused this summary (e.g. too long): report the video so the next run does not stop here
                     status = _fail(api, video, "summary refused by the API (HTTP 400)")
-                    if status not in (204, 404, 409):
-                        log(f"stop: reporting failure of video {video}: HTTP {status}")
+                    if not _count_failure(totals, log, on_failed, video, status, "summary refused by the API", seconds):
                         return 3, totals
-                    totals.failed += 1
-                    log(f"video {video}: failed (summary refused by the API, {seconds} s)")
                 else:
                     log(f"stop: storing video {video}: HTTP {status}")
                     return 3, totals
             elif outcome.kind == claude_cli.VIDEO_FAILURE:
                 status = _fail(api, video, outcome.reason)
-                if status in (204, 404, 409):
-                    totals.failed += 1
-                    log(f"video {video}: failed ({outcome.reason}, {seconds} s)")
-                else:
-                    log(f"stop: reporting failure of video {video}: HTTP {status}")
+                if not _count_failure(totals, log, on_failed, video, status, outcome.reason, seconds):
                     return 3, totals
             else:
                 log(f"stop: video {video}: {outcome.reason}")
@@ -196,6 +212,53 @@ def write_summaries(api: Api, summarize, limit: int, max_videos: int, log=print)
         if next_after is None:
             return 0, totals
         after = next_after
+
+
+def _count_failure(totals: Totals, log, on_failed, video: int, status: int | None, reason: str, seconds: int) -> bool:
+    """Counts the answer to a failure report; False when the run cannot go on. Only 204 marked the video FAILED:
+    on 404/409 it no longer waits (summarised meanwhile, or its topic was disabled) and nothing changed."""
+    if status == 204:
+        totals.failed_ids.append(video)
+        log(f"video {video}: failed ({reason}, {seconds} s)")
+        on_failed(video)
+    elif status in (404, 409):
+        totals.conflicts += 1
+        log(f"video {video}: no longer waiting ({status}), failure not recorded")
+    else:
+        log(f"stop: reporting failure of video {video}: HTTP {status}")
+        return False
+    return True
+
+
+def _worth_a_second_attempt(outcome) -> bool:
+    if outcome.kind == claude_cli.CALL_ERROR:
+        return True
+    return outcome.kind == claude_cli.VIDEO_FAILURE and outcome.reason != claude_cli.PROMPT_TOO_LONG
+
+
+def _announce_failed(video: int) -> None:
+    # at once, not at the end of the run: a run that breaks off or is killed must not take the news with it
+    desktop_notify.notify(NAME, f"video {video} marked FAILED")
+
+
+def _report(marker: Path, code: int | None) -> None:
+    """Notifies a stopped run, only until one succeeds again ({@code marker} remembers that it was shown).
+    {@code code} is None after an unexpected error."""
+    try:
+        if code == 0:
+            marker.unlink(missing_ok=True)
+            return
+        if marker.exists():
+            return
+    except OSError:
+        return
+    cause = "unexpected error" if code is None else f"exit code {code}"
+    if desktop_notify.notify(NAME, f"run stopped ({cause}), see the log"):
+        # remembered only once it was shown, so a notification that failed is tried again in the next run
+        try:
+            marker.touch()
+        except OSError:
+            pass
 
 
 def _store(api: Api, video: int, outcome) -> int | None:
@@ -227,32 +290,47 @@ def main(argv: list[str] | None = None) -> int:
                         help="seconds per CLI call before it is killed")
     parser.add_argument("--lock-file", type=Path, default=DEFAULT_LOCK)
     args = parser.parse_args(argv)
-
+    marker = Path(f"{args.lock_file}.stopped")
     base_url = os.environ.get("POVZETKAR_SUMMARY_WRITER_URL", "").strip()
     key = os.environ.get("POVZETKAR_SUMMARY_WRITER_KEY", "").strip()
-    if not base_url or not key:
-        print("POVZETKAR_SUMMARY_WRITER_URL and POVZETKAR_SUMMARY_WRITER_KEY must be set")
-        return 4
-    if not _safe_url(base_url):
-        print("POVZETKAR_SUMMARY_WRITER_URL must use https (plain http only for localhost): the key travels in a header")
-        return 4
-    if args.timeout <= 0 or args.limit <= 0 or args.max_videos < 0:
-        print("--timeout and --limit must be positive, --max-videos zero or positive")
+    problem = lock = None
+    try:
+        if not base_url or not key:
+            problem = "POVZETKAR_SUMMARY_WRITER_URL and POVZETKAR_SUMMARY_WRITER_KEY must be set"
+        elif not _safe_url(base_url):
+            problem = "POVZETKAR_SUMMARY_WRITER_URL must use https (plain http only for localhost): the key travels in a header"
+        elif args.timeout <= 0 or args.limit <= 0 or args.max_videos < 0:
+            problem = "--timeout and --limit must be positive, --max-videos zero or positive"
+        else:
+            lock = acquire_lock(args.lock_file)
+    except Exception:
+        _report(marker, None)
+        raise
+    if problem:
+        print(problem)
+        _report(marker, 4)
         return 4
     model = os.environ.get("SUMMARY_WRITER_MODEL", "").strip() or None
 
-    lock = acquire_lock(args.lock_file)
     if lock is None:
         print("another summary writer is running; nothing to do")
         return 0
     try:
+        desktop_notify.set_title(WINDOW_TITLE)
         code, totals = write_summaries(
             Api(base_url, key),
             lambda prompt: claude_cli.run(prompt, model=model, timeout=args.timeout),
-            args.limit, args.max_videos)
+            args.limit, args.max_videos,
+            progress=lambda text: desktop_notify.set_title(f"{WINDOW_TITLE}, {text}"),
+            on_failed=_announce_failed)
         print(f"summary writer: {totals.done} stored, {totals.failed} failed, {totals.conflicts} no longer waiting;"
               f" exit {code}")
+        _report(marker, code)
         return code
+    except Exception:
+        # reported under the lock: after it another run may succeed and must not find a marker written late
+        _report(marker, None)
+        raise
     finally:
         release_lock(lock)
 

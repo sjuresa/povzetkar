@@ -59,24 +59,24 @@ class ClassifyTest(unittest.TestCase):
         outcome = claude_cli.classify(1, _answer(is_error=True, result="Prompt is too long"), timed_out=False)
         self.assertEqual((outcome.kind, outcome.reason), (claude_cli.VIDEO_FAILURE, "prompt too long"))
 
-    def test_other_errors_stop_the_run(self):
+    def test_other_errors_are_call_errors(self):
         for answer in (_answer(is_error=True, result="Claude AI usage limit reached|1767000000"),
                        _answer(is_error=True, result="Invalid API key · Please run /login"),
                        _answer(subtype="error_max_turns", result="")):
-            self.assertEqual(claude_cli.classify(1, answer, timed_out=False).kind, claude_cli.STOP, answer)
+            self.assertEqual(claude_cli.classify(1, answer, timed_out=False).kind, claude_cli.CALL_ERROR, answer)
 
-    def test_error_text_reported_as_success_stops_the_run(self):
+    def test_error_text_reported_as_success_is_a_call_error(self):
         for text in ("Claude AI usage limit reached|1767000000", "API Error: 500 Internal server error"):
             outcome = claude_cli.classify(0, _answer(result=text), timed_out=False)
-            self.assertEqual(outcome.kind, claude_cli.STOP, text)
+            self.assertEqual(outcome.kind, claude_cli.CALL_ERROR, text)
 
     def test_long_summary_mentioning_an_api_error_is_stored(self):
         text = "API error handling is the topic of this video. " + "The speaker explains retries. " * 20
         self.assertEqual(claude_cli.classify(0, _answer(result=text), timed_out=False).kind, claude_cli.OK)
 
-    def test_unreadable_output_stops_the_run(self):
-        self.assertEqual(claude_cli.classify(1, "Error: not logged in", timed_out=False).kind, claude_cli.STOP)
-        self.assertEqual(claude_cli.classify(0, "[]", timed_out=False).kind, claude_cli.STOP)
+    def test_unreadable_output_is_a_call_error(self):
+        self.assertEqual(claude_cli.classify(1, "Error: not logged in", timed_out=False).kind, claude_cli.CALL_ERROR)
+        self.assertEqual(claude_cli.classify(0, "[]", timed_out=False).kind, claude_cli.CALL_ERROR)
 
 
 class RunTest(unittest.TestCase):
@@ -97,7 +97,7 @@ class RunTest(unittest.TestCase):
         self.assertEqual(outcome.kind, claude_cli.OK)
         args, kwargs = popen.call_args
         self.assertEqual(args[0][0], "/bin/claude")
-        self.assertEqual(kwargs["env"], {"PATH": "p"})
+        self.assertEqual(kwargs["env"], {"PATH": "p", **claude_cli.FIXED_ENV})
         self.assertTrue(kwargs["cwd"])
         process.communicate.assert_called_once_with("the prompt", timeout=claude_cli.DEFAULT_TIMEOUT_SECONDS)
 
@@ -125,7 +125,7 @@ class RunTest(unittest.TestCase):
         with mock.patch.object(claude_cli.shutil, "which", return_value="/bin/claude"), \
                 mock.patch.dict(claude_cli.os.environ, {"PATH": "host"}):
             claude_cli.run("p", environ={}, popen=popen)
-        self.assertEqual(popen.call_args.kwargs["env"], {})
+        self.assertEqual(popen.call_args.kwargs["env"], claude_cli.FIXED_ENV)
 
     def test_missing_cli_stops(self):
         with mock.patch.object(claude_cli.shutil, "which", return_value=None):

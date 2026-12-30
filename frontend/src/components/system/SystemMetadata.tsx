@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, GitBranch, History, Map, Loader2 } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
 import { useSystemMetadata } from '../../hooks/useSystemMetadata';
+import { formatDay } from '../../util/format';
+import { asNews } from '../../utils/news';
 
 export interface SystemMetadataData {
   readonly version: string;
   readonly environment: string;
   readonly status: string;
-  readonly releaseDate: string;
+  /** ISO date; null while the running version is not released. */
+  readonly releaseDate: string | null;
 }
 
 interface SystemMetadataProps {
@@ -17,37 +19,19 @@ interface SystemMetadataProps {
   readonly initialTab?: 'changelog' | 'roadmap';
 }
 
-interface ChangelogEntry {
-  readonly version: string;
-  readonly title: string;
-  readonly date: string;
-  readonly desc: string;
-  readonly badge: string;
-}
-
 interface RoadmapPhase {
   readonly title: string;
   readonly desc: string;
 }
 
 export function SystemMetadata({ isOpen, onClose, initialTab = 'changelog' }: SystemMetadataProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState<'changelog' | 'roadmap'>(initialTab);
 
-  const changelogEntriesRaw = t('system.changelog_entries', { returnObjects: true });
+  const news = asNews(t('system.news', { returnObjects: true }));
   const roadmapPhasesRaw = t('system.roadmap_phases', { returnObjects: true });
 
-  const changelogEntries = Array.isArray(changelogEntriesRaw) ? (changelogEntriesRaw as ChangelogEntry[]) : [];
   const roadmapPhases = Array.isArray(roadmapPhasesRaw) ? (roadmapPhasesRaw as RoadmapPhase[]) : [];
-
-  const getBadgeClass = (badge: string) => {
-    switch(badge) {
-      case 'new': return 'bg-[var(--color-action-primary)] text-[var(--color-action-primary-text)]';
-      case 'fixed': return 'bg-[var(--color-status-success)] text-[var(--color-action-primary-text)]';
-      case 'improved': return 'bg-[var(--color-status-warning)] text-[var(--color-action-primary-text)]';
-      default: return 'bg-[var(--color-border-subtle)] text-[var(--color-text-primary)]';
-    }
-  };
 
   // Sync tab when opening or prop changes
   useEffect(() => {
@@ -85,7 +69,7 @@ export function SystemMetadata({ isOpen, onClose, initialTab = 'changelog' }: Sy
         <div className="flex items-center justify-between p-6 border-b-4 border-black bg-[var(--color-surface-deep)]">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-[var(--color-action-primary)] flex items-center justify-center shadow-[4px_4px_0px_black]">
-              <GitBranch className="text-white w-6 h-6"  strokeWidth={1.5}/>
+              <GitBranch className="text-[var(--color-action-primary-text)] w-6 h-6"  strokeWidth={1.5}/>
             </div>
             <div>
               <h2 className="text-2xl font-black uppercase tracking-tighter">{t('system.title')}</h2>
@@ -155,20 +139,19 @@ export function SystemMetadata({ isOpen, onClose, initialTab = 'changelog' }: Sy
                 </h3>
                 
                 <div className="space-y-12">
-                  {changelogEntries.map((entry, idx) => (
-                    <div key={idx} className={`relative pl-8 border-l-4 ${idx === 0 ? 'border-[var(--color-action-primary)]' : 'border-black opacity-80'}`}>
+                  {news.map((release, idx) => (
+                    <div key={release.version} data-testid="news-release" className={`relative pl-8 border-l-4 ${idx === 0 ? 'border-[var(--color-action-primary)]' : 'border-black opacity-80'}`}>
                       <div className={`absolute top-0 -left-[10px] w-4 h-4 shadow-[4px_4px_0px_black] ${idx === 0 ? 'bg-[var(--color-action-primary)]' : 'bg-black'}`} />
                       <div className="space-y-4">
-                        <div className="flex items-center gap-3">
-                          <span className={`px-3 py-1 text-[10px] font-black uppercase tracking-widest ${getBadgeClass(entry.badge)}`}>
-                            {t(`system.changelog.badges.${entry.badge}`)}
-                          </span>
-                          <span className="text-xs font-bold text-[var(--color-text-secondary)]">{entry.date}</span>
-                        </div>
-                        <h4 className="text-xl font-black tracking-tight">{entry.title}</h4>
-                        <div className="text-[var(--color-text-secondary)] leading-relaxed max-w-2xl prose prose-neutral dark:prose-invert prose-sm">
-                          <ReactMarkdown>{entry.desc}</ReactMarkdown>
-                        </div>
+                        <h4 className="text-xs font-bold text-[var(--color-text-secondary)]">
+                          {release.date ? `${release.version} · ${formatDay(release.date, i18n.language)}` : release.version}
+                        </h4>
+                        {release.items.map((item) => (
+                          <div key={item.title} className="space-y-1">
+                            <h5 className="text-xl font-black tracking-tight">{item.title}</h5>
+                            <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed max-w-2xl">{item.desc}</p>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   ))}
@@ -193,12 +176,10 @@ export function SystemMetadata({ isOpen, onClose, initialTab = 'changelog' }: Sy
                 <div className="relative pl-12 border-l-4 border-black space-y-20">
                   {roadmapPhases.map((phase, idx) => (
                     <div key={idx} className={`relative ${idx > 1 ? 'opacity-40' : ''}`}>
-                      <span className={`absolute -left-[60px] top-0 w-8 h-8 bg-white border-4 border-black flex items-center justify-center font-black text-xs ${idx === 0 ? 'shadow-[4px_4px_0px_var(--color-action-primary)]' : ''}`}>0{idx + 1}</span>
+                      <span className={`absolute -left-[60px] top-0 w-8 h-8 bg-white text-black border-4 border-black flex items-center justify-center font-black text-xs ${idx === 0 ? 'shadow-[4px_4px_0px_var(--color-action-primary)]' : ''}`}>0{idx + 1}</span>
                       <div className="space-y-3">
                         <h4 className="text-sm font-black uppercase tracking-widest text-[var(--color-action-primary)]">{phase.title}</h4>
-                        <div className="text-lg font-medium text-[var(--color-text-secondary)] leading-relaxed max-w-2xl prose prose-neutral dark:prose-invert prose-lg">
-                           <ReactMarkdown>{phase.desc}</ReactMarkdown>
-                        </div>
+                        <p className="text-lg font-medium text-[var(--color-text-secondary)] leading-relaxed max-w-2xl">{phase.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -209,13 +190,10 @@ export function SystemMetadata({ isOpen, onClose, initialTab = 'changelog' }: Sy
         </div>
 
         {/* Footer */}
-        <div className="p-8 border-t-4 border-black bg-[var(--color-surface-deep)] flex items-center justify-between">
-          <p className="text-xs font-black uppercase tracking-widest text-[var(--color-text-secondary)] italic">
-            {t('system.footer.built_with')}
-          </p>
+        <div className="p-8 border-t-4 border-black bg-[var(--color-surface-deep)] flex items-center justify-end">
           <button 
             onClick={onClose}
-            className="px-8 py-3 bg-black text-white font-black uppercase tracking-widest text-xs hover:bg-[var(--color-action-primary)] transition-all shadow-[4px_4px_0px_rgba(0,0,0,0.1)]"
+            className="px-8 py-3 bg-black text-white font-black uppercase tracking-widest text-xs hover:bg-[var(--color-action-primary)] hover:text-[var(--color-action-primary-text)] transition-all shadow-[4px_4px_0px_rgba(0,0,0,0.1)]"
           >
             {t('system.footer.close')}
           </button>

@@ -197,6 +197,16 @@ The scheduler is halted in the test profile (`%test.quarkus.scheduler.start-mode
 -   **Teardown:** `pause()` does not stop an execution in flight — before deleting test data, wait for the finished event of the last firing (the observed execution whose fire time equals the job's `getPreviousFireTime()`, if that is after the last resume), then for the job's gauge to be 0. The gauge alone only sees a run inside the method, not one fired and still queued.
 -   **Data:** the job runs on another thread in its own transactions — commit the test data (`QuarkusTransaction.requiringNew()`), no `@Transactional` test method; read the results in a new transaction as well.
 
+### 2.7. SQL in the Test Log
+
+Tests do not log their SQL (POV-268); it made up 89 % of the backend step's log in CI. To see the statements of a failing test, turn them on for that class (the quotes are needed in Windows PowerShell):
+
+```bash
+./mvnw test -pl backend -Dtest=<TestClass> "-Dquarkus.hibernate-orm.log.sql=true"
+```
+
+`QueryCountAssert` counts queries through Hibernate's statistics, which stay on in tests.
+
 ## 3. Testing Reactive Code
 
 When testing methods that return a `Uni` or `Multi`, you must block execution to await the result.

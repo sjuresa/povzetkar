@@ -25,10 +25,11 @@
 This document provides all the necessary instructions for setting up the local development environment, running the application, and executing tests.
 It is the primary technical guide for developers working on the project.
 ## 2. Prerequisites
-- **Java:** JDK 25 or later.
+- **Java:** JDK 25 or later, with `JAVA_HOME` pointing to it. With an older JDK, Maven stops because it cannot find a Quarkus
+  artifact with the version `JAVA_HOME-must-point-to-JDK-25-or-newer`; the root `pom.xml` sets that version on purpose.
 - **Node.js:** v24 (LTS) — the version of the Docker build image (`node:24-alpine`) and CI.
 - **NPM:** v11.x (ships with Node 24). Install dependencies with `npm ci` (root and `frontend/`), as the Dockerfile and CI do; `npm ci` fails when `package-lock.json` does not match `package.json`.
-- **Maven:** Version 3.8.x or later.
+- **Maven:** Version 3.9.0 or later, required by the Surefire plugin. The included wrapper (`./mvnw`) brings Maven 3.10.3, so no installation is needed.
 - **Docker & Docker Compose:** For running the local development environment.
 - **IDE:** IntelliJ IDEA or VS Code are recommended.
 - **Git:** For version control.
@@ -227,11 +228,11 @@ npm run test
 ./mvnw test -pl backend
 ```
 
-A `POVZETKAR_API_KEY` or `POVZETKAR_API_KEY_USER_EMAIL` set in the shell (for example the key of a running
-installation) overrides the `%test` key, and `ApiKeyAuthenticationTest` then fails with 401. The same holds for
-`POVZETKAR_SUMMARY_WRITER_KEY` and `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` (set where the writer script runs; the
-`SummaryWriter*Test` classes then fail with 401). Unset all four for the test run (PowerShell:
-`Remove-Item Env:POVZETKAR_API_KEY, Env:POVZETKAR_API_KEY_USER_EMAIL, Env:POVZETKAR_SUMMARY_WRITER_KEY, Env:POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL -ErrorAction SilentlyContinue`).
+A `POVZETKAR_API_KEY`, `POVZETKAR_API_KEY_USER_EMAIL`, `POVZETKAR_SUMMARY_WRITER_KEY` or
+`POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` set in the shell (for example the key of a running installation) does not reach the
+tests: Maven keeps the four variables out of the test JVM (`excludedEnvironmentVariables` in the root `pom.xml`). A test started
+from an IDE without Maven still inherits them; they override the `%test` keys, and the API-key tests then fail with 401. The same
+holds for the variables in `backend/.env` (§14.6), which Quarkus reads itself: comment them out for a test run.
 
 **Frontend (Vitest):**
 ```bash
@@ -353,7 +354,7 @@ PGUSER=<test_db_user> PGPASSWORD=<test_db_password> PGDATABASE=<test_db_name> \
   error (psql failed, a composite foreign key or one outside `public`, bad arguments). The file is LF
   (`.gitattributes`), so a Windows checkout compares byte for byte.
 - CI step **"ER diagram drift check"** runs after **"Backend build, tests and SpotBugs"** (`./mvnw verify`, which
-  migrated the test database) with the CI test-database secrets in `PG*`, and fails on drift.
+  migrated the test database) with the fixed values of the CI test database in `PG*`, and fails on drift.
 
 ## 9. Building the Full Stack
 
@@ -739,9 +740,14 @@ The application provides a centralized **Server-Sent Events (SSE)** endpoint for
 *   **Event Types:**
     *   `JOB_STATUS_CHANGED`: Pushed whenever a background job changes state (e.g., QUEUED -> RUNNING -> COMPLETED).
     *   `PULSE`: Periodic heartbeat sent every 30 seconds to keep the connection alive.
+*   **Sign-in:** the stream needs the role `user`, which approval grants (`admin` does not include it). Without a valid session it answers `401`, not the
+    redirect to Google (POV-263); a signed-in account without the role and the read-only API key get `403`. The web app
+    goes to the sign-in after a `401` and reopens a stream that was closed for another reason (e.g. a restart).
 *   **Consuming via CLI:**
     ```bash
-    curl -N -H "Accept: text/event-stream" http://localhost:8080/api/v1/events/stream
+    # Cookie: copy the header of any API request from the browser's developer tools while signed in.
+    # It is a credential: do not share or post it.
+    curl -N -H "Accept: text/event-stream" -H "Cookie: <value>" http://localhost:8080/api/v1/events/stream
     ```
 
 ## 15. Monitoring & Observability
@@ -1069,7 +1075,7 @@ A single periodic catch-up scheduler (`SummaryEmbeddingCatchupService`) generate
 | `quarkus.rest-client.ollama.read-timeout` | — | `120000` | Read timeout in milliseconds. |
 | `quarkus.rest-client.ollama-query.url` | `OLLAMA_BASE_URL` | the `ollama` client's URL | Ollama base URL for the query embedding of semantic search. |
 | `quarkus.rest-client.ollama-query.connect-timeout` | — | `2000` | Connect timeout of the query embedding in milliseconds. |
-| `quarkus.rest-client.ollama-query.read-timeout` | — | `5000` | Read timeout of the query embedding in milliseconds; a search waits for this call. |
+| `quarkus.rest-client.ollama-query.read-timeout` | — | `15000` | Read timeout of the query embedding in milliseconds; a search waits for this call, which includes loading the model when it is not in memory. |
 | — | `OLLAMA_KEEP_ALIVE` | `5m` (in prod compose) | How long Ollama keeps the loaded model in RAM between ticks. |
 | — | `OLLAMA_MEM_LIMIT` | `4g` (in prod compose) | Container memory cap (`mem_limit`) for `ollama` so an OOM hits Ollama rather than PostgreSQL or `app`. |
 
@@ -1134,7 +1140,7 @@ Secrets are injected via **environment variables** and resolved by Quarkus Confi
 |:---|:---|:---|
 | **Local Dev** | `.env` file | Copy `backend/.env.example` to `backend/.env` and fill in real values. Loaded by Quarkus Dev mode. |
 | **Docker** | `--env-file` | Create a `.env.docker` file (never committed) and pass via `docker run --env-file .env.docker`. |
-| **CI/CD** | GitHub Secrets | Injected as environment variables in the `ci.yml` workflow via `${{ secrets.* }}`. |
+| **CI/CD** | None needed | The tests use the default values of the `%test` profile and a database that lives only for the run. The only secret in `ci.yml` is GitHub's built-in `GITHUB_TOKEN`, for publishing the image. |
 | **Kubernetes** | K8s Secrets | Mount as environment variables from a `Secret` resource (option; this project deploys with Docker Compose). |
 
 ### 14.3 Startup Secret Validation (Fail-Fast)
@@ -1204,7 +1210,7 @@ Alternatively build it from the repo: `./mvnw package -pl backend -DskipTests` w
 ### 14.7 Summary Writer: Video Summaries by a Local Script (POV-255, ADR-0016)
 
 Optional and off by default. A script on a computer signed in to Claude Code (`scripts/summary_writer.py`)
-pulls the videos of its user's topics that wait with a transcript and no summary, writes each summary with the local
+pulls the videos of its user's enabled topics that wait with a transcript and no summary, writes each summary with the local
 Claude Code CLI (`claude -p`, subscription sign-in) and stores it. Gemini summaries and briefings stay on by default;
 with `GEMINI_SUMMARIES_ENABLED=false` the app makes no Gemini call and the writer alone writes summaries (then also set
 `BRIEFINGS_ENABLED=false`: briefings call Gemini). With both on, the writer also takes videos Gemini is working on or
@@ -1215,7 +1221,7 @@ left `RETRY_LATER`; the first stored summary wins (ADR-0016).
 | `povzetkar.gemini.summaries.enabled` | `GEMINI_SUMMARIES_ENABLED` | `true` | `false` = no Gemini call; a video with a transcript waits for the writer. |
 | `povzetkar.briefings.enabled` | `BRIEFINGS_ENABLED` | `true` | `false` = no briefings; every briefing-only trigger answers 409 `BRIEFINGS_DISABLED`. |
 | `povzetkar.summary-writer.key` | `POVZETKAR_SUMMARY_WRITER_KEY` | blank (off) | Secret of the `X-Summary-Writer-Key` header (`openssl rand -hex 32`). |
-| `povzetkar.summary-writer.key-user-email` | `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` | blank (off) | Existing `ENABLED` user the key acts as; only videos of this user's topics are listed. |
+| `povzetkar.summary-writer.key-user-email` | `POVZETKAR_SUMMARY_WRITER_KEY_USER_EMAIL` | blank (off) | Existing `ENABLED` user the key acts as; only videos of this user's enabled topics are listed. |
 | `povzetkar.summary-writer.max-batch` | — | `20` | Largest page of the work list. |
 | `transcript.threshold.minutes` | `TRANSCRIPT_THRESHOLD_MINUTES` | `3` | Shorter videos get no transcript. With Gemini summaries off set it no higher than `povzetkar.content.video.min-duration` in whole minutes (`2` for the default 150 s), so that every stored video gets one: nothing then summarises a video from its URL. |
 
@@ -1235,10 +1241,19 @@ video becomes `FAILED` with `SUMMARY_WRITER_FAILED` and the reason; same 409/404
 **Running the script:** `python scripts/summary_writer.py [--limit 10] [--max-videos N] [--timeout 900]` with
 `POVZETKAR_SUMMARY_WRITER_URL` (API base, ending in `/api/v1`; `https`, plain `http` only for localhost) and `POVZETKAR_SUMMARY_WRITER_KEY` set;
 `SUMMARY_WRITER_MODEL` optionally picks the CLI model. One instance at a time (an OS lock on a file in the temp directory,
-released when the process ends, also after a crash or a shutdown). Exit codes: 0 done or another instance running, 2 stopped by the CLI (usage limit, sign-in,
-unknown output — the next run retries), 3 API error, 4 configuration missing. A timeout or an empty answer is tried
-once more in the same run before the video is reported; a prompt that is too long, or a summary the API refuses
-(400), is reported at once; a 404 or 409 on store means the video no longer waits. The log names videos by id only.
+released when the process ends, also after a crash or a shutdown). Exit codes: 0 done or another instance running, 2 stopped by the CLI (no CLI
+found, or an error that the probe below confirms — usage limit, sign-in; the next run retries), 3 API error, 4
+configuration missing. A timeout, an empty answer or another CLI error is tried once more in the same run. A video with a
+timeout or an empty answer twice is then reported; after another error twice the script first sends a short fixed prompt
+(one extra CLI call) and reports the video only if it is answered. A prompt that is too long, or a summary the API
+refuses (400), is reported at once; a 404 or 409 on store or on the report means the video no longer waits and nothing
+changes. The log names videos by id only.
+
+**On Windows** the script shows a notification for each video it reports `FAILED` (by id, at once), and when a run stops
+with an error — only the first time until a run ends with 0 again (a marker file `<lock file>.stopped` remembers that it
+was shown; one that PowerShell could not show is tried again in the next run; one Windows itself suppresses counts as shown). It
+also titles its console window after the video it works on. Elsewhere neither happens. A scheduled task has to run in
+the signed-in user's session for the notification to appear.
 How often it runs (by hand, a scheduler) is up to the installation.
 
 **Watching it:** `povzetkar_summaries_awaiting` and `povzetkar_summaries_awaiting_oldest_age_seconds` (from the item's
@@ -1330,10 +1345,10 @@ INSERT INTO users (username, email, name, account_status, created_at, updated_at
 VALUES ('admin@yourdomain.com', 'admin@yourdomain.com', 'Initial Admin', 'ENABLED', NOW(), NOW(), 0)
 ON CONFLICT (email) DO NOTHING;
 
--- Assign the admin role (role ID 1 = 'admin' from V11 seed, verify with: SELECT id FROM roles WHERE name = 'admin')
+-- Assign both roles: 'admin' does not include 'user', which the live job updates and /api/v1/jobs require
 INSERT INTO user_roles (user_id, role_id)
 SELECT u.id, r.id FROM users u, roles r
-WHERE u.email = 'admin@yourdomain.com' AND r.name = 'admin'
+WHERE u.email = 'admin@yourdomain.com' AND r.name IN ('admin', 'user')
 ON CONFLICT DO NOTHING;
 ```
 

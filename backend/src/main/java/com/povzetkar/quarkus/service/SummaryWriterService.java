@@ -40,13 +40,15 @@ public class SummaryWriterService {
     private static final StructuredLogger logger = StructuredLogger.getLogger(SummaryWriterService.class);
 
     /**
-     * A video waits for a summary: PENDING or RETRY_LATER, a non-blank transcript, no summary, and its source is in a
-     * topic of the key user ({@code exists}, so a video in two of the user's topics counts once). Alias {@code v}.
+     * A video waits for a summary: PENDING or RETRY_LATER, a non-blank transcript, no summary, and its source is in an
+     * enabled topic of the key user ({@code exists}, so a video in two of the user's topics counts once), as the
+     * scheduled run selects (POV-259). Alias {@code v}.
      */
     static final String WAITING = "v.processingStatus in (:pending, :retryLater)"
             + " and v.transcript is not null and trim(v.transcript) <> ''"
             + " and not exists (select 1 from Summary s where s.contentItem = v)"
-            + " and " + "exists (select 1 from Topic t join t.contentSources cs where cs = v.contentSource and t.user = :user)";
+            + " and " + "exists (select 1 from Topic t join t.contentSources cs where cs = v.contentSource and t.user = :user"
+            + " and t.enabled = true)";
 
     public static final String CODE_NOT_WAITING = "NOT_WAITING_FOR_SUMMARY";
     public static final String CODE_SUMMARY_EXISTS = "SUMMARY_EXISTS";

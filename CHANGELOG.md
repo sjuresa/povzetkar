@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-30
+
+### Summary
+Version 0.23.0 is the **Trust & Reliability** release — two studies on how far the summaries and the transcripts can be relied on, and repairs of what stopped without a word. An LLM judge of the summaries was tried and not adopted (POV-258); claims with subject, stance, quote and time can be extracted from the transcripts well enough for a first record with a spot check by a person (POV-260). Live job updates recover from an interruption and an expired session (POV-263), a search waits longer for the embedding model (POV-261), and one failing video no longer blocks the optional summary writer (POV-259). The landing page, the README and the dialog in the app say in plain words what Povzetkar makes possible, with news for users (POV-264). Behind the scenes, Maven dependencies are updated without the major versions, CI needs no secrets and no longer hangs (POV-262), and its log is about nine tenths shorter (POV-268).
+
+### Security
+
+- (POV-268) **`.trivyignore` audited**: scanned without the file, a freshly built image reports exactly the ten suppressed findings, none with a fixed package in Debian 13, the base of the image, and the filesystem scan is clean. The expiry stays 2027-03-31.
+
+### Fixed
+
+- (POV-264) **The dialog behind the version number is readable in the dark theme**: an icon, the phase numbers and the *Close* button under the mouse were white on white.
+- (POV-264) **The footer of the landing page shows the release date of the running version**, not today's date; a version not released yet shows no date.
+- (POV-259) **One video no longer blocks the optional summary writer:** after an error the writer does not know, it asks the local CLI a short question; if the CLI answers, the video is marked `FAILED` and the run goes on.
+- (POV-259) **A manual *Generate summary* keeps Gemini's error** on a video the writer had failed earlier, and the video is retried as usual.
+- (POV-259) **The optional writer skips videos of disabled topics**; they are taken up when the topic is enabled again.
+- (POV-262) **The changelog and roadmap pages of the admin interface work in production again**: their two files were missing in the image. The links on them now lead to the documents on GitHub.
+- (POV-263) **Live job updates no longer stay dead until the page is reloaded**: when the session has expired, the app goes to the sign-in and back to the same page; when the server was only briefly unavailable, the updates come back by themselves.
+
+### Added
+
+- (POV-259) **The optional writer tells you on Windows** which videos it marked `FAILED` and when a run stopped with an error, and names its console window after the video it works on.
+
+### Changed
+
+- (POV-264) **The landing page says what Povzetkar makes possible**: follow, read and find, the last three news and a new question on finding what was said; the questions moved to the bottom.
+- (POV-264) **News in plain words replace the technical release summaries** in the dialog behind the version number, in both languages. The technical text stays in this file and on the admin page.
+- (POV-261) **A search waits up to 15 s for the embedding of its query, instead of 5 s**, so that a slow load of the embedding model (up to 5.8 s measured) no longer ends it with `503 SEARCH_UNAVAILABLE`.
+- (POV-257) **The landing page and the roadmap dialog show the current plans**: trends across your channels, alerts when a subject is mentioned, and blogs and podcasts as further sources; answers to questions in the app and social media posts are no longer announced.
+- (POV-262) **Build dependencies updated**: the Gemini client library (`google-genai` 2.12.0), Maven 3.10.3 and four Maven plugins. Quarkus 4 is left for a task of its own.
+- (POV-262) **CI no longer needs repository secrets and no longer hangs**: a test database that does not start ends the wait after about a minute with an error, and every job has a time limit.
+- (POV-262) **A wrong build environment is named or has no effect**: a build with a JDK older than 25 says that `JAVA_HOME` has to change, and API keys set in the shell no longer break the backend tests — see the [walkthrough](docs/versions/v0.23.0/POV-262-walkthrough.md).
+- (POV-268) **The CI log is readable again**: tests no longer log every SQL statement, and the image build no longer lists Maven's downloads. The [testing guide](docs/guides/testing.md) says how to turn the SQL on for one test class.
+
+### Documentation
+
+- (POV-264) **Each question has one place**: the README says what the app can do, the roadmap what is ahead, this file what changed. Delivered versions left the roadmap. News are written in the task that brings them; `sync_metadata.py`, which copied English texts into the Slovenian file, is removed — see the [walkthrough](docs/versions/v0.23.0/POV-264-walkthrough.md).
+- (POV-257) **Roadmap rebuilt around the current direction**: a searchable archive of spoken content with links to the moment. The version in progress, *Next*, *Later* and *Not planned* come first, without version numbers for later work; the forecast sections v1.0–v1.2 are removed and the requirements that followed them are deferred. The rules for opening a version are settled in the checklist — see the [walkthrough](docs/versions/v0.23.0/POV-257-walkthrough.md).
+- (POV-258) **Study of an LLM judge of the summaries: no-go.** Judge models were tried on summaries with planted errors: all found every planted error, but of their other flags the part checked by hand was nearly all rejected when judged by meaning, so no judge is built into the summary pipeline — see the [walkthrough](docs/versions/v0.23.0/POV-258-walkthrough.md).
+- (POV-260) **Study of claims extracted from transcripts: conditional go.** Subject, stance, verbatim quote and time passed the rule fixed beforehand, checked by a script and two other models, not by hand; who speaks in a video with several speakers could not be told reliably — see the [walkthrough](docs/versions/v0.23.0/POV-260-walkthrough.md).
+- (POV-263) **The estimate of a task is set at its start**: it is part of the task definition and goes into the issue when the definition is approved, not at the end.
+- (POV-265) **GitHub's traffic statistics of the repository are kept beyond 14 days**, by a job outside the application.
+
 ## [0.22.0] - 2026-12-25
 
 ### Summary

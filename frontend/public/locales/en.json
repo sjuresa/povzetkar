@@ -389,27 +389,27 @@
   },
   "landing": {
     "meta": {
-      "title": "Povzetkar | Daily briefings from your YouTube channels",
-      "description": "Povzetkar condenses new videos from the YouTube channels you follow into short daily briefings. Early access."
+      "title": "Povzetkar | Your YouTube channels, summarized and always at hand",
+      "description": "Povzetkar follows the YouTube channels you choose, summarizes new videos and prepares a briefing every day. Early access."
     },
     "nav": {
       "sign_in": "Sign in"
     },
     "hero": {
       "badge": "Early access",
-      "title": "Your YouTube channels. One daily briefing.",
-      "subtitle": "Stop chasing hours of new videos. Povzetkar goes through them for you every day and serves the essentials — in a few minutes of reading.",
+      "title": "Your YouTube channels. Summarized and always at hand.",
+      "subtitle": "Povzetkar follows the channels you choose, summarizes new videos and prepares a briefing every day. When you need something later, you ask your AI assistant.",
       "cta": "Get started with Google",
       "cta_note": "Povzetkar is in early access — join the first users. Explore the demo content right after you sign in.",
       "cta_dashboard": "Go to dashboard"
     },
-    "benefits": {
-      "b1_title": "Hours of video, minutes of reading",
-      "b1_desc": "Read what matters instead of watching every video.",
-      "b2_title": "Ready every day",
-      "b2_desc": "New uploads land in your daily briefings automatically.",
-      "b3_title": "Only your channels",
-      "b3_desc": "No algorithm picks for you — you follow what you choose."
+    "abilities": {
+      "a1_title": "Follow",
+      "a1_desc": "Pick YouTube channels and group them into topics. New videos are collected for you.",
+      "a2_title": "Read",
+      "a2_desc": "A summary of each video with links to the right moment, and a daily briefing for every topic.",
+      "a3_title": "Find",
+      "a3_desc": "Ask your AI assistant what was said, or browse your briefing library."
     },
     "sample": {
       "badge": "Example",
@@ -433,9 +433,12 @@
       "step1_title": "Pick your channels",
       "step1_desc": "Group them into topics — technology, finance or cooking.",
       "step2_title": "Povzetkar keeps watch",
-      "step2_desc": "For every new video it fetches the transcript and condenses it into a few paragraphs.",
+      "step2_desc": "For every new video it fetches the transcript and condenses it into short points, each linked to its moment in the video.",
       "step3_title": "Read the essentials",
-      "step3_desc": "Every day you get a briefing for each topic: the day's essentials first, then a summary of every video."
+      "step3_desc": "Every day you get a briefing for each topic. It stays in your library, and you can export it or share it with a link."
+    },
+    "news": {
+      "title": "What's new"
     },
     "faq": {
       "title": "Frequently asked questions",
@@ -444,127 +447,117 @@
       "q2": "What data do we store?",
       "a2": "Your name as set in your Google account, your e-mail address and account ID, plus your last sign-in time. For security the server also keeps technical access logs with IP addresses. We also store the topics, sources and briefings you create in the app.",
       "q3": "Which sources does Povzetkar support?",
-      "a3": "Public YouTube channels — more coming soon."
+      "a3": "Public YouTube channels — more coming soon.",
+      "q4": "How do I find something that was said?",
+      "a4": "In the library you search the words of briefing titles and openings. To search by meaning you use your own AI client, such as Claude Code."
     },
     "roadmap": {
       "title": "Coming soon",
       "intro": "Povzetkar is growing. Here's what's planned:",
       "planned": "Planned",
-      "item1_title": "Ask your briefings",
-      "item1_desc": "Ask a question and get an answer from your channels' content — with sources.",
-      "item2_title": "Beyond YouTube",
-      "item2_desc": "Web articles and social posts in the same briefing.",
-      "item3_title": "Trends across your channels",
-      "item3_desc": "Spot the themes gaining momentum before they make the headlines."
+      "item1_title": "Trends across your channels",
+      "item1_desc": "Spot the themes gaining momentum before they make the headlines.",
+      "item2_title": "Alerts on what matters",
+      "item2_desc": "Get a message when someone mentions a subject you follow.",
+      "item3_title": "Beyond YouTube",
+      "item3_desc": "Blogs first, then podcasts, next to your channels."
     },
     "final": {
       "title": "Join early access.",
       "subtitle": "Signing in takes a few seconds — the demo content is there right away."
     },
     "footer": {
-      "mission": "The essentials of your YouTube channels, every day.",
-      "version_info": "Version {{version}} · {{releaseDate}}"
+      "mission": "The essentials of your YouTube channels, always at hand.",
+      "version_info": "Version {{version}} · {{releaseDate}}",
+      "version_only": "Version {{version}}"
     }
   },
   "system": {
-    "title": "System Discovery",
+    "title": "About Povzetkar",
     "version": "Version",
     "status": "State",
     "status_active_evolution": "Active Evolution",
     "tabs": {
-      "changelog": "Updates",
+      "changelog": "What's new",
       "roadmap": "Roadmap"
     },
     "footer": {
-      "built_with": "Release metadata finalized.",
-      "close": "Close Discovery"
+      "close": "Close"
     },
-    "changelog_entries": [
+    "news": [
       {
         "version": "0.22.0",
-        "title": "Update 0.22.0",
         "date": "2026-12-25",
-        "desc": "Version 0.22.0 is the **Semantic Search & Access for AI Clients** release — the collected videos can now be searched by meaning and read by AI clients. Summaries are embedded by a local model (POV-242) and found by a new search (POV-243); with the optional transcript index, off by default, the search ranks each video by its summary and its timestamped passages together, where it has both, and returns the passages to check it against (POV-254). An optional MCP server, off without the read-only API key, gives AI clients four read-only tools (POV-252). Summaries are fuller again on an explicitly chosen model with a revised prompt (POV-248); Gemini summaries and briefings can each be switched off, and an optional local script, off by default, can write summaries instead (POV-255). Security updates close two authorization bypasses in Quarkus (POV-249), refresh PostgreSQL and pgvector (POV-250) and fix the open frontend dependency alerts (POV-241, POV-244). The Slovenian interface no longer shows English texts of its own, and an outdated briefing link says so instead of showing an error (POV-245). Behind the scenes, CI enforces a clean lint (POV-247), the known bypasses of the automated review loop are closed (POV-246), and every entry of the improvement backlog is decided, with the next candidates ranked (POV-244).",
-        "badge": "new"
-      },
-      {
-        "version": "0.21.0",
-        "title": "Update 0.21.0",
-        "date": "2026-12-05",
-        "desc": "Version 0.21.0 is the **Lighter Process & Verifiable Delivery Pipeline** release — it makes the path from a change to production checkable. Production now runs the exact image CI scanned: CI publishes it to GHCR after a green run, and the deploy pulls it and checks its digest instead of rebuilding on the host (POV-232). Every GitHub Action is pinned to a release commit and Dependabot proposes bumps (POV-230); CI runs Maven once, shows the image scan even when the filesystem scan fails, and every build generates the same API client (POV-234, POV-237). Security updates cover Quarkus, Guava and frontend tooling (POV-234, POV-237), and the development environment listens on loopback only (POV-229). A production log review fixed the admin status override, stopped live streams from being stored as too short and cut log noise (POV-235). The design documents were retired or re-synchronised with the code, and the ER diagram is generated and checked in CI (POV-231). The process itself got lighter and more independent: the first review round is the default and there is one retrospective per version (POV-226), and a file-based cross-agent review with an automated loop checks definitions, plans and diffs (POV-238).",
-        "badge": "improved"
+        "items": [
+          {
+            "title": "Ask your archive",
+            "desc": "Connect your AI assistant and find what was said, with a link to the video."
+          },
+          {
+            "title": "Clearer summaries",
+            "desc": "Every important point stands on its own, with a link to its moment. Povzetkar tries to leave out ads and self-promotion."
+          },
+          {
+            "title": "An interface in your language",
+            "desc": "Screens, notifications and exports follow the chosen language, and so do dates and numbers."
+          }
+        ]
       },
       {
         "version": "0.20.0",
-        "title": "Update 0.20.0",
         "date": "2026-10-10",
-        "desc": "Version 0.20.0 is the **Production Edge, Per-User Data & Public Repository** release — it makes what the outside sees match what the project intends. The app is now its own edge behind the Cloudflare tunnel: it sends the security headers, an enforced Content-Security-Policy and a cache policy itself, trusts forwarded headers only from the tunnel, answers probe paths with 404, keeps its request metrics bounded and signs an expired session in again instead of breaking the page (POV-214, POV-221). Each user now sees only the sources and content of their own topics, and the onboarding guide belongs to the user (POV-219, POV-216). The landing page shows the product with honest claims and opens in the visitor's language and theme (POV-220). YouTube transcripts are fetched one at a time with human-like pauses and bounded retries after YouTube blocked the production address (POV-222), and the scheduled run is tested the way the scheduler fires it (POV-213). Critical build-time advisories are fixed and CI now also scans npm development dependencies (POV-215, POV-224). The repository is public, with a showcase README, a security policy and a rule for what may be published (POV-223).",
-        "badge": "new"
-      },
-      {
-        "version": "0.19.0",
-        "title": "Update 0.19.0",
-        "date": "2026-09-27",
-        "desc": "Version 0.19.0 is the **Security Hardening, Process Maturity & Operations** release. Production turned out to expose more than intended: the Quarkus technical endpoints (`/q/metrics`, `/q/health`, `/q/openapi`) were public and now live only on the internal management interface (POV-207), 13 silently ignored configuration keys were resolved and the build now rejects unknown keys (POV-208), and after a wave of bot scans the production request and application logs now survive redeploys (POV-210). Automation agents gain read-only API-key access (POV-205); the initial-load JavaScript shrank by 55 % with Lighthouse 85 → 93 (POV-202); the build and runtime environment moved to Quarkus 3.39.5 with current images, a generated-client drift check and a CI vulnerability scanner pinned to an immutable release (POV-206, POV-209). The development process now consumes its own retrospectives, validates traceability in CI, runs a pre-commit review and a reviewer-agnostic PR loop for every task, and verifies each production deploy (POV-201, POV-203, POV-204, POV-209, POV-211).",
-        "badge": "new"
-      },
-      {
-        "version": "0.18.0",
-        "title": "Update 0.18.0",
-        "date": "2026-06-26",
-        "desc": "Version 0.18.0 is the **Transcript Ingestion Resilience & Scheduler Correctness** release — hardening the pipeline that feeds content into summarization. Its centerpiece is a new IP-block-resistant transcript path: a standalone stateless FastAPI **transcript proxy** (POV-193), wired into Quarkus as the now-primary `ProxyTranscriptProvider` (POV-194), and finally able to run on a self-hosted machine (POV-196), because YouTube soft-throttles shared PaaS egress IPs. Two long-standing scheduler defects were fixed: orchestration that had *never* successfully run on a schedule (`BlockingOperationNotAllowedException` on every invocation) is now corrected and consolidated into a single hourly periodic cron (POV-197), and transcripts are now persisted before the Gemini call so 503 retries no longer re-fetch from scratch (POV-198). On the cost side, GenAI daily usage now reflects true RPD consumption — including disabling the Google SDK's hidden 5× retry that was silently inflating real request counts (POV-195). The release also resolves a demo-user access regression (POV-192), clears all blocking Trivy CVEs (POV-199), and evolves the development methodology to task-first planning (POV-191).",
-        "badge": "new"
-      },
-      {
-        "version": "0.17.0",
-        "title": "Update 0.17.0",
-        "date": "2026-05-24",
-        "desc": "Version 0.17.0 establishes **Administrative Control & User Onboarding** — the governance layer that makes Povzetkar production-ready for multi-user deployments. The centerpiece is a full Admin User Management surface backed by an explicit four-state Account Activation State Machine (`PENDING_APPROVAL → ENABLED / DISABLED / REJECTED`), with optimistic-locking guards and demo-content impersonation for new users. The Background Job Dashboard replaces a placeholder, providing restart capability and a full audit-trail modal for failed jobs. On the resilience side, transcript ingestion gains a multi-provider fallback chain (YouTube Legacy + Supadata pilot) with configurable jitter to defend against IP rate-limiting. Two long-standing UX friction points are resolved: external links now open in new tabs across all Markdown surfaces, and session expiry auto-redirects users back to their original page after re-authentication instead of landing them on an error screen.",
-        "badge": "new"
+        "items": [
+          {
+            "title": "Your language and theme",
+            "desc": "On the first visit Povzetkar opens in your browser's language and your system's light or dark theme."
+          },
+          {
+            "title": "Only your content",
+            "desc": "You see the sources of your topics and the content of your briefings."
+          }
+        ]
       },
       {
         "version": "0.16.0",
-        "title": "Update 0.16.0",
         "date": "2026-04-13",
-        "desc": "Version 0.16.0 focuses on **Aesthetic Hardening, Gamified Engagement, and Technical Depth**. It introduces a professional **Monochromatic Zinc taxonomy**, purging legacy color literals to achieve WCAG AA compliance across all dashboard surfaces. The release also implements a **Gamified Onboarding** experience with a 5-step interactive checklist to guide users through the 'Golden Path', complemented by a new **Auditory Feedback Framework**. Technical foundations are strengthened with automated **N+1 query detection**, a modularized **Knowledge Base**, and critical **E2E coverage** for role-based security and global error handling.",
-        "badge": "new"
+        "items": [
+          {
+            "title": "Share a summary",
+            "desc": "Share the summary of a single video with a public link, or export it."
+          },
+          {
+            "title": "A guide for the first steps",
+            "desc": "The dashboard leads you from your first topic to your first briefing."
+          }
+        ]
       },
       {
         "version": "0.15.0",
-        "title": "Update 0.15.0",
         "date": "2026-03-30",
-        "desc": "Version 0.15.0 focuses on **Operational Excellence and Advanced Analytics**, delivering \"Analytical Depth\" through a searchable **Briefing Archive**, fully **Exportable intelligence** in Markdown/HTML, and robust real-time input validation. It also introduces enterprise-grade observability via **Prometheus and Grafana** integrations, solidifies the architecture with **self-cleaning retention jobs**, and centralizes the platform's stability through the establishment of a **Master Test Specification** linked to verifiable user stories.",
-        "badge": "new"
-      },
-      {
-        "version": "0.14.0",
-        "title": "Update 0.14.0",
-        "date": "2026-03-28",
-        "desc": "Version 0.14.0 focuses on **Customization, Reliability, and Data Integrity**. Key highlights include **Custom Prompt Templates** at the topic level, a hardened **Distroless Java 25 Runtime**, and a premium distillery-inspired **Landing Page**. User control is significantly enhanced with a new **Orchestration Trigger Dialog** (allowing dry-runs and parameter refinement) and a global **Content Management Dashboard** for administrative oversight of the ingestion pipeline.",
-        "badge": "new"
+        "items": [
+          {
+            "title": "Briefing library",
+            "desc": "All briefings in one place, with keyword search and filters by topic, source and date."
+          },
+          {
+            "title": "Export and share",
+            "desc": "Export a briefing as Markdown or HTML, or share it with a public link."
+          }
+        ]
       }
     ],
     "roadmap_phases": [
       {
-        "title": "v1.0: Content Enrichment & Production Hardening",
-        "desc": "Add categories and sentiment to the summaries and conclude the **Production Hardening** series with automated database backups and recovery procedures."
+        "title": "Next: Trends, Stance over Time & Alerts",
+        "desc": "Trends across your sources, how an author's view of a subject changes, alerts when a subject is mentioned, checked quotes as source material for writing, and automated database backups."
       },
       {
-        "title": "v1.1: Expansion & Advanced Analytics",
-        "desc": "Broaden the platform's intelligence-gathering capabilities by adding new data sources and analytical features."
-      },
-      {
-        "title": "v1.2: Content Creation & Refinement",
-        "desc": ""
+        "title": "Later: More Sources & Sign-in for AI Clients",
+        "desc": "Blogs and RSS first, then podcasts; AI clients that sign in with OAuth can connect."
       }
     ],
     "changelog": {
-      "title": "Strategic Updates",
-      "badges": {
-        "new": "NEW",
-        "improved": "IMP",
-        "fixed": "FIX"
-      }
+      "title": "What's new"
     },
     "roadmap": {
       "title": "Roadmap"

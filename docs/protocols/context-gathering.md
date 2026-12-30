@@ -12,7 +12,7 @@ Load what the work actually needs; do not front-load the whole documentation tre
 ## [on demand] — load when the task touches the area
 
 - `docs/protocols/cross-agent-review.md` — when running a cross-agent review (`definition`, `plan`, `pre-commit`) or using `scripts/qa/review-loop.py` / `watch-review.py`.
-- `docs/overview/roadmap.md` — delivered versions and the forecast.
+- `docs/overview/roadmap.md` — direction, the version in progress and what may come next. `README.md` — what the app can do today.
 - `docs/overview/project-structure.md` — repository layout; `docs/overview/architecture_overview.md` — components, responsibilities and key classes.
 - `docs/guides/testing.md` — when writing or changing tests.
 - `docs/process/lessons-learned.md` and `docs/process/lessons/` — before working in an area with known gotchas.

@@ -1,7 +1,8 @@
 # Povzetkar
 
-**Your YouTube channels. One daily briefing.** Povzetkar follows the YouTube channels you choose, summarizes every
-new video with Gemini, and composes one daily briefing per topic — hours of video, minutes of reading.
+**Your YouTube channels. Summarized and always at hand.** Povzetkar follows the YouTube channels you choose, summarizes
+new videos with links to the exact moment, and prepares a daily briefing for every topic. When you need something later,
+you ask your AI assistant.
 
 [![CI](https://github.com/sjuresa/povzetkar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sjuresa/povzetkar/actions/workflows/ci.yml)
 
@@ -12,11 +13,11 @@ new video with Gemini, and composes one daily briefing per topic — hours of vi
 
 ## What it does
 
-Following a handful of YouTube channels means hours of video a day. Povzetkar watches them for you: you group the
-channels you care about into topics, and every day each topic gets one briefing — the day's essentials first, then a
-short summary of every new video with a link to the original.
+You group the channels you care about into topics. Every day each topic with new videos gets a briefing: the day's
+essentials first, then the summary of every video, whose points link to their moment in it. This list is what the app
+can do today; the [roadmap](docs/overview/roadmap.md) says what is planned, the [changelog](CHANGELOG.md) what changed.
 
-- **Topics and channels** — each user groups YouTube channels into topics, optionally with a custom summary prompt.
+- **Topics and channels** — each user groups YouTube channels into topics, optionally with a custom prompt for the briefing.
 - **Automatic pipeline** — every hour new videos are fetched, their transcripts retrieved through a chain of
   providers with fallback, and each video summarized by Gemini; each topic gets a daily briefing with an
   executive summary on top.
@@ -91,11 +92,11 @@ briefings by default; both can be switched off, and an optional local script can
   to a release commit SHA and Dependabot proposes the bumps; production runs the exact image CI scanned (published to
   GHCR after a green run, pulled and digest-checked on deploy); every `.trivyignore` entry carries a rationale and an
   expiry date.
-- **Tests** — as of v0.22.0: 1,008 backend tests (JUnit; persistence and transactions against a real PostgreSQL,
-  business logic with persistence mocked), 190 Vitest tests, Playwright
+- **Tests** — as of v0.23.0: 1,030 backend tests (JUnit; persistence and transactions against a real PostgreSQL,
+  business logic with persistence mocked), 221 Vitest tests, Playwright
   end-to-end specs also run against the production build under the strict CSP; a test fails the build when
   `application.properties` contains a configuration key Quarkus would silently ignore.
-- **Traceability** — 41 user stories, 22 use cases and 76 test cases linked by ID; every task walkthrough declares
+- **Traceability** — 42 user stories, 22 use cases and 78 test cases linked by ID; every task walkthrough declares
   its US/UC/TC references; `scripts/qa/validate-planning.py` checks the chain in CI.
 - **Resilience** — transcripts from an ordered provider chain with fallback, paced and serialized YouTube fetches,
   bounded retries per video, a time budget per run, and a lock per date against overlapping runs.
@@ -119,8 +120,8 @@ protocols — the agent proposes, the author approves. Every task follows the sa
    a pull-request review loop with a review bot; green CI is required for every merge.
 
 The rules live in [`AGENT.md`](AGENT.md) and [`docs/protocols/`](docs/protocols/); the phase-level process in the
-[development checklist](docs/sdlc/11_development_checklist.md). As of v0.22.0 the project has over 2,210 commits since
-July 2025, over 320 merged pull requests, 28 release tags, 17 architecture decision records, and 60 task walkthroughs
+[development checklist](docs/sdlc/11_development_checklist.md). As of v0.23.0 the project has over 2,240 commits since
+July 2025, over 330 merged pull requests, 29 release tags, 17 architecture decision records, and 70 task walkthroughs
 (task-level records since v0.18; a retrospective file per task until v0.20, since v0.21 one retrospective per version). An example pair: the
 [POV-214 walkthrough](docs/versions/v0.20.0/POV-214-walkthrough.md) and
 [retrospective](docs/versions/v0.20.0/POV-214-retrospective.md) — moving the security headers into the

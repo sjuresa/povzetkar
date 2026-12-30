@@ -30,14 +30,16 @@ whoever runs it, see *Terms* under Consequences).
   or on a schedule) pulls the waiting videos, writes each summary with `claude -p` and stores it. The container never calls
   the host; no broker.
 - **Waiting rule, in one place (`SummaryWriterService.WAITING`):** a `YouTubeVideo` that is `PENDING` or
-  `RETRY_LATER`, has a non-blank transcript and no summary, and whose source is in a topic of the writer key's user.
+  `RETRY_LATER`, has a non-blank transcript and no summary, and whose source is in an enabled topic of the writer key's
+  user. Videos of disabled topics stay as they are and are taken up when a topic is enabled again, as a scheduled run
+  selects; a manual *Generate summary* does not override this (POV-259).
   No new `ProcessingStatus` value: a temporary state would have needed an enum migration, client and labels.
 - **Narrow write API (`/api/v1/summary-writer`):** `GET /videos` (cursor `after`, `limit` up to `max-batch`, each item
   with the prompt the server fills from the deployed `video_summary_prompt.txt`), `PUT /videos/{id}/summary` (first
   summary only, dated as a scheduled run would date it — today for a video published today in UTC, otherwise
   yesterday, so that it reaches a briefing — the video becomes `COMPLETED`) and `POST /videos/{id}/failure`
-  (the video becomes `FAILED` with `SUMMARY_WRITER_FAILED` at once; the script tries a timeout or an empty answer once
-  more in the same run before it reports, so no failure count is stored). Both writes re-check the
+  (the video becomes `FAILED` with `SUMMARY_WRITER_FAILED` at once; the script makes a second attempt in the same run
+  before it reports, so no failure count is stored). Both writes re-check the
   waiting rule under a row lock; 404 for a video outside the key user's topics, 409 for one that does not wait.
 - **Own credential, least privilege:** header `X-Summary-Writer-Key`, compared as SHA-256 in constant time, acting as
   one configured ENABLED user; role `summary-writer` with the single permission `SUMMARY_WRITE`, which not even the
@@ -50,8 +52,14 @@ whoever runs it, see *Terms* under Consequences).
   auto-memory, skills or plugins (`--safe-mode`; the operator's own instructions must not shape summaries), no slash
   commands, no saved session, an empty temporary working directory, an allow-listed environment (no API keys), prompt on stdin,
   a timeout that kills the process tree. The transcript is third-party text; without tools an injected instruction can
-  only change the summary text. Outcomes: stored, a failure of the video (timeout, prompt too long, empty answer —
-  reported), or stop (usage limit, sign-in, anything unrecognised — the run ends, the next run retries).
+  only change the summary text. Outcomes: stored; a failure of the video (timeout, prompt too long, empty answer —
+  reported); any other CLI error; or no CLI to call (the run ends).
+- **Unrecognised errors: ask the CLI (POV-259).** The text of another error does not say whether the prompt or the CLI is
+  at fault. After the second failed attempt the script sends a short fixed prompt: answered, the video is reported;
+  not answered (usage limit, sign-in), the run ends without a report. Stopping on every such error let one video block
+  the queue for good; reporting every such video would have failed the whole queue on a usage limit; matching the
+  wording of global errors depends on texts that can change. A CLI that refused only large requests would still answer
+  the probe, and videos would then be reported wrongly (not observed).
 - **Briefings switch** (`povzetkar.briefings.enabled`, default `true`): briefings call the Gemini API, so with Gemini summaries off they are switched off too. Every
   briefing-only trigger answers 409 `BRIEFINGS_DISABLED`; the scheduled and combined runs skip the step.
 - **Waiting metric:** `povzetkar_summaries_awaiting` and `povzetkar_summaries_awaiting_oldest_age_seconds` (from the

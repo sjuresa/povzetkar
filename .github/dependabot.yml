@@ -2,7 +2,7 @@
 # root pom.xml includes the backend module). Dependabot reads this file only from the default branch (main), so an
 # entry takes effect with the release that brings it there. Each PR is a notice and is never merged: take the newer
 # bumps into the current version branch, then close it (checklist 3.1a; an open PR untouched for 90 days pauses
-# Dependabot). CI on that PR fails by design — Dependabot runs get no Actions secrets (TEST_DB_*).
+# Dependabot). CI needs no Actions secret, which Dependabot runs do not get: a red run on such a PR has a real cause (POV-262).
 version: 2
 updates:
   - package-ecosystem: "github-actions"

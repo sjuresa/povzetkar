@@ -60,6 +60,10 @@ Orval generates `options.headers` as `HeadersInit`. Axios expects a plain object
 - **The Trap:** Initializing `EventSource` directly in a component body or incorrectly in a `useEffect` without proper cleanup and ref guards. This leads to double-connections on mount in Strict Mode.
 - **The Standard:** Always use a `useRef<EventSource | null>(null)` guard alongside `useEffect`. The ref ensures no second stream is spawned.
 
+### EventSource Closes for Good on a Refusal
+- **The Trap:** Relying on the browser to reconnect. It retries only a dropped connection; after a 302 to another origin, a 401 or a 502 (measured in Chromium, POV-263) it sends one error, sets `readyState` to `CLOSED` and never tries again. The HTTP status is not available.
+- **The Standard:** In `onerror`, check `readyState === EventSource.CLOSED`; ask the session through the API client (its 401 flow signs the user in again) and otherwise reopen the stream with a growing delay. Keep it single-flight and abort it on unmount.
+
 ### State-Driven Notifications vs Imperative Logic
 - **The Trap:** Triggering `toast()` calls directly within a generic API fetcher. This makes it difficult to silence notifications for specific routes.
 - **The Standard:** Decouple event processing from notification display using a store (e.g., Zustand `eventStore`). Let a specialized "Coordinator Hook" subscribe to the store and trigger notifications based on state transitions.

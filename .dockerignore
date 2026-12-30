@@ -4,6 +4,8 @@
 !pom.xml
 !backend/pom.xml
 !backend/src
+!CHANGELOG.md
+!docs/overview/roadmap.md
 !frontend/package.json
 !frontend/package-lock.json
 !frontend/src

@@ -13,6 +13,9 @@ const CLOCK = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
 export const formatDate = (value: DateInput, lang: string) =>
   toDate(value).toLocaleDateString(lang, { year: 'numeric', month: 'short', day: 'numeric' });
 
+/** A day without a time (2026-12-04), read as local: `new Date` would read it as UTC and show the day before in the west. */
+export const formatDay = (day: string, lang: string) => formatDate(`${day}T00:00:00`, lang);
+
 /** 12/4/2026 — 4. 12. 2026 */
 export const formatNumericDate = (value: DateInput, lang: string) => toDate(value).toLocaleDateString(lang);
 

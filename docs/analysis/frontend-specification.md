@@ -51,21 +51,28 @@ via `react-markdown`; Zod for form validation. Tests: Vitest (unit) and Playwrig
 - **Account status:** a banner explains a pending approval; new users browse demo content until approved.
 - **Real time:** one `EventSource` on `GET /api/v1/events/stream` (`hooks/useJobEvents.ts`) handles
   `JOB_STATUS_CHANGED` (updates job state, toast, optional sound — ADR-0006), `ORCHESTRATION_COMPLETED` and
-  `ORCHESTRATION_PREVIEW_COMPLETED` (toast and sound) and `PULSE` (keep-alive); the browser reconnects the stream by
-  itself — there is no polling fallback for the stream. Separately, the admin System jobs list refetches every 30 s
+  `ORCHESTRATION_PREVIEW_COMPLETED` (toast and sound) and `PULSE` (keep-alive). The browser retries a dropped connection
+  by itself, but closes the stream for good when the final answer is not a stream. Then the hook makes one
+  session check (`GET /api/v1/users/me` with the client's usual retries, given up after 15 s), in a visible tab only (a
+  hidden one waits until it is visible): a `401` leads to the session-expiry flow above, also without a click by the user;
+  an account without the role `user` may not read the stream, so nothing more happens; after any other result the stream is
+  reopened after 3 s, doubled per attempt up to 60 s and starting at 3 s again
+  when it was closed while the tab was hidden (POV-263). There is no polling fallback for the stream. Separately, the admin System jobs list refetches every 30 s
   while one of its jobs is `RUNNING`.
 - **Loading:** skeleton placeholders on the dashboard and lists; lists are paginated.
 - **Security:** the backend sends a hash-based Content-Security-Policy without `unsafe-inline` for scripts (POV-214);
   the briefing detail, the public briefing and summary views and the admin summary modal render Markdown with `REHYPE_PLUGINS`
   (`utils/markdown.ts`: `rehype-raw`, then `rehype-sanitize`; external links open with `rel="noopener noreferrer"`).
-  The system metadata renders plain Markdown — raw HTML is not parsed, but external links
-  get no `rel` (backlog). There is no external error-monitoring service.
+  The news and roadmap dialog (`SystemMetadata`) shows plain text. There is no external error-monitoring service.
 
 ## 4. Screens
 
 ### 4.1 Landing page (`/`)
 
-Public product page: hero with sign-in, how it works, roadmap, FAQ and footer.
+Public product page, in this order: hero with sign-in and a sample briefing, three abilities (follow, read, find), how it works, the last
+three news, coming soon, closing call to action, FAQ and footer. The news come from `system.news` in the locale files, the same list the
+*About Povzetkar* dialog of the app (version button in the sidebar) shows by release. The footer shows the version with its release
+date, without a date while the version is not released.
 
 ### 4.2 Dashboard (`/dashboard`)
 
@@ -126,5 +133,7 @@ without a session.
 
 | Version | Date | Author | Changes |
 | :--- | :--- | :--- | :--- |
+| 2.2 | December 30, 2026 | Povzetkar AI | Landing page and the news and roadmap dialog (POV-264): new sections and order, news from `system.news`, plain text instead of Markdown, release date in the footer. |
+| 2.1 | December 29, 2026 | Povzetkar AI | Event stream closed for good: session check, sign-in or reopening (POV-263). |
 | 2.0 | December 5, 2026 | Povzetkar AI | Rewritten as the specification of the built SPA (POV-231): routes, layout, client behaviour, screens and permission checks taken from `frontend/src/`; v0.11 requirements that were never built removed (SSR landing page, `POST` logout, `/settings`, error-monitoring service, permission matrix with disabled buttons and tooltips, field-level server validation errors, SSE polling fallback, source edit/delete UI, admin system-trigger buttons). |
 | 1.0 | 2026 (v0.11) | Povzetkar AI | Initial requirements for the standalone SPA. |

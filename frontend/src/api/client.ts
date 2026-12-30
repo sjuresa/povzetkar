@@ -148,12 +148,17 @@ client.interceptors.response.use(
     if (response) {
       switch (response.status) {
         case 401: {
+          // First: the redirect has already cleared the auth state, so a second 401 would otherwise be thrown
+          if (sessionExpiredRedirectInProgress) return new Promise(() => {});
           const authState = useAuthStore.getState();
           if (!authState.isAuthenticated) break;
-          if (sessionExpiredRedirectInProgress) return new Promise(() => {});
           sessionExpiredRedirectInProgress = true;
           logger.error('[API] Session expired - redirecting to login', { status: response.status });
           authState.clearAuth();
+          // Back from the sign-in may restore this page from memory, with the flag still set: start it anew
+          globalThis.addEventListener('pageshow', (event) => {
+            if (event.persisted) globalThis.location.reload();
+          });
           const { pathname, search, hash } = globalThis.location;
           globalThis.location.href = '/auth/login?redirect=' + encodeURIComponent(pathname + search + hash);
           return new Promise(() => {}); // Never resolves — navigation takes over
