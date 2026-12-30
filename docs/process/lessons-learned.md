@@ -6,6 +6,25 @@ It serves as the definitive runbook and "portal" for any developer or AI Agent t
 
 ---
 
+## 🚀 Recent Highlights (v0.23.0)
+
+> [!WARNING]
+> **"Fails by design" hides how it fails (POV-262)**:
+> Red CI runs of Dependabot PRs were documented as expected. That hid how they failed: they hung for six hours each. Read a
+> run that is allowed to fail once, and give every job a time limit.
+
+> [!WARNING]
+> **Tests run on the local build, not on the image (POV-262)**:
+> Two admin pages were broken in production only, because the Dockerfile did not copy their files and Maven skips a missing
+> resource without an error. A file the application needs at run time is checked in the image build (`test -f`).
+
+> [!WARNING]
+> **An `EventSource` gives up for good on an answer that is not a stream (POV-263)**:
+> A browser retries a dropped connection, not a 401 or a 502, and does not tell the status. Check a retry rule against the condition
+> the endpoint itself uses: here the role, not the account state that usually goes with it.
+
+---
+
 ## 🚀 Recent Highlights (v0.22.0)
 
 > [!WARNING]

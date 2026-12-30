@@ -1,6 +1,6 @@
 # Architecture Overview
 
-Current architecture of Povzetkar as of v0.22.0. Decisions behind it are in [`docs/adr/`](../adr/); operational
+Current architecture of Povzetkar as of v0.23.0. Decisions behind it are in [`docs/adr/`](../adr/); operational
 procedures in the [RUNBOOK](../RUNBOOK.md).
 
 ## 1. Summary

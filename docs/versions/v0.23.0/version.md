@@ -1,8 +1,21 @@
 # v0.23.0 Version Hub
 
-**Status:** In Progress
+**Status:** Completed
 **YouTrack Fix version:** 0.23.0
 **Retrospective:** [retrospective.md](retrospective.md) — one per version: the task notes, then the synthesis at finalisation.
+
+---
+
+## Scope
+
+v0.23.0 asked how far the summaries and transcripts can be trusted, and repaired what failed silently. All eight candidates named at initialisation landed (POV-258 to 265):
+
+- **Studies:** an LLM judge of the summaries, not adopted (POV-258); claims extracted from transcripts, a conditional go (POV-260).
+- **Reliability:** live job updates after an interruption or an expired session (POV-263); a longer wait for the embedding model in a search (POV-261); three defects around the optional summary writer (POV-259).
+- **Texts for users:** README, landing page, roadmap and news in plain words, each fact in one place (POV-264).
+- **Build and operations:** Maven updates without the major versions, a CI without secrets and with time limits, the changelog and roadmap pages back in the image (POV-262); GitHub's traffic statistics kept beyond 14 days (POV-265); a shorter CI log (POV-268).
+
+The judge in the pipeline, planned only if the study supported it, was dropped. The finalisation (POV-268) wrote the cross-task [retrospective](retrospective.md); its §4 holds the Carry-Forward Themes.
 
 ---
 
@@ -19,6 +32,7 @@
 | POV-263 — Expired session on the event stream | [walkthrough](POV-263-walkthrough.md) |
 | POV-264 — Show what Povzetkar makes possible: roadmap, landing page, news for users | [walkthrough](POV-264-walkthrough.md) |
 | POV-265 — GitHub traffic statistics | [walkthrough](POV-265-walkthrough.md) |
+| POV-268 — v0.23.0 Version Finalisation and Release, shorter CI log | [walkthrough](POV-268-walkthrough.md) |
 
 ## Carry-Forward Review
 

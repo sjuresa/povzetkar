@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-30
+
+### Summary
+Version 0.23.0 is the **Trust & Reliability** release — two studies on how far the summaries and the transcripts can be relied on, and repairs of what stopped without a word. An LLM judge of the summaries was tried and not adopted (POV-258); claims with subject, stance, quote and time can be extracted from the transcripts well enough for a first record with a spot check by a person (POV-260). Live job updates recover from an interruption and an expired session (POV-263), a search waits longer for the embedding model (POV-261), and one failing video no longer blocks the optional summary writer (POV-259). The landing page, the README and the dialog in the app say in plain words what Povzetkar makes possible, with news for users (POV-264). Behind the scenes, Maven dependencies are updated without the major versions, CI needs no secrets and no longer hangs (POV-262), and its log is about nine tenths shorter (POV-268).
+
+### Security
+
+- (POV-268) **`.trivyignore` audited**: scanned without the file, a freshly built image reports exactly the ten suppressed findings, none with a fixed package in Debian 13, the base of the image, and the filesystem scan is clean. The expiry stays 2027-03-31.
+
 ### Fixed
 
 - (POV-264) **The dialog behind the version number is readable in the dark theme**: an icon, the phase numbers and the *Close* button under the mouse were white on white.
@@ -30,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - (POV-262) **Build dependencies updated**: the Gemini client library (`google-genai` 2.12.0), Maven 3.10.3 and four Maven plugins. Quarkus 4 is left for a task of its own.
 - (POV-262) **CI no longer needs repository secrets and no longer hangs**: a test database that does not start ends the wait after about a minute with an error, and every job has a time limit.
 - (POV-262) **A wrong build environment is named or has no effect**: a build with a JDK older than 25 says that `JAVA_HOME` has to change, and API keys set in the shell no longer break the backend tests — see the [walkthrough](docs/versions/v0.23.0/POV-262-walkthrough.md).
+- (POV-268) **The CI log is readable again**: tests no longer log every SQL statement, and the image build no longer lists Maven's downloads. The [testing guide](docs/guides/testing.md) says how to turn the SQL on for one test class.
 
 ### Documentation
 
