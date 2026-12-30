@@ -15,6 +15,9 @@ export interface SystemMetadataDTO {
   environment?: string;
   /** System operational status */
   status?: string;
-  /** Release date of current version */
-  releaseDate?: string;
+  /**
+     * Release date of the current version (ISO 8601); null while the version is not released
+     * @nullable
+     */
+  releaseDate?: string | null;
 }

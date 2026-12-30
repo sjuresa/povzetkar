@@ -18,10 +18,8 @@ import { useOnboardingLoader } from '../../hooks/useOnboardingLoader';
 import { AccountStatusBanner } from '../account/AccountStatusBanner';
 import { SystemMetadataFallback } from '../system/SystemMetadataFallback';
 
-// Lazy-loaded (POV-202): the changelog/roadmap modal pulls in the markdown pipeline
-// (react-markdown). It is default-closed, so we defer its code out of the authenticated
-// shell chunk and only fetch it when the user opens the modal. AppShell was the second
-// eager importer keeping SystemMetadata (+ markdown) in the initial-load graph.
+// Lazy-loaded (POV-202): the news/roadmap dialog is default-closed, so its code stays out of
+// the authenticated shell chunk and is only fetched when the user opens it.
 const SystemMetadata = lazy(() =>
   import('../system/SystemMetadata').then((m) => ({ default: m.SystemMetadata }))
 );

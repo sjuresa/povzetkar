@@ -173,3 +173,26 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
 
 - A statement that something is not in use names the places that were searched.
 - A test that an error leaves files unchanged needs new input data; with the old data an early write is not seen.
+
+### POV-264 — Show what Povzetkar makes possible
+
+**Why it deviated:** the facts are in the [walkthrough](POV-264-walkthrough.md) §2 and §3.
+
+- The issue described a defect of a script. The question what the product owner wants to see changed the task: the texts were the problem, the script only
+  carried them.
+- The agent proposed a search page although a recorded decision (POV-243) had ruled it out for now, and put the definition up for approval before
+  checking it against such decisions.
+
+**Technical findings:**
+
+- Vite refuses a `?raw` import from outside its root, also in Vitest.
+- The Java extension of the editor writes into `backend/target` while Maven runs. A class it compiled with errors looks up to date to Maven and fails the
+  suite with `NoClassDefFoundError` and a class name without a package; `mvn clean verify` helps.
+
+**Feed-forward:**
+
+- A definition is checked against the recorded decisions on the same area before it goes to the product owner.
+- A known limit that a text for users touches is named when the text goes up for approval. The agent knew that there is one access key per installation
+  and did not say so; the second review did.
+- A list of what the app can do is checked claim by claim against the code; one of them was wrong for months.
+- The full backend suite runs with `clean` when Java files were edited in the open editor.

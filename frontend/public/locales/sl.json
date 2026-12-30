@@ -395,27 +395,27 @@
   },
   "landing": {
     "meta": {
-      "title": "Povzetkar | Dnevni pregledi tvojih YouTube kanalov",
-      "description": "Povzetkar vsak dan strne nove videe s kanalov, ki jim slediš, v kratke preglede. Zgodnji dostop."
+      "title": "Povzetkar | Tvoji YouTube kanali, povzeti in vedno pri roki",
+      "description": "Povzetkar spremlja YouTube kanale, ki jih izbereš, povzame nove videe in ti vsak dan pripravi pregled. Zgodnji dostop."
     },
     "nav": {
       "sign_in": "Prijava"
     },
     "hero": {
       "badge": "Zgodnji dostop",
-      "title": "Tvoji YouTube kanali. En dnevni pregled.",
-      "subtitle": "Nehaj loviti ure novih videov. Povzetkar jih vsak dan pregleda namesto tebe in ti postreže bistvo — v nekaj minutah branja.",
+      "title": "Tvoji YouTube kanali. Povzeti in vedno pri roki.",
+      "subtitle": "Povzetkar spremlja kanale, ki jih izbereš, povzame nove videe in ti vsak dan pripravi pregled. Ko pozneje kaj potrebuješ, vprašaš svojega pomočnika AI.",
       "cta": "Začni z Google računom",
       "cta_note": "Povzetkar je v zgodnjem dostopu — pridruži se prvim uporabnikom. Demo vsebino raziščeš takoj po prijavi.",
       "cta_dashboard": "Na nadzorno ploščo"
     },
-    "benefits": {
-      "b1_title": "Ure videov, minute branja",
-      "b1_desc": "Namesto celih videov prebereš, kar je v njih pomembno.",
-      "b2_title": "Vsak dan pripravljeno",
-      "b2_desc": "Nove objave se samodejno zberejo v tvoje dnevne preglede.",
-      "b3_title": "Samo tvoji kanali",
-      "b3_desc": "Noben algoritem ne izbira namesto tebe — spremljaš, kar izbereš sam."
+    "abilities": {
+      "a1_title": "Spremljaj",
+      "a1_desc": "Izberi YouTube kanale in jih združi v teme. Novi videi se zberejo sami.",
+      "a2_title": "Preberi",
+      "a2_desc": "Povzetek videa s povezavami na pravo mesto v posnetku in dnevni pregled za vsako temo.",
+      "a3_title": "Poišči",
+      "a3_desc": "Vprašaj svojega pomočnika AI, kaj je bilo povedano, ali prebrskaj knjižnico pregledov."
     },
     "sample": {
       "badge": "Primer",
@@ -439,9 +439,12 @@
       "step1_title": "Izberi kanale",
       "step1_desc": "Združi jih v teme — npr. tehnologija, finance ali kuhanje.",
       "step2_title": "Povzetkar jih spremlja",
-      "step2_desc": "Za vsak nov video pridobi prepis in ga strne v nekaj odstavkov.",
+      "step2_desc": "Za vsak nov video pridobi prepis in ga strne v kratke točke, vsako s povezavo na mesto v videu.",
       "step3_title": "Beri bistvo",
-      "step3_desc": "Vsak dan dobiš pregled za vsako temo: najprej bistvo dneva, nato povzetek vsakega videa."
+      "step3_desc": "Vsak dan dobiš pregled za vsako temo. Ostane v knjižnici, lahko ga izvoziš ali deliš s povezavo."
+    },
+    "news": {
+      "title": "Novo"
     },
     "faq": {
       "title": "Pogosta vprašanja",
@@ -450,7 +453,9 @@
       "q2": "Katere podatke shranimo?",
       "a2": "Ime, kot je zapisano v tvojem Google računu, e-poštni naslov in identifikator računa ter čas zadnje prijave. Za varnost strežnik vodi tudi tehnične dnevnike dostopa z IP-naslovi. Shranimo tudi teme, vire in preglede, ki jih ustvariš v aplikaciji.",
       "q3": "Katere vire Povzetkar podpira?",
-      "a3": "Javne YouTube kanale — kmalu še več."
+      "a3": "Javne YouTube kanale — kmalu še več.",
+      "q4": "Kako poiščem nekaj, kar je bilo povedano?",
+      "a4": "V knjižnici iščeš po besedah v naslovih in uvodih pregledov. Po pomenu iščeš s svojim odjemalcem AI, na primer Claude Code."
     },
     "roadmap": {
       "title": "Kmalu",
@@ -468,86 +473,83 @@
       "subtitle": "Prijava traja nekaj sekund — demo vsebino vidiš takoj."
     },
     "footer": {
-      "mission": "Bistvo tvojih YouTube kanalov, vsak dan.",
-      "version_info": "Različica {{version}} · {{releaseDate}}"
+      "mission": "Bistvo tvojih YouTube kanalov, vedno pri roki.",
+      "version_info": "Različica {{version}} · {{releaseDate}}",
+      "version_only": "Različica {{version}}"
     }
   },
   "system": {
-    "title": "Sistemsko raziskovanje",
+    "title": "O Povzetkarju",
     "version": "Verzija",
     "status": "Stanje",
     "status_active_evolution": "Aktivna evolucija",
     "tabs": {
-      "changelog": "Posodobitve",
+      "changelog": "Novosti",
       "roadmap": "Načrt razvoja"
     },
     "footer": {
-      "built_with": "Sistemski metapodatki zaključeni.",
-      "close": "Zapri raziskovanje"
+      "close": "Zapri"
     },
-    "changelog_entries": [
+    "news": [
       {
         "version": "0.22.0",
-        "title": "Posodobitev 0.22.0",
         "date": "2026-12-25",
-        "desc": "Različica 0.22.0 prinaša **semantično iskanje in dostop za odjemalce umetne inteligence** — po zbranih videih je zdaj mogoče iskati po pomenu, berejo pa jih lahko tudi ti odjemalci. Povzetke vektorizira lokalni model (POV-242), po njih pa išče novo iskanje (POV-243); z izbirnim indeksom prepisov, ki je privzeto izklopljen, iskanje video, ki ima oboje, razvrsti po povzetku in časovno označenih odlomkih hkrati ter vrne odlomke, s katerimi je mogoče zadetek preveriti (POV-254). Izbirni strežnik MCP, ki brez ključa API samo za branje ne deluje, odjemalcem umetne inteligence ponuja štiri orodja samo za branje (POV-252). Povzetki so spet obsežnejši, z izrecno izbranim modelom in prenovljenim navodilom (POV-248); povzetke in dnevne preglede z Geminijem je mogoče ločeno izklopiti, povzetke pa lahko namesto njega piše izbirna lokalna skripta, ki je privzeto izklopljena (POV-255). Varnostne posodobitve odpravljajo dva obhoda avtorizacije v Quarkusu (POV-249), osvežijo PostgreSQL in pgvector (POV-250) ter zaprejo odprta opozorila o odvisnostih uporabniškega vmesnika (POV-241, POV-244). Slovenski vmesnik nima več lastnih besedil v angleščini, ob zastareli povezavi do dnevnega pregleda pa se namesto napake izpiše, da pregled ne obstaja (POV-245). V ozadju CI zahteva čisto preverjanje kode vmesnika (POV-247), znane možnosti, kako obiti samodejno zanko pregledov, so odpravljene (POV-246), o vsakem vnosu na seznamu izboljšav je odločeno, naslednji kandidati pa so razvrščeni po prednosti (POV-244).",
-        "badge": "new"
-      },
-      {
-        "version": "0.21.0",
-        "title": "Posodobitev 0.21.0",
-        "date": "2026-12-05",
-        "desc": "Verzija 0.21.0 je izdaja **Lažji proces in preverljiva pot do produkcije** — pot od spremembe do produkcije je zdaj mogoče preveriti. Produkcija zdaj poganja natanko tisto sliko, ki jo je pregledal CI: CI jo po zeleni gradnji objavi v GHCR, deploy pa jo prenese in preveri njen digest, namesto da bi jo gradil na gostitelju (POV-232). Vsaka akcija GitHub je pripeta na potrjeno izdajo, Dependabot pa predlaga posodobitve (POV-230); CI poganja Maven le enkrat, prikaže pregled slike tudi, ko pregled datotečnega sistema odpove, vsaka gradnja pa ustvari enak odjemalec API (POV-234, POV-237). Varnostne posodobitve zajemajo Quarkus, Guavo in frontend orodja (POV-234, POV-237), razvojno okolje pa posluša samo na lokalnem naslovu (loopback) (POV-229). Pregled produkcijskega dnevnika je odpravil napako pri ročni spremembi statusa vsebine v skrbniškem delu, preprečil, da bi bili neposredni prenosi shranjeni kot prekratki, in zmanjšal šum v dnevniku (POV-235). Dokumenti zasnove so bili ukinjeni ali usklajeni s kodo, diagram ER pa se ustvarja in preverja v CI (POV-231). Tudi proces je postal lažji in neodvisnejši: prvi krog pregleda je privzet in verzija ima eno retrospektivo (POV-226), datotečni medsebojni pregled agentov z avtomatizirano zanko pa preverja definicije, načrte in spremembe (POV-238).",
-        "badge": "improved"
+        "items": [
+          {
+            "title": "Vprašaj svoj arhiv",
+            "desc": "Poveži svojega pomočnika AI in poišči, kaj je bilo povedano, s povezavo na video."
+          },
+          {
+            "title": "Preglednejši povzetki",
+            "desc": "Vsaka pomembna misel ima svojo točko in povezavo na mesto v videu. Oglase in samopromocijo Povzetkar poskuša izpustiti."
+          },
+          {
+            "title": "Bolj slovenski vmesnik",
+            "desc": "Zasloni, obvestila in izvoz so v izbranem jeziku, prav tako oblika datumov in števil."
+          }
+        ]
       },
       {
         "version": "0.20.0",
-        "title": "Posodobitev 0.20.0",
         "date": "2026-10-10",
-        "desc": "Verzija 0.20.0 je izdaja **Produkcijski rob, podatki po uporabniku in javni repozitorij** — to, kar vidi zunanji svet, se zdaj ujema s tem, kar projekt namerava. Aplikacija je za tunelom Cloudflare sama svoj rob: varnostne glave, uveljavljeno politiko varnosti vsebine (CSP) in pravila predpomnjenja pošilja sama, posredovanim glavam zaupa le iz tunela, na poti, ki jih preizkušajo skenerji, odgovori s 404, metrike zahtevkov ostajajo omejene, potekla seja pa te ponovno prijavi, namesto da bi se stran zlomila (POV-214, POV-221). Vsak uporabnik zdaj vidi le vire in vsebino svojih tem, vodnik za začetek pa pripada uporabniku (POV-219, POV-216). Uvodna stran prikazuje izdelek s poštenimi obljubami in se odpre v jeziku in temi obiskovalca (POV-220). Prepisi YouTube se pridobivajo po enega, s človeku podobnimi premori in omejenimi ponovnimi poskusi, potem ko je YouTube blokiral produkcijski naslov (POV-222), načrtovani zagon pa je testiran tako, kot ga sproži razporejevalnik (POV-213). Kritične ranljivosti orodij za gradnjo so odpravljene, CI pa zdaj pregleduje tudi razvojne odvisnosti npm (POV-215, POV-224). Repozitorij je javen, s predstavitvenim README, varnostno politiko in pravilom, kaj se sme objaviti (POV-223).",
-        "badge": "new"
-      },
-      {
-        "version": "0.19.0",
-        "title": "Posodobitev 0.19.0",
-        "date": "2026-09-27",
-        "desc": "Verzija 0.19.0 je izdaja **Varnostna utrditev, zrel razvojni proces in operativa**. Izkazalo se je, da produkcija razkriva več, kot je bilo mišljeno: tehnične končne točke Quarkusa (`/q/metrics`, `/q/health`, `/q/openapi`) so bile javne in so zdaj dosegljive le prek internega upravljalnega vmesnika (POV-207), 13 tiho prezrtih konfiguracijskih ključev je odpravljenih, gradnja pa zdaj zavrne neznane ključe (POV-208); po valu botovskih pregledovanj produkcijski dnevniki zahtevkov in aplikacije zdaj preživijo ponovne namestitve (POV-210). Avtomatizirani agenti dobijo bralni dostop z API-ključem (POV-205); JavaScript ob prvem nalaganju se je zmanjšal za 55 %, ocena Lighthouse pa se je dvignila z 85 na 93 (POV-202); okolje za gradnjo in izvajanje je posodobljeno na Quarkus 3.39.5 z aktualnimi slikami, preverjanjem odmika generiranega odjemalca in varnostnim skenerjem v CI, pripetim na nespremenljivo izdajo (POV-206, POV-209). Razvojni proces zdaj uporablja lastne retrospektive, sledljivost preverja v CI, vsako nalogo pred commitom pregleda in jo vodi skozi pregledni cikel PR ne glede na pregledovalca ter preveri vsako produkcijsko namestitev (POV-201, POV-203, POV-204, POV-209, POV-211).",
-        "badge": "new"
-      },
-      {
-        "version": "0.18.0",
-        "title": "Posodobitev 0.18.0",
-        "date": "2026-06-26",
-        "desc": "Različica 0.18.0 je izdaja za **odpornost zajema prepisov in pravilnost razporejevalnika**, ki utrjuje cevovod za dovajanje vsebine v povzemanje. Njen osrednji del je nova pot za prepise, odporna proti blokiranju IP-jev: samostojni brezstanjski FastAPI **posrednik za prepise** (POV-193), povezan v Quarkus kot zdaj primarni `ProxyTranscriptProvider` (POV-194) nazadnje pa ga je mogoče gostiti tudi na lastnem strežniku (POV-196), ker YouTube omejuje skupne izhodne naslove IP platform PaaS. Odpravljeni sta bili dve dolgotrajni napaki razporejevalnika: orkestracija, ki se *nikoli* ni uspešno izvedla po urniku (`BlockingOperationNotAllowedException` ob vsakem klicu), je zdaj odpravljena in združena v en sam urni periodični cron (POV-197), prepisi pa se zdaj shranijo pred klicem Gemini, tako da ponovni poskusi ob napaki 503 ne prenašajo več podatkov od začetka (POV-198). Na strani stroškov dnevna poraba GenAI zdaj odraža dejansko porabo RPD — vključno z onemogočanjem skritega 5-kratnega ponovnega poskusa Googlovega SDK-ja, ki je tiho povečeval dejansko število zahtevkov (POV-195). Izdaja odpravlja tudi regresijo dostopa demo uporabnikov (POV-192), odpravlja vse blokirajoče ranljivosti Trivy CVE (POV-199) in razvija razvojno metodologijo v načrtovanje najprej po nalogah (POV-191).",
-        "badge": "new"
-      },
-      {
-        "version": "0.17.0",
-        "title": "Posodobitev 0.17.0",
-        "date": "2026-05-24",
-        "desc": "Različica 0.17.0 vzpostavlja **Skrbniški nadzor in uvajanje uporabnikov** — upravljavski sloj, ki Povzetkar pripravlja na večuporabniška okolja. Osrednja novost je celotna skrbniška površina za upravljanje uporabnikov, podprta z eksplicitnim štiristanjskim avtomatom za aktivacijo računov (`PENDING_APPROVAL → ENABLED / DISABLED / REJECTED`), z zaščito pred optimistično blokiranjem in posnemanjem demo vsebine za nove uporabnike. Nadzorna plošča ozadnih opravil nadomešča ogrado ter prinaša možnost ponovnega zagona in modalno revizijsko sled za neuspela opravila. Na strani odpornosti pridobi zajem prepisov verigo nadomestnih ponudnikov (YouTube Legacy + Supadata pilot) s prilagodljivim zamikanjem za obrambo pred omejevanjem hitrosti IP. Odpravljeni sta dve dolgotrajni težavi z UX: zunanje povezave se zdaj odpirajo v novih zavihkih na vseh Markdown površinah, potek seje pa samodejno preusmeri uporabnike nazaj na prvotno stran po ponovni avtentikaciji.",
-        "badge": "new"
+        "items": [
+          {
+            "title": "Tvoj jezik in tema",
+            "desc": "Ob prvem obisku se Povzetkar odpre v jeziku brskalnika ter v svetli ali temni temi tvojega sistema."
+          },
+          {
+            "title": "Samo tvoje vsebine",
+            "desc": "Vidiš vire svojih tem in vsebine svojih pregledov."
+          }
+        ]
       },
       {
         "version": "0.16.0",
-        "title": "Posodobitev 0.16.0",
         "date": "2026-04-13",
-        "desc": "Različica 0.16.0 se osredotoča na **estetsko utrditev, igrificirano vključevanje in tehnično globino**. Uvaja profesionalno **monokromatsko Zinc taksonomijo**, ki odstranjuje zastarele barvne konstante za doseganje skladnosti z WCAG AA na vseh površinah nadzorne plošče. Izdaja prinaša tudi izkušnjo **igrificiranega uvajanja** z interaktivnim seznamom v 5 korakih, ki uporabnike vodi po »zlati poti«, dopolnjuje pa ga novo **ogrodje za zvočne povratne informacije**. Tehnični temelji so okrepljeni z **avtomatiziranim zaznavanjem N+1 poizvedb**, **modularizirano bazo znanja** in kritično **pokritostjo s testi E2E** za varnost na podlagi vlog ter globalno obravnavo napak.",
-        "badge": "new"
+        "items": [
+          {
+            "title": "Deli povzetek",
+            "desc": "Povzetek posameznega videa lahko deliš z javno povezavo ali ga izvoziš."
+          },
+          {
+            "title": "Vodič za prve korake",
+            "desc": "Nadzorna plošča te vodi od prve teme do prvega pregleda."
+          }
+        ]
       },
       {
         "version": "0.15.0",
-        "title": "Posodobitev 0.15.0",
         "date": "2026-03-30",
-        "desc": "Verzija 0.15.0 se osredotoča na **Operativno odličnost in Napredno analitiko**, pri čemer prinaša \"Analitično globino\" prek iskalnega **Arhiva poročil (Briefing Archive)**, popolnoma **Izvozljivo inteligenco** v Markdown/HTML formatu in robustno preverjanje vhodnih podatkov v realnem času. Uvaja tudi strokovno opazljivost sistema (observability) prek integracij **Prometheus in Grafana**, utrjuje arhitekturo s **samodejnimi opravili za čiščenje podatkov** ter centralizira stabilnost platforme z uvedbo **Glavne specifikacije za testiranje (Master Test Specification)**, ki je neposredno povezana s preverljivimi uporabniškimi zgodbami.",
-        "badge": "new"
-      },
-      {
-        "version": "0.14.0",
-        "title": "Posodobitev 0.14.0",
-        "date": "2026-03-28",
-        "desc": "Verzija 0.14.0 se osredotoča na **Prilagodljivost, Zanesljivost in Celovitost podatkov**. Ključne novosti vključujejo **Oprijete predloge za ukaze (Custom Prompt Templates)** na ravni tematik, utrjeno izvajalsko okolje **Distroless Java 25 Runtime** in premium, v destilarno usmerjeno **Vstopno stran (Landing Page)**. Uporabniški nadzor je znatno okrepljen z novim **Pogovornim oknom ob zagonu orkestracije (Orchestration Trigger Dialog)** (ki omogoča suhe zagone in prilagajanje parametrov) in globalno **Nadzorno ploščo za upravljanje z vsebinami (Content Management Dashboard)**, ki nudi skrbniški pregled nad celotnim procesom zajemanja podatkov.",
-        "badge": "new"
+        "items": [
+          {
+            "title": "Knjižnica pregledov",
+            "desc": "Vsi pregledi na enem mestu, z iskanjem po besedah in filtri po temi, viru in datumu."
+          },
+          {
+            "title": "Izvoz in deljenje",
+            "desc": "Pregled izvoziš v Markdown ali HTML ali ga deliš z javno povezavo."
+          }
+        ]
       }
     ],
     "roadmap_phases": [
@@ -565,12 +567,7 @@
       }
     ],
     "changelog": {
-      "title": "Strateške posodobitve",
-      "badges": {
-        "new": "NOVO",
-        "improved": "IZB",
-        "fixed": "POP"
-      }
+      "title": "Novosti"
     },
     "roadmap": {
       "title": "Načrt razvoja"

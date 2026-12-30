@@ -133,16 +133,50 @@ describe('i18n JSON structure', () => {
   });
 
   // Glossary guard (docs/guides/i18n-glossary.md): the SL UI calls a briefing "dnevni pregled".
-  // Changelog/roadmap entries are generated from English docs by sync_metadata.py and are exempt.
   it('SL copy uses the glossary term for a briefing', () => {
-    const generated = /^system\.(changelog_entries|roadmap_phases)$/;
-    const offenders = slKeys
-      .filter(key => !generated.test(key))
-      .filter(key => {
-        const value = key.split('.').reduce<unknown>((o, part) => (o as Record<string, unknown>)[part], sl);
-        return typeof value === 'string' && /briefing|poročil/i.test(value);
-      });
+    const texts = (value: unknown): string[] => {
+      if (typeof value === 'string') return [value];
+      return typeof value === 'object' && value !== null ? Object.values(value).flatMap(texts) : [];
+    };
 
-    expect(offenders).toEqual([]);
+    expect(texts(sl)).toContain(sl.system.news[0].items[0].desc);
+    expect(texts(sl).filter((text) => /briefing|poročil/i.test(text))).toEqual([]);
+  });
+});
+
+// The texts of the "About Povzetkar" dialog and the news on the landing page are arrays, which the key check above
+// does not look into. They are written by hand in both languages (POV-264). The release dates are checked against
+// CHANGELOG.md in scripts/qa/tests/test_news.py: Vite serves no file outside frontend/.
+describe('news and roadmap texts', () => {
+  interface Entry {
+    title: string;
+    desc: string;
+  }
+
+  const expectTranslated = (enEntries: Entry[], slEntries: Entry[]) => {
+    expect(slEntries).toHaveLength(enEntries.length);
+    enEntries.forEach((entry, i) => {
+      for (const field of ['title', 'desc'] as const) {
+        expect(entry[field].trim()).not.toBe('');
+        expect(slEntries[i][field].trim()).not.toBe('');
+        expect(slEntries[i][field]).not.toBe(entry[field]);
+      }
+    });
+  };
+
+  const releases = (news: typeof en.system.news) => news.map(({ version, date }) => ({ version, date }));
+
+  it('news have the same releases in both languages, and every item is translated', () => {
+    expect(en.system.news.length).toBeGreaterThan(0);
+    expect(releases(sl.system.news)).toEqual(releases(en.system.news));
+    en.system.news.forEach((release, i) => {
+      expect(release.items.length).toBeGreaterThan(0);
+      expectTranslated(release.items, sl.system.news[i].items);
+    });
+  });
+
+  it('roadmap phases are translated', () => {
+    expect(en.system.roadmap_phases.length).toBeGreaterThan(0);
+    expectTranslated(en.system.roadmap_phases, sl.system.roadmap_phases);
   });
 });

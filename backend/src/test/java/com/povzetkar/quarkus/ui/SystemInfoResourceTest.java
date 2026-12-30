@@ -54,9 +54,9 @@ class SystemInfoResourceTest {
                 .contentType(ContentType.HTML)
                 .body(containsString("Roadmap"))
                 .body(containsString("Development Roadmap"))
-                .body(containsString("<table")) // Verify table rendering (flexible match for attributes)
-                .body(containsString("<thead>"))
-                .body(containsString("<tbody>"));
+                .body(containsString("Direction</h2>"))
+                .body(containsString("Next</h2>"))
+                .body(containsString("Later</h2>"));
     }
 
     /** The files are written for the repository, so their relative links have to lead there (POV-262). */
@@ -73,7 +73,7 @@ class SystemInfoResourceTest {
                 .when().get("/ui/system/roadmap")
                 .then()
                 .statusCode(200)
-                .body(containsString(repository + "docs/adr/"))
+                .body(containsString(repository + "README.md"))
                 .body(not(containsString("href=\"../")));
     }
 }

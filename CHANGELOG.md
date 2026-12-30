@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- (POV-264) **The dialog behind the version number is readable in the dark theme**: an icon, the phase numbers and the *Close* button under the mouse were white on white.
+- (POV-264) **The footer of the landing page shows the release date of the running version**, not today's date; a version not released yet shows no date.
 - (POV-259) **One video no longer blocks the optional summary writer:** after an error the writer does not know, it asks the local CLI a short question; if the CLI answers, the video is marked `FAILED` and the run goes on.
 - (POV-259) **A manual *Generate summary* keeps Gemini's error** on a video the writer had failed earlier, and the video is retried as usual.
 - (POV-259) **The optional writer skips videos of disabled topics**; they are taken up when the topic is enabled again.
@@ -21,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- (POV-264) **The landing page says what Povzetkar makes possible**: follow, read and find, the last three news and a new question on finding what was said; the questions moved to the bottom.
+- (POV-264) **News in plain words replace the technical release summaries** in the dialog behind the version number, in both languages. The technical text stays in this file and on the admin page.
 - (POV-261) **A search waits up to 15 s for the embedding of its query, instead of 5 s**, so that a slow load of the embedding model (up to 5.8 s measured) no longer ends it with `503 SEARCH_UNAVAILABLE`.
 - (POV-257) **The landing page and the roadmap dialog show the current plans**: trends across your channels, alerts when a subject is mentioned, and blogs and podcasts as further sources; answers to questions in the app and social media posts are no longer announced.
 - (POV-262) **Build dependencies updated**: the Gemini client library (`google-genai` 2.12.0), Maven 3.10.3 and four Maven plugins. Quarkus 4 is left for a task of its own.
@@ -29,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- (POV-264) **Each question has one place**: the README says what the app can do, the roadmap what is ahead, this file what changed. Delivered versions left the roadmap. News are written in the task that brings them; `sync_metadata.py`, which copied English texts into the Slovenian file, is removed — see the [walkthrough](docs/versions/v0.23.0/POV-264-walkthrough.md).
 - (POV-257) **Roadmap rebuilt around the current direction**: a searchable archive of spoken content with links to the moment. The version in progress, *Next*, *Later* and *Not planned* come first, without version numbers for later work; the forecast sections v1.0–v1.2 are removed and the requirements that followed them are deferred. The rules for opening a version are settled in the checklist — see the [walkthrough](docs/versions/v0.23.0/POV-257-walkthrough.md).
 - (POV-258) **Study of an LLM judge of the summaries: no-go.** Judge models were tried on summaries with planted errors: all found every planted error, but of their other flags the part checked by hand was nearly all rejected when judged by meaning, so no judge is built into the summary pipeline — see the [walkthrough](docs/versions/v0.23.0/POV-258-walkthrough.md).
 - (POV-260) **Study of claims extracted from transcripts: conditional go.** Subject, stance, verbatim quote and time passed the rule fixed beforehand, checked by a script and two other models, not by hand; who speaks in a video with several speakers could not be told reliably — see the [walkthrough](docs/versions/v0.23.0/POV-260-walkthrough.md).

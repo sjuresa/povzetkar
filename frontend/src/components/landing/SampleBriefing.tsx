@@ -1,7 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { YoutubeIcon } from '../ui/YoutubeIcon';
 
-const ITEMS = [1, 2, 3] as const;
+// `moment`: where in the (fictional) video the point is made, as in a real summary; text, because there is no video.
+const ITEMS = [
+  { n: 1, moment: '4:12' },
+  { n: 2, moment: '11:38' },
+  { n: 3, moment: '2:05' },
+] as const;
 
 /** A static, fictional daily briefing that shows what the product delivers. Labelled as an example. */
 export function SampleBriefing() {
@@ -29,7 +34,7 @@ export function SampleBriefing() {
       </div>
 
       <ul className="space-y-3">
-        {ITEMS.map((n) => (
+        {ITEMS.map(({ n, moment }) => (
           <li key={n} className="flex gap-3">
             <span className="w-9 h-9 shrink-0 rounded-xl bg-[var(--color-background-base)] border border-[var(--color-border-subtle)] flex items-center justify-center text-[var(--color-text-secondary)]">
               <YoutubeIcon size={18} strokeWidth={1.5} />
@@ -37,7 +42,10 @@ export function SampleBriefing() {
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[var(--color-text-secondary)]">{t(`landing.sample.item${n}_channel`)}</p>
               <h3 className="text-sm font-semibold text-[var(--color-text-primary)] leading-snug">{t(`landing.sample.item${n}_title`)}</h3>
-              <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed mt-0.5">{t(`landing.sample.item${n}_summary`)}</p>
+              <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed mt-0.5">
+                {t(`landing.sample.item${n}_summary`)}{' '}
+                <span data-testid="sample-moment" className="font-semibold tabular-nums text-[var(--color-action-primary)]">{moment}</span>
+              </p>
             </div>
           </li>
         ))}

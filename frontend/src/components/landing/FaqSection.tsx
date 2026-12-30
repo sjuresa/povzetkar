@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 
-const QUESTIONS = [1, 2, 3] as const;
+const QUESTIONS = [1, 2, 3, 4] as const;
 
 export function FaqSection() {
   const { t } = useTranslation();

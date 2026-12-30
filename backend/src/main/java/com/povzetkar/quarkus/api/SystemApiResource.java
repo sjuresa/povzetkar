@@ -2,6 +2,7 @@ package com.povzetkar.quarkus.api;
 
 import com.povzetkar.quarkus.api.dto.SystemMetadataDTO;
 import com.povzetkar.quarkus.api.filter.Enveloped;
+import com.povzetkar.quarkus.config.ReleaseDates;
 import jakarta.annotation.security.PermitAll;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -15,7 +16,6 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import com.povzetkar.quarkus.service.UserContextService;
 
-import java.time.Clock;
 import java.time.LocalDate;
 
 @Path("/api/v1/system")
@@ -30,18 +30,18 @@ public class SystemApiResource extends BaseApiResource {
     
     private final String version;
     private final String environment;
-    private final Clock clock;
+    private final ReleaseDates releaseDates;
 
     @Inject
     public SystemApiResource(
             UserContextService userContextService,
             @ConfigProperty(name = "quarkus.application.version", defaultValue = "0.0.0-SNAPSHOT") String version,
             @ConfigProperty(name = "quarkus.profile", defaultValue = "dev") String environment,
-            Clock clock) {
+            ReleaseDates releaseDates) {
         super(userContextService);
         this.version = version;
         this.environment = environment;
-        this.clock = clock;
+        this.releaseDates = releaseDates;
     }
 
     @GET
@@ -53,7 +53,7 @@ public class SystemApiResource extends BaseApiResource {
                 version,
                 environment,
                 STATUS_ACTIVE_EVOLUTION,
-                LocalDate.now(clock).toString()
+                releaseDates.of(version).map(LocalDate::toString).orElse(null)
         );
     }
 }

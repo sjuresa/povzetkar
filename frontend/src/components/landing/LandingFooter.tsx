@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
+import { formatDay } from '../../util/format';
 import { BrandMark } from '../layout/BrandMark';
 
 interface LandingFooterProps {
-  readonly metadata: { version: string; releaseDate: string } | undefined;
+  readonly metadata: { version: string; releaseDate: string | null } | undefined;
 }
 
 export function LandingFooter({ metadata }: LandingFooterProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   return (
     <footer className="border-t border-[var(--color-border-subtle)] bg-[var(--color-background-alt)]">
@@ -17,7 +18,12 @@ export function LandingFooter({ metadata }: LandingFooterProps) {
         </div>
         {metadata && (
           <p className="text-xs text-[var(--color-text-secondary)]">
-            {t('landing.footer.version_info', { version: metadata.version, releaseDate: metadata.releaseDate })}
+            {metadata.releaseDate
+              ? t('landing.footer.version_info', {
+                  version: metadata.version,
+                  releaseDate: formatDay(metadata.releaseDate, i18n.language),
+                })
+              : t('landing.footer.version_only', { version: metadata.version })}
           </p>
         )}
       </div>
