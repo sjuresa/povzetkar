@@ -25,5 +25,6 @@ which unified the Slovenian UI. The SL glossary term for a briefing is guarded b
   "Zaženi orkestracijo", "Izvoz", "Knjižnica pregledov").
 - **No claims the product cannot back:** features that are not implemented appear only as *planned* and only when
   `docs/overview/roadmap.md` lists them.
-- **Out of scope for this glossary:** `system.changelog_entries` / `system.roadmap_phases` (generated from English
-  docs by `sync_metadata.py`) and backend-generated titles.
+- **News for users** (`system.news`): what the user can do now, in plain words, without task IDs or technology. Written in
+  both languages in the task that brings the change (checklist 2.6).
+- **Out of scope for this glossary:** backend-generated titles.

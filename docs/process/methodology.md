@@ -58,7 +58,7 @@ Our lifecycle is divided into four distinct phases. The **Task** is the primary 
 2.  **Create Milestone:** The User registers the version as a Fix-version value in YouTrack.
 3.  **Roadmap Entry:** Add the version to `docs/overview/roadmap.md` as in-progress.
 4.  **Create Version Hub:** Create `docs/versions/vX.Y.Z/version.md` (status, task list table, empty Carry-Forward Review section) and the version retrospective `retrospective.md` (empty Task Notes).
-5.  **Review Previous Retrospective:** The Agent reads the previous version's retrospective (Carry-Forward Themes) and proposes a disposition per theme — priority-list entry, backlog entry, task candidate, or conscious drop with a reason; the User approves each. Dispositions are recorded in the new hub's Carry-Forward Review table. Further task candidates come from the top of the backlog's `## Priority` list.
+5.  **Review Previous Retrospective:** The Agent reads the previous version's retrospective (Carry-Forward Themes) and proposes a disposition per theme — priority-list entry, backlog entry, task candidate, or conscious drop with a reason; the User approves each. Dispositions are recorded in the new hub's Carry-Forward Review table. Further task candidates come from the top of the backlog's `## Priority` list and from *Next* in the roadmap.
 
 ### Phase 2: Task Execution (The Core Loop)
 
@@ -147,7 +147,7 @@ There is one retrospective per version (`docs/versions/vX.Y.Z/retrospective.md`)
 *   **Carry-Forward Themes:** Version-level threads for the next version. (Consumed at the next version's initialisation: each theme is dispositioned — priority list, backlog, task candidate, or conscious drop — into the new version hub's Carry-Forward Review table.)
 
 ### 5.2. The Backlog
-*   **Roadmap:** Strategic goals.
+*   **Roadmap:** Direction, the version in progress and the larger intentions (*Next*, *Later*). What the app can do is in the README, what changed in the CHANGELOG.
 *   **Improvements:** Ideas found during execution, by area, with a `## Priority` list of the next task candidates that the PO ranks (`docs/backlog/improvements.md`).
 
 ---

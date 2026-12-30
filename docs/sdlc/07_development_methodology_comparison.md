@@ -38,7 +38,7 @@ Scrum is a framework for developing complex products, emphasizing iterative prog
 
 ### Similarities to Scrum
 
-*   **Product Backlog:** Our `roadmap.md` serves the exact purpose of a Product Backlog. It is a prioritized list of high-level features and architectural goals for the entire project.
+*   **Product Backlog:** Two documents share this role: `roadmap.md` holds the larger intentions (*Next*, *Later*; without an order), `docs/backlog/improvements.md` the small items, with a `## Priority` list the PO ranks.
 *   **Sprint Backlog:** Historically (through v0.17.0), a per-version `docs/versions/vX.Y-tasks.md` file acted as a Sprint Backlog. As of the **task-first model** (POV-191, v0.18.0), the task — defined in `agent_logs/task.md` and closed out in the version hub `docs/versions/vX.Y.Z/version.md` — is the primary planning and delivery unit; the version is a retrospective label, not a pre-committed batch.
 *   **Increment:** Each successfully completed version is a valuable, potentially shippable increment of the product.
 *   **Roles:**

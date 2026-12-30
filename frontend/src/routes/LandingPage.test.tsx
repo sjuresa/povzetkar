@@ -1,7 +1,12 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { LandingPage } from './LandingPage';
 import { useAuthStore } from '../store/authStore';
+
+vi.mock('react-i18next', async () => {
+  const { SAMPLE_NEWS, translationWithNews } = await import('../test/newsTranslation');
+  return translationWithNews(SAMPLE_NEWS);
+});
 
 vi.mock('../store/authStore', () => ({
   useAuthStore: vi.fn(),
@@ -61,11 +66,37 @@ describe('LandingPage', () => {
     expect(sample).toHaveAttribute('aria-label', 'landing.sample.aria');
   });
 
-  it('shows three benefits under the hero', () => {
+  it('shows the three abilities', () => {
     renderAs(false);
 
-    expect(screen.getAllByTestId('benefit')).toHaveLength(3);
-    expect(screen.getByText('landing.benefits.b1_title')).toBeInTheDocument();
+    expect(screen.getAllByTestId('ability')).toHaveLength(3);
+    expect(screen.getByText('landing.abilities.a1_title')).toBeInTheDocument();
+  });
+
+  it('marks the moment in the video for every summary in the sample, without a link', () => {
+    renderAs(false);
+
+    const sample = screen.getByRole('region', { name: 'landing.sample.aria' });
+    expect(within(sample).getAllByTestId('sample-moment').map((mark) => mark.textContent)).toEqual([
+      expect.stringMatching(/^\d+:\d{2}$/),
+      expect.stringMatching(/^\d+:\d{2}$/),
+      expect.stringMatching(/^\d+:\d{2}$/),
+    ]);
+    expect(within(sample).queryByRole('link')).toBeNull();
+  });
+
+  it('orders the sections: how it works, news, coming soon, closing call, questions at the bottom', () => {
+    renderAs(false);
+
+    const headings = within(screen.getByRole('main')).getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual([
+      'landing.sample.title',
+      'landing.how.title',
+      'landing.news.title',
+      'landing.roadmap.title',
+      'landing.final.title',
+      'landing.faq.title',
+    ]);
   });
 
   it('marks every roadmap item as planned', () => {
@@ -79,8 +110,8 @@ describe('LandingPage', () => {
   it('renders the FAQ as native disclosure widgets', () => {
     const { container } = renderAs(false);
 
-    expect(container.querySelectorAll('details')).toHaveLength(3);
-    expect(screen.getByText('landing.faq.q2')).toBeInTheDocument();
+    expect(container.querySelectorAll('details')).toHaveLength(4);
+    expect(screen.getByText('landing.faq.q4')).toBeInTheDocument();
   });
 
   it('has exactly one h1 and no unimplemented-feature status claims', () => {

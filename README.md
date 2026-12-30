@@ -1,7 +1,8 @@
 # Povzetkar
 
-**Your YouTube channels. One daily briefing.** Povzetkar follows the YouTube channels you choose, summarizes every
-new video with Gemini, and composes one daily briefing per topic — hours of video, minutes of reading.
+**Your YouTube channels. Summarized and always at hand.** Povzetkar follows the YouTube channels you choose, summarizes
+new videos with links to the exact moment, and prepares a daily briefing for every topic. When you need something later,
+you ask your AI assistant.
 
 [![CI](https://github.com/sjuresa/povzetkar/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sjuresa/povzetkar/actions/workflows/ci.yml)
 
@@ -12,11 +13,11 @@ new video with Gemini, and composes one daily briefing per topic — hours of vi
 
 ## What it does
 
-Following a handful of YouTube channels means hours of video a day. Povzetkar watches them for you: you group the
-channels you care about into topics, and every day each topic gets one briefing — the day's essentials first, then a
-short summary of every new video with a link to the original.
+You group the channels you care about into topics. Every day each topic with new videos gets a briefing: the day's
+essentials first, then the summary of every video, whose points link to their moment in it. This list is what the app
+can do today; the [roadmap](docs/overview/roadmap.md) says what is planned, the [changelog](CHANGELOG.md) what changed.
 
-- **Topics and channels** — each user groups YouTube channels into topics, optionally with a custom summary prompt.
+- **Topics and channels** — each user groups YouTube channels into topics, optionally with a custom prompt for the briefing.
 - **Automatic pipeline** — every hour new videos are fetched, their transcripts retrieved through a chain of
   providers with fallback, and each video summarized by Gemini; each topic gets a daily briefing with an
   executive summary on top.

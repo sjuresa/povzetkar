@@ -10,6 +10,6 @@ public record SystemMetadataDTO(
     String environment,
     @Schema(description = "System operational status")
     String status,
-    @Schema(description = "Release date of current version")
+    @Schema(description = "Release date of the current version (ISO 8601); null while the version is not released", nullable = true)
     String releaseDate
 ) {}

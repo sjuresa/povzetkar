@@ -8,8 +8,9 @@ import { useSystemMetadata } from '../hooks/useSystemMetadata';
 // Landing Sub-components
 import { LandingNav } from '../components/landing/LandingNav';
 import { HeroSection } from '../components/landing/HeroSection';
-import { BenefitStrip } from '../components/landing/BenefitStrip';
+import { AbilityStrip } from '../components/landing/AbilityStrip';
 import { HowItWorksSection } from '../components/landing/HowItWorksSection';
+import { NewsSection } from '../components/landing/NewsSection';
 import { FaqSection } from '../components/landing/FaqSection';
 import { RoadmapSection } from '../components/landing/RoadmapSection';
 import { FinalCta } from '../components/landing/FinalCta';
@@ -38,8 +39,8 @@ function useLocalizedHeadMeta(title: string, description: string) {
   }, [title, description]);
 }
 
-// The project changelog/roadmap modal (SystemMetadata) is deliberately not offered here — its content is generated
-// from the engineering docs; visitors get the curated "Coming soon" section instead (POV-220, amendment A1).
+// The "About Povzetkar" dialog (SystemMetadata) is deliberately not offered here: visitors get the last news and the
+// curated "Coming soon" section instead (POV-220, amendment A1; POV-264).
 export function LandingPage() {
   const { t } = useTranslation();
   const { login, isAuthenticated } = useAuthStore(
@@ -65,11 +66,12 @@ export function LandingPage() {
 
       <main className="flex-1">
         <HeroSection isAuthenticated={isAuthenticated} onLogin={login} />
-        <BenefitStrip />
+        <AbilityStrip />
         <HowItWorksSection />
-        <FaqSection />
+        <NewsSection />
         <RoadmapSection />
         <FinalCta isAuthenticated={isAuthenticated} onLogin={login} />
+        <FaqSection />
       </main>
 
       <LandingFooter metadata={metadata} />

@@ -4,6 +4,7 @@
 
 | Version | Date             | Author       | Changes                                                                                         |
 |---------|------------------|--------------|-------------------------------------------------------------------------------------------------|
+| 1.15    | December 30, 2026 | Povzetkar AI | POV-264: minted US-UI-008 (news in plain words); US-UI-007 names the three abilities; §3.3 notes when the in-app chat may return. |
 | 1.14    | December 26, 2026 | Povzetkar AI | POV-257: US-REP-001, US-REP-005, US-CRT-001 and US-CRT-002 `(Future)` → `(Deferred)`, following the roadmap; the User role names the access from AI clients instead of a future chat. |
 | 1.13    | December 24, 2026 | Povzetkar AI | POV-252: minted US-API-003 (MCP server for AI clients), `(Planned)` → `(Implemented)`. |
 | 1.12    | December 23, 2026 | Povzetkar AI | POV-254: US-ING-009 `(Future)` → `(Planned)` → `(Implemented)`, narrowed to transcripts (no other non-summary content exists); US-API-002 note on transcript passages. |
@@ -55,7 +56,7 @@ This section breaks down the system's functionality into user-centric stories. I
 
 ### 3.3. Conversational Interface (RAG)
 
-*The in-app chat is no longer planned (POV-243, PO): the conversation happens in AI clients, to which Povzetkar delivers the data through its API (US-API-002) and an MCP server (US-API-003). The stories stay with their IDs.*
+*The in-app chat is no longer planned (POV-243, PO): the conversation happens in AI clients, to which Povzetkar delivers the data through its API (US-API-002) and an MCP server (US-API-003). The stories stay with their IDs; the chat may return if users need it or as a learning project.*
 
 *   **US-RAG-001** (Deferred) **As a User, I want to** ask natural language questions about the collected information.
 *   **US-RAG-002** (Deferred) **As a User, I want to** receive answers that are synthesized from the underlying source documents.
@@ -75,7 +76,8 @@ This section breaks down the system's functionality into user-centric stories. I
 *   **US-UI-004** (Implemented) **As an Administrator, I want to** use a simple web interface to trigger system-level actions like content enrichment and orchestration.
 *   **US-UI-005** (Implemented) **As an Administrator, I want to** granularly trigger specific phases of the orchestration process (e.g., only processing pending items or only generating briefings).
 *   **US-UI-006** (Implemented) **As an Administrator, I want to** view specific error details for failed content items and manually trigger a retry for transcript fetching.
-*   **US-UI-007** (Implemented) **As a** prospective **User, I want to** understand what Povzetkar does and what happens when I sign in, so that I can decide to request early access. *(Landing Page — Early Access)*
+*   **US-UI-007** (Implemented) **As a** prospective **User, I want to** understand what Povzetkar makes possible — follow, read, find — and what happens when I sign in, so that I can decide to request early access. *(Landing Page — Early Access)*
+*   **US-UI-008** (Implemented) **As a User, I want to** read in plain words what is new and what is planned, so that I notice what I can do now. *(News by release in the app, the last three on the landing page.)*
 
 ### 3.6. API & Integrations
 

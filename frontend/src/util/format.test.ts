@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   formatDate,
   formatDateTime,
+  formatDay,
   formatNumber,
   formatNumericDate,
   formatShortDateTime,
@@ -17,6 +18,11 @@ describe('format', () => {
     expect(formatDate(at, 'sl')).toBe('4. dec. 2026');
     expect(formatNumericDate(at, 'en')).toBe('12/4/2026');
     expect(formatNumericDate(at, 'sl')).toBe('4. 12. 2026');
+  });
+
+  it('writes a day without a time as the app language does', () => {
+    expect(formatDay('2026-12-04', 'en')).toBe('Dec 4, 2026');
+    expect(formatDay('2026-12-04', 'sl')).toBe('4. dec. 2026');
   });
 
   it('keeps the 24-hour clock where the date is written with a month name', () => {

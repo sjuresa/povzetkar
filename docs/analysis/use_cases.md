@@ -251,18 +251,19 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 
 ### UC-18: Evaluate Povzetkar and Request Early Access
 **Actor**: Visitor (not signed in)
-**Related Stories**: US-UI-007
-**Context**: [POV-220 walkthrough](../versions/v0.20.0/POV-220-walkthrough.md)
+**Related Stories**: US-UI-007, US-UI-008
+**Context**: [POV-220 walkthrough](../versions/v0.20.0/POV-220-walkthrough.md), [POV-264 walkthrough](../versions/v0.23.0/POV-264-walkthrough.md)
 **Preconditions**: The visitor opens `/` without a session.
 **Main Flow**:
 1. The page opens in the visitor's browser language (SL or EN) and system theme, unless the visitor chose them before.
 2. Above the fold the visitor reads what Povzetkar does, sees the early-access note and a sample daily briefing labelled as an example.
-3. The visitor reads the benefits, *How it works*, the FAQ (what happens on sign-in, what is stored, supported sources) and the planned features (*Coming soon*, each labelled *planned*).
+3. The visitor reads the three abilities (follow, read, find), *How it works*, the last three news, the planned features (*Coming soon*, each labelled *planned*) and, at the bottom, the FAQ (what happens on sign-in, what is stored, supported sources, how to find something that was said).
 4. The visitor signs in from the header, the hero or the closing call to action.
 5. The system creates the account in `PENDING_APPROVAL` with the `demo` role; the visitor sees demo content while the administrator decides (UC-12).
 **Alternate Flows**:
 - A signed-in user sees *Dashboard* links instead of sign-in.
 - The system metadata (version) cannot be loaded → the page stays usable; the footer omits the version.
+- The running version is not released yet → the footer shows the version without a date.
 **Postconditions**: The visitor knows what the product does and what happens after sign-in; an account request exists if they signed in.
 
 ### UC-19: Periodic Summary Embedding Generation & Backfill
@@ -337,6 +338,7 @@ This document defines the core use cases for the Povzetkar system, mapping user 
 ## 4. Revision History
 | Version | Date       | Author       | Changes                                                                 |
 |:--------|:-----------|:-------------|:------------------------------------------------------------------------|
+| 1.17    | 2026-12-30 | Povzetkar AI | POV-264: UC-18 follows the new landing page (abilities, news, FAQ at the bottom, version without a date). |
 | 1.16    | 2026-12-25 | Povzetkar AI | POV-254: UC-20 steps 3–4 — ranking by the weighted mean of both signals, 50 candidates per query. |
 | 1.15    | 2026-12-25 | Povzetkar AI | POV-252: added UC-22 (Read Collected Content from an AI Client, US-API-003); UC-17 exception for the MCP endpoint. |
 | 1.14    | 2026-12-24 | Povzetkar AI | POV-255: UC-16 steps 3–4 when Gemini summaries or briefings are switched off; UC-17 next to the summary writer key. |
