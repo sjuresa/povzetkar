@@ -554,10 +554,6 @@
     ],
     "roadmap_phases": [
       {
-        "title": "v0.23: Preverjeni povzetki in poskus s trditvami",
-        "desc": "Izmeriti, koliko lahko povzetkom zaupamo, in ugotoviti, ali je trditve iz prepisov mogoče izluščiti dovolj zanesljivo, da na njih gradimo trende in primerjave."
-      },
-      {
         "title": "Naslednje: trendi, stališča skozi čas in opozorila",
         "desc": "Trendi v tvojih virih, spreminjanje avtorjevega pogleda na izbrano temo, opozorila ob omembi teme, preverjeni citati kot gradivo za pisanje in samodejne varnostne kopije baze."
       },

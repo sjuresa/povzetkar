@@ -548,10 +548,6 @@
     ],
     "roadmap_phases": [
       {
-        "title": "v0.23: Verified Summaries & Claims Trial",
-        "desc": "Measure how far the summaries can be trusted, and find out whether claims can be extracted from the transcripts reliably enough to build trends and comparisons on them."
-      },
-      {
         "title": "Next: Trends, Stance over Time & Alerts",
         "desc": "Trends across your sources, how an author's view of a subject changes, alerts when a subject is mentioned, checked quotes as source material for writing, and automated database backups."
       },

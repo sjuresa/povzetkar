@@ -110,7 +110,7 @@ jobs:
 
     # The only Maven run outside the image build: tests, package (writes backend/target/openapi.json) and SpotBugs.
     - name: Backend build, tests and SpotBugs
-      run: ./mvnw verify
+      run: ./mvnw -ntp verify
 
     # Reads the schema the verify run above migrated (POV-231).
     - name: ER diagram drift check

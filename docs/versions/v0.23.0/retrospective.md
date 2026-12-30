@@ -1,6 +1,6 @@
 # v0.23.0 Version Retrospective
 
-**Status:** In Progress
+**Status:** Final
 
 One retrospective for the version: every task appends its block to the Task Notes at its close-out (checklist 2.11);
 the cross-task synthesis follows them when the version is finalised (3.1) and ends with the Carry-Forward Themes. The
@@ -196,3 +196,98 @@ facts of each task — scope, deviations, evidence — are in its walkthrough; t
   and did not say so; the second review did.
 - A list of what the app can do is checked claim by claim against the code; one of them was wrong for months.
 - The full backend suite runs with `clean` when Java files were edited in the open editor.
+
+### POV-268 — v0.23.0 Version Finalisation and Release, shorter CI log
+
+**Why it deviated:** the facts are in the [walkthrough](POV-268-walkthrough.md) §2 and §3.
+
+- The agent called one change the only one users can see. The product owner's question about the news showed four; the list belongs into the first proposal.
+
+**Technical findings:**
+
+- A log setting switched on for one investigation (POV-175) stayed for nine months and made up 89 % of the backend log in CI. The query count
+  it was added for reads Hibernate's statistics, not the log.
+
+**Feed-forward:**
+
+- A log level raised for an investigation is lowered again in the same task.
+- After the release is on `main`, the PO deletes the repository secrets `TEST_DB_*` and `TEST_JDBC_URL` (POV-262).
+
+---
+
+# Cross-Task Synthesis
+
+**Date:** 2026-12-30
+**Input:** The nine task blocks above (POV-257 to POV-265) and the finalisation block (POV-268); the booked times are YouTrack
+*Spent time* and *Estimation* (read 2026-12-30).
+
+This is a pattern-level synthesis across the version's tasks. The per-task facts are in the walkthroughs; the blocks above hold what each task
+fed forward.
+
+## 1. The Version Theme in Hindsight
+
+v0.23.0 was initialised as "Verified Summaries & Claims Trial" with eight candidates (POV-258 to POV-265). All eight landed, and none was added
+except the finalisation. The first half of the label did not come true: the study found no judge worth building, so the summaries are not verified. What the
+version delivered is **knowledge about the limits and repairs of silent failures**: two studies with thresholds fixed beforehand (in
+POV-258 the criterion for the labels was narrowed during the work), and four tasks on things that stop or hang without telling anyone (Pattern B).
+
+## 2. Systemic Patterns Across Tasks
+
+**Pattern A — The first description did not hold.** In POV-263 a measurement before the definition reversed what the issue said about browsers, and changed what was built. In
+POV-261 it corrected how large the margin was, not the fix. In POV-264 the product owner's question turned the defect of a script into a task on the texts it carried. In
+POV-262 a documented rule ("fails by design"), not the issue, had hidden that the CI runs hung.
+
+**Pattern B — Failing without a word (continued from v0.22 Pattern C).** A queue blocked by one video (POV-259), CI runs of six hours (POV-262), two admin pages without
+their files (POV-262), live updates that stay dead (POV-263), and, avoided in a new job, a scheduled run that fails unnoticed (POV-265). The remedy was a limit, a check at build time or a message.
+
+**Pattern C — A rule accepted before it was played through.** A retry rule that two broken videos in a row would have defeated (POV-259), a recovery that
+would have retried without end for every account waiting for approval (POV-263), a build profile that would have stopped Dependabot (POV-262). Each looked right for one
+case; the second review or a second example found the other one.
+
+**Pattern D — A claim without its source (continued from v0.22 Pattern A).** "Not in use" after a search of one folder (POV-265), open ideas recorded as decisions (POV-257), a
+proposal against a recorded decision (POV-264), "the only visible change" (POV-268). Again the PO's question found most of them.
+
+## 3. Process Health
+
+**Estimates against booked time.**
+
+| Task | Estimate | Booked | Booked / estimate |
+| --- | --- | --- | --- |
+| POV-257 | 2 h 40 min | 3 h 40 min | 138 % |
+| POV-258 | 7 h 00 min | 6 h 34 min | 94 % |
+| POV-259 | none | 2 h 10 min | — |
+| POV-260 | 4 h 00 min | 1 h 46 min | 44 % |
+| POV-261 | 1 h 15 min | 0 h 36 min | 48 % |
+| POV-262 | 3 h 00 min | 2 h 31 min | 84 % |
+| POV-263 | 2 h 00 min | 1 h 54 min | 95 % |
+| POV-264 | 5 h 30 min | 3 h 14 min | 59 % |
+| POV-265 | 1 h 30 min | 1 h 10 min | 78 % |
+| **Total with an estimate** | **26 h 55 min** | **21 h 25 min** | **80 %** |
+
+- The share is the one of v0.22.0 (81 %). Two tasks ended within 10 % of their estimate, none in v0.22.0.
+- POV-259 has no estimate; since POV-263 the estimate is part of the definition.
+
+**Reviews.** The cross-agent reviews were approved in round 1 or 2, apart from a round of POV-259 that did not count because the author had edited a file during it. The second,
+independent review again found what an approval had missed: refused accounts retried without end (POV-263) and a profile that would have stopped Dependabot's
+updates (POV-262).
+
+## 4. Carry-Forward Themes (for the next version)
+
+Version-level threads, not backlog items (those live in `improvements.md`):
+
+- **A record of claims is allowed, not decided.** The study gives a conditional go: a first version with a spot check by a person, and an author's view only where the author
+  speaks alone. POV-266 (is a timeline of an author's stance useful?) comes before building it.
+- **The summaries stay unverified.** No judge is built. A new try starts from a definition of an error by its effect on meaning.
+- **Quarkus 4** (POV-267, with quarkus-mapstruct 4) is the one large update left. Whether Dependabot proposes it again after PR #336 is closed is not known.
+- **The supply-chain gates.** The first Dependabot run without Actions secrets is possible only once this release is on `main`; whether Dependabot proposes a later version of an action
+  after its PR was closed is still open; the `.trivyignore` entries expire on 2027-03-31.
+- **Search:** the passage query is still above the limit of ADR-0015, and the first search after a pause is slow outside the embedding too.
+- **The privacy notice** (POV-228) is rank 1 of the backlog's priority list; per-user isolation (POV-217, POV-218, POV-227) and the sign-in for AI clients (POV-253) stay without a Fix version.
+
+---
+
+## Revision History
+
+| Version | Date | Author | Changes |
+| --- | --- | --- | --- |
+| 1.0 | 2026-12-30 | Povzetkar AI | Initial cross-task synthesis for v0.23.0 finalisation (POV-268). |

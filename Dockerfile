@@ -20,14 +20,14 @@ RUN apk update && apk upgrade --no-cache && apk add --no-cache maven
 WORKDIR /app
 COPY pom.xml .
 COPY backend/pom.xml ./backend/
-RUN mvn dependency:go-offline -pl backend -am
+RUN mvn -q -ntp dependency:go-offline -pl backend -am
 COPY backend/src ./backend/src
 # Shown under /ui/system; Maven copies them into the application and skips a missing file without an error
 COPY CHANGELOG.md ./
 COPY docs/overview/roadmap.md ./docs/overview/
 # Embed frontend artifacts into Quarkus static resources
 COPY --from=build-frontend /app/frontend/dist ./backend/src/main/resources/META-INF/resources
-RUN mvn package -DskipTests -pl backend -am \
+RUN mvn -ntp package -DskipTests -pl backend -am \
  && test -f backend/target/classes/CHANGELOG.md \
  && test -f backend/target/classes/docs/overview/roadmap.md
 RUN mkdir -p /logroot/app
