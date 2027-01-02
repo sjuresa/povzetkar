@@ -554,12 +554,16 @@
     ],
     "roadmap_phases": [
       {
+        "title": "v0.24: Besedilni viri",
+        "desc": "Preverjamo, ali in kako se lahko tvojim YouTube kanalom kot vir pridružijo blogi."
+      },
+      {
         "title": "Naslednje: trendi, stališča skozi čas in opozorila",
         "desc": "Trendi v tvojih virih, spreminjanje avtorjevega pogleda na izbrano temo, opozorila ob omembi teme, preverjeni citati kot gradivo za pisanje in samodejne varnostne kopije baze."
       },
       {
-        "title": "Pozneje: več virov in prijava za odjemalce AI",
-        "desc": "Najprej blogi in RSS, nato podcasti; povežejo se lahko tudi odjemalci AI, ki se prijavijo z OAuth."
+        "title": "Pozneje: podcasti in prijava za odjemalce AI",
+        "desc": "Podcasti kot dodaten vir; povežejo se lahko tudi odjemalci AI, ki se prijavijo z OAuth."
       }
     ],
     "changelog": {
