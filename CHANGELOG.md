@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- (POV-269) **Three vulnerabilities of high severity in development dependencies fixed**: `ws` 8.23.4 (CVE-2026-162250, CVE-2026-162251) and `js-yaml` 4.3.3 under `orval` (CVE-2026-162278). Neither package is part of the running application.
+
+### Changed
+
+- (POV-269) **The roadmap dialog shows what is in progress**: finding out whether and how blogs can join the YouTube channels as a source. Podcasts stay under *Later*.
+
+### Documentation
+
+- (POV-269) **Version 0.24.0 started** with its next two tasks and a list of possible follow-ups; the process now picks the next task after each completed one instead of listing a version's tasks at its start.
+- (POV-269) **Backlog refreshed**: a new priority list, current versions in the entry on frontend upgrades, and two ideas dropped after measurements had shown little use (SponsorBlock, DeArrow).
+
 ## [0.23.0] - 2026-12-30
 
 ### Summary

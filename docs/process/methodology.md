@@ -1,6 +1,6 @@
 # The Povzetkar Methodology
 
-**Last Updated:** 2026-12-26
+**Last Updated:** 2027-01-02
 **Status:** Active
 
 ## 1. Core Philosophy
@@ -58,7 +58,7 @@ Our lifecycle is divided into four distinct phases. The **Task** is the primary 
 2.  **Create Milestone:** The User registers the version as a Fix-version value in YouTrack.
 3.  **Roadmap Entry:** Add the version to `docs/overview/roadmap.md` as in-progress.
 4.  **Create Version Hub:** Create `docs/versions/vX.Y.Z/version.md` (status, task list table, empty Carry-Forward Review section) and the version retrospective `retrospective.md` (empty Task Notes).
-5.  **Review Previous Retrospective:** The Agent reads the previous version's retrospective (Carry-Forward Themes) and proposes a disposition per theme — priority-list entry, backlog entry, task candidate, or conscious drop with a reason; the User approves each. Dispositions are recorded in the new hub's Carry-Forward Review table. Further task candidates come from the top of the backlog's `## Priority` list and from *Next* in the roadmap.
+5.  **Review Previous Retrospective:** The Agent reads the previous version's retrospective (Carry-Forward Themes) and proposes a disposition per theme — next task, possible follow-up, priority-list entry, backlog entry, or conscious drop with a reason; the User approves each. Dispositions are recorded in the new hub's Carry-Forward Review table. Further task candidates come from the top of the backlog's `## Priority` list and from *Next* in the roadmap. The User picks the next one or two tasks; other ideas stay possible follow-ups, and the next task is picked after each completed one (checklist 1.5, 2.15).
 
 ### Phase 2: Task Execution (The Core Loop)
 
@@ -144,7 +144,7 @@ There is one retrospective per version (`docs/versions/vX.Y.Z/retrospective.md`)
 *   **Trends:** Patterns that appeared across multiple tasks.
 *   **Systemic Issues:** Process or architectural issues that transcend individual tasks.
 *   **Action Items:** Concrete changes to `AGENT.md` or `11_development_checklist.md` for the next version.
-*   **Carry-Forward Themes:** Version-level threads for the next version. (Consumed at the next version's initialisation: each theme is dispositioned — priority list, backlog, task candidate, or conscious drop — into the new version hub's Carry-Forward Review table.)
+*   **Carry-Forward Themes:** Version-level threads for the next version. (Consumed at the next version's initialisation: each theme is dispositioned — next task, possible follow-up, priority list, backlog, or conscious drop — into the new version hub's Carry-Forward Review table.)
 
 ### 5.2. The Backlog
 *   **Roadmap:** Direction, the version in progress and the larger intentions (*Next*, *Later*). What the app can do is in the README, what changed in the CHANGELOG.

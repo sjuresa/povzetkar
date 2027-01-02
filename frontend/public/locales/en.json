@@ -548,12 +548,16 @@
     ],
     "roadmap_phases": [
       {
+        "title": "v0.24: Text Sources",
+        "desc": "Finding out whether and how blogs can join your YouTube channels as a source."
+      },
+      {
         "title": "Next: Trends, Stance over Time & Alerts",
         "desc": "Trends across your sources, how an author's view of a subject changes, alerts when a subject is mentioned, checked quotes as source material for writing, and automated database backups."
       },
       {
-        "title": "Later: More Sources & Sign-in for AI Clients",
-        "desc": "Blogs and RSS first, then podcasts; AI clients that sign in with OAuth can connect."
+        "title": "Later: Podcasts & Sign-in for AI Clients",
+        "desc": "Podcasts as a further source; AI clients that sign in with OAuth can connect."
       }
     ],
     "changelog": {
